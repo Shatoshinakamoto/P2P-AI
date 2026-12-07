@@ -68,6 +68,11 @@ pub struct ReachSetup {
     /// Nextcloud), `custom` (typed by the person), `off`, or `""` for a setup made before ADR-037.
     /// SECURITY: allow-listed here; any other value reads as `""` (CWE-20).
     pub stun_mode: String,
+    /// Volunteer relay offer (setup.sh --offer-relay, 2026-12-07): the published port (`P2P_RELAY_OFFER_PORT`), 0
+    /// when this setup offers no relay. Its container is `reach-relay`.
+    pub relay_offer_port: u16,
+    /// The public name or IP the offered relay's certificate and URL carry (`P2P_RELAY_OFFER_NAME`), checked.
+    pub relay_offer_name: String,
 }
 
 /// The last value of `key=` in `env` (later lines win, as in Compose), without quotes.
@@ -81,8 +86,9 @@ fn env_value<'a>(env: &'a str, key: &str) -> Option<&'a str> {
 
 fn url_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
-    // https://host[:port][/], host lower-case letters, digits, dots and dashes (the rule setup.sh applies).
-    RE.get_or_init(|| Regex::new(r"^https://([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*)(:([0-9]{1,5}))?/?$").unwrap())
+    // https://host[:port][/], host lower-case letters, digits, dots and dashes (the rule setup.sh applies), or a
+    // volunteer relay's pinned URL https://host[:port]/pin/<64 lowercase hex> (2026-12-07, setup.sh relay_url_re).
+    RE.get_or_init(|| Regex::new(r"^https://([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*)(:([0-9]{1,5}))?(?:/|/pin/[0-9a-f]{64}/?)?$").unwrap())
 }
 
 /// A list of https URLs (comma or space separated); anything else is dropped. SECURITY: allow-list (CWE-20).
@@ -157,6 +163,21 @@ pub fn reach_setup(env: &str) -> ReachSetup {
             Some(m @ ("public" | "custom" | "off")) => m.to_string(),
             _ => String::new(),
         },
+        // SECURITY: digits only, 1024-65535 (setup.sh's rule); anything else reads as "no relay offered" (CWE-20).
+        relay_offer_port: env_value(env, "P2P_RELAY_OFFER_PORT")
+            .filter(|p| !p.is_empty() && p.len() <= 5 && p.bytes().all(|b| b.is_ascii_digit()))
+            .and_then(|p| p.parse::<u16>().ok())
+            .filter(|p| *p >= 1024)
+            .unwrap_or(0),
+        relay_offer_name: env_value(env, "P2P_RELAY_OFFER_NAME")
+            .filter(|n| {
+                !n.is_empty()
+                    && n.len() <= 253
+                    && n.bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+            })
+            .unwrap_or("")
+            .to_string(),
     }
 }
 
@@ -484,6 +505,128 @@ fn field(line: &str, key: &str) -> Option<String> {
         rest.split_whitespace().next().unwrap_or("").to_string()
     };
     Some(mask_addrs(&clean(&v, 200)))
+}
+
+/// What the volunteer relay this setup offers (`reach-relay`, setup.sh --offer-relay, 2026-12-07) reports, summed
+/// from its newest log lines. Counts only: the relay logs gateway ids (hashes of public keys), never addresses.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct RelayOfferStatus {
+    /// Relay lines found (0: the relay has not logged yet).
+    pub lines: u32,
+    /// The pinned URL the relay printed (`p2preach relay url=...`) for gateways' --gateway-relays; empty until then.
+    /// SECURITY: kept only when it is exactly https://host[:port]/pin/<64 hex> (CWE-20, CWE-117).
+    pub url: String,
+    /// Gateways registered now (registered and not yet gone), at most [`MAX_OFFER_GATEWAYS`] counted.
+    pub gateways: u32,
+    /// Registrations accepted and refused (bad signature, not on the allow list, relay full).
+    pub registered: u32,
+    pub register_refused: u32,
+    /// Node connections carried, refused (rate limit, gateway gone or busy) and failed (timeout).
+    pub dials_ok: u32,
+    pub dials_refused: u32,
+    pub dials_failed: u32,
+    /// Bytes carried over all finished connections: toward the gateways and back to the nodes.
+    pub bytes_up: u64,
+    pub bytes_down: u64,
+    /// Punch introductions (two sides set up a direct path through the relay's help): done, and refused or failed.
+    pub punches_ok: u32,
+    pub punches_failed: u32,
+    /// The latest refusal or failure, as the relay's fixed outcome word.
+    pub last_problem: Option<Event>,
+}
+
+/// The most distinct gateways [`relay_offer_status`] tracks (CWE-400: the relay's own --max-gateways default is 64).
+pub const MAX_OFFER_GATEWAYS: usize = 10_000;
+
+/// Reads the offered relay's log (`docker compose logs --no-color --timestamps reach-relay`) into counts. Lines that
+/// are not the relay's own `reach relay ...` or URL lines are ignored.
+///
+/// Security: every value comes through [`field`] (cleaned, addresses masked, at most 200 characters) or is a count;
+/// gateway ids must be 40 lowercase hex; the URL must match the pinned-URL allow-list (CWE-20, CWE-117).
+pub fn relay_offer_status(log: &str) -> RelayOfferStatus {
+    static PINNED: OnceLock<Regex> = OnceLock::new();
+    let pinned = PINNED.get_or_init(|| {
+        Regex::new(r"^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/pin/[0-9a-f]{64}$").unwrap()
+    });
+    let mut st = RelayOfferStatus::default();
+    let mut live: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for raw in log.lines().take(LOG_LINES as usize * 2) {
+        let line = raw.split_once(" | ").map(|(_, r)| r).unwrap_or(raw);
+        let at = line
+            .split_whitespace()
+            .next()
+            .filter(|t| t.len() >= 20 && t.as_bytes().get(4) == Some(&b'-') && t.contains('T'))
+            .map(|t| clean(t, 40))
+            .unwrap_or_default();
+        if let Some(i) = line.find(" p2preach relay url=") {
+            let u = line[i + " p2preach relay url=".len()..]
+                .split_whitespace()
+                .next()
+                .unwrap_or("");
+            if u.len() <= 340 && pinned.is_match(u) {
+                st.url = u.to_string();
+                st.lines += 1;
+            }
+            continue;
+        }
+        let Some(i) = line.find(" reach relay ") else {
+            continue;
+        };
+        let body = &line[i..];
+        let kind = field(body, "kind").unwrap_or_default();
+        let outcome = field(body, "outcome").unwrap_or_default();
+        let gw = gateway_id(field(body, "gateway"));
+        st.lines += 1;
+        let problem = |st: &mut RelayOfferStatus| {
+            st.last_problem = Some(Event {
+                at: at.clone(),
+                ok: false,
+                detail: format!("{kind}: {outcome}"),
+            })
+        };
+        match (kind.as_str(), outcome.as_str()) {
+            ("register", "ok") => {
+                st.registered += 1;
+                if let Some(g) = gw {
+                    if live.len() < MAX_OFFER_GATEWAYS {
+                        live.insert(g);
+                    }
+                }
+            }
+            ("register", _) => {
+                st.register_refused += 1;
+                problem(&mut st);
+            }
+            ("unregister", _) => {
+                if let Some(g) = gw {
+                    live.remove(&g);
+                }
+            }
+            ("dial", "ok") => {
+                st.dials_ok += 1;
+                st.bytes_up = st.bytes_up.saturating_add(count(field(body, "bytes_up")));
+                st.bytes_down = st
+                    .bytes_down
+                    .saturating_add(count(field(body, "bytes_down")));
+            }
+            ("dial", o) => {
+                if o.starts_with("failed") {
+                    st.dials_failed += 1
+                } else {
+                    st.dials_refused += 1
+                }
+                problem(&mut st);
+            }
+            ("punch", "ok") => st.punches_ok += 1,
+            ("punch", _) => {
+                st.punches_failed += 1;
+                problem(&mut st);
+            }
+            _ => {}
+        }
+    }
+    st.gateways = live.len() as u32;
+    st
 }
 
 /// Reads an agent's log (`docker compose logs --no-color --timestamps`) into its current state. Lines that are not
@@ -909,5 +1052,61 @@ gateway-relay-1  | 2026-11-23T09:00:05.0Z x reach dial kind=path gateway={g1} pa
         let s = agent_status(&log);
         assert_eq!(s.links.len(), MAX_LINKS);
         assert_eq!(s.links[0].bytes_up, u64::MAX);
+    }
+
+    #[test]
+    fn relay_offer_counts_gateways_dials_and_keeps_only_a_pinned_url() {
+        let a = "a".repeat(40);
+        let b = "b".repeat(40);
+        let pin = "c".repeat(64);
+        let log = format!(
+            "reach-relay-1  | 2026-12-07T08:00:00.0Z 2026/12/07 08:00:00 p2preach relay url=https://203.0.113.7:9443/pin/{pin}\n\
+reach-relay-1  | 2026-12-07T08:00:01.0Z x reach relay kind=register gateway={a} outcome=ok\n\
+reach-relay-1  | 2026-12-07T08:00:02.0Z x reach relay kind=register gateway={b} outcome=ok\n\
+reach-relay-1  | 2026-12-07T08:00:03.0Z x reach relay kind=register outcome=refused:signature\n\
+reach-relay-1  | 2026-12-07T08:00:04.0Z x reach relay kind=dial gateway={a} outcome=ok bytes_up=100 bytes_down=2000 ms=5\n\
+reach-relay-1  | 2026-12-07T08:00:05.0Z x reach relay kind=dial gateway={a} outcome=refused:rate\n\
+reach-relay-1  | 2026-12-07T08:00:06.0Z x reach relay kind=dial gateway={b} outcome=failed:timeout\n\
+reach-relay-1  | 2026-12-07T08:00:07.0Z x reach relay kind=punch gateway={a} outcome=ok\n\
+reach-relay-1  | 2026-12-07T08:00:08.0Z x reach relay kind=unregister gateway={b}\n"
+        );
+        let st = relay_offer_status(&log);
+        assert_eq!(st.url, format!("https://203.0.113.7:9443/pin/{pin}"));
+        assert_eq!((st.gateways, st.registered, st.register_refused), (1, 2, 1));
+        assert_eq!((st.dials_ok, st.dials_refused, st.dials_failed), (1, 1, 1));
+        assert_eq!((st.bytes_up, st.bytes_down, st.punches_ok), (100, 2000, 1));
+        let p = st.last_problem.unwrap();
+        assert_eq!(p.detail, "dial: failed:timeout");
+        // SECURITY: a URL line of any other shape is ignored (CWE-117).
+        let bad = relay_offer_status(
+            "x 2026-12-07T08:00:00.0Z p2preach relay url=https://evil.example/<script>\n",
+        );
+        assert!(bad.url.is_empty());
+        assert_eq!(relay_offer_status("").lines, 0);
+    }
+
+    #[test]
+    fn reach_setup_reads_the_relay_offer_and_pinned_relays() {
+        let pin = "d".repeat(64);
+        let env = format!(
+            "P2P_RELAY_OFFER_PORT=9443\nP2P_RELAY_OFFER_NAME=relay.example.org\nP2P_RELAY_REACH_RELAYS=https://203.0.113.7:9443/pin/{pin}\n"
+        );
+        let s = reach_setup(&env);
+        assert_eq!(
+            (s.relay_offer_port, s.relay_offer_name.as_str()),
+            (9443, "relay.example.org")
+        );
+        assert_eq!(s.node_relays.len(), 1);
+        // The pinned relay also answers STUN on its own port.
+        assert_eq!(stun_servers(&s), vec!["203.0.113.7:9443".to_string()]);
+        for bad in ["80", "x", "70000", "-1"] {
+            assert_eq!(
+                reach_setup(&format!("P2P_RELAY_OFFER_PORT={bad}\n")).relay_offer_port,
+                0
+            );
+        }
+        assert!(reach_setup("P2P_RELAY_OFFER_NAME=a b\n")
+            .relay_offer_name
+            .is_empty());
     }
 }

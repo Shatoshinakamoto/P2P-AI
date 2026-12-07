@@ -225,6 +225,36 @@ func TestParseNetCaps(t *testing.T) {
 	}
 }
 
+// The built-in web runner without its sandbox (ADR-057 NB7) reports network "unconfined": refused by default,
+// accepted and marked only with GATEWAY_NET_ACCEPT_UNCONFINED.
+func TestParseNetCapsUnconfined(t *testing.T) {
+	m := netRecord()
+	m["network"] = "unconfined"
+	if c, err := parseNetCaps(m); c != nil || err == nil {
+		t.Fatalf("unconfined accepted by default: %+v", c)
+	}
+	c, err := parseNetCapsOpt(m, true)
+	if err != nil || c == nil || !c.Unconfined {
+		t.Fatalf("opt-in: %+v %v", c, err)
+	}
+	if c, _ := parseNetCapsOpt(netRecord(), true); c == nil || c.Unconfined {
+		t.Fatalf("an internal runner must not be marked unconfined: %+v", c)
+	}
+	m["network"] = "direct"
+	if c, err := parseNetCapsOpt(m, true); c != nil || err == nil {
+		t.Fatal("direct accepted with the unconfined opt-in")
+	}
+	cfg, err := parseEnv(func(k string) string {
+		if k == "GATEWAY_NET_ACCEPT_UNCONFINED" {
+			return "true"
+		}
+		return ""
+	})
+	if err != nil || !cfg.NetAcceptUnconfined {
+		t.Fatalf("GATEWAY_NET_ACCEPT_UNCONFINED=true not read: %v", err)
+	}
+}
+
 func TestNetConfig(t *testing.T) {
 	hosts, err := parseNetAllowedHosts(" Docs.Python.org, .golang.org,,docs.python.org ,pkg.go.dev")
 	if err != nil || strings.Join(hosts, " ") != ".golang.org docs.python.org pkg.go.dev" {

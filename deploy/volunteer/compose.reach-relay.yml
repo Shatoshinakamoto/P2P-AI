@@ -1,0 +1,59 @@
+# deploy/volunteer/compose.reach-relay.yml -- overlay: offer a volunteer relay to gateways behind NAT (ADR-026, 2026-12-07).
+#
+# Purpose: a volunteer with a public address (or one forwarded port) can carry other gateways that sit behind NAT,
+# so their nodes reach them with no port forwarding of their own. setup.sh --offer-relay PORT adds this overlay. It
+# runs `p2preach relay --self-signed`: the relay makes its own P-256 certificate once, keeps it in a named volume,
+# and prints a pinned URL https://<public host>:<PORT>/pin/<sha256 of the certificate>. Gateways use that URL with
+# setup.sh --gateway-relays; the pin replaces a CA, so nobody needs a public certificate.
+#
+# Security:
+#   - Gateways must register with a message signed by their own key; the relay only joins a dialer to the gateway
+#     whose name it asked for, so it is not an open proxy (CWE-441). Registrations and dials are capped
+#     (--max-gateways, --dials-per-min per source /24 or /56) (CWE-400, CWE-770).
+#   - The relay never sees inside the tunnels: nodes and gateways still run their own TLS end to end (NIST SC-8).
+#   - Dialers and gateways check the certificate by the pin in the URL, compared in constant time (CWE-295).
+#   - The certificate key is created inside the image (O_EXCL, 0600, UID 10008) in its own volume; nothing else
+#     mounts it (CWE-732, NIST SC-12). The volume survives setup.sh --force so the pinned URL stays the same.
+#   - relay_out is the relay's own bridge, shared with no other service: it cannot reach the gateway, node or
+#     Ollama (NIST SC-7). Non-root, no capabilities, read-only root, small limits (CIS Docker 5.3, 5.10, 5.12, 5.25, 5.28).
+# Every setting: docs/configuration/volunteer-compose.md ("Volunteer relay offer").
+services:
+  reach-relay:
+    image: ${P2P_REACH_IMAGE:-p2p-ai/reach:dev}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.egress
+      target: reach
+    command: ["relay", "--listen", ":8444",
+              # The public name or IP that gateways dial; the certificate and the printed URL name it.
+              "--name", "${P2P_RELAY_OFFER_NAME:?Set P2P_RELAY_OFFER_NAME in .env (setup.sh --offer-relay)}",
+              "--self-signed", "/key/relay",
+              # The port on the host (published below), for the printed URL.
+              "--public-port", "${P2P_RELAY_OFFER_PORT:?Set P2P_RELAY_OFFER_PORT in .env (setup.sh --offer-relay)}",
+              "--max-gateways", "${P2P_RELAY_OFFER_MAX_GATEWAYS:-64}",
+              "--dials-per-min", "${P2P_RELAY_OFFER_DIALS_PER_MIN:-120}"]
+    ports:
+      # TCP: gateways' tunnels and dialers. UDP: STUN Binding answers for hole punching on the same port.
+      - "${P2P_RELAY_OFFER_PORT}:8444/tcp"
+      - "${P2P_RELAY_OFFER_PORT}:8444/udp"
+    volumes:
+      - relay_state:/key
+    networks: [relay_out]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    user: "10008:10008"
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    pids_limit: 128
+    ulimits: { core: 0, nofile: { soft: 4096, hard: 4096 } }
+    restart: unless-stopped
+
+volumes:
+  # Kept across setup.sh --force runs: the certificate is the pin in the URL gateways were given.
+  relay_state:
+    name: ${P2P_RELAY_OFFER_VOLUME:?Set P2P_RELAY_OFFER_VOLUME in .env (setup.sh --offer-relay)}
+
+networks:
+  relay_out: {}

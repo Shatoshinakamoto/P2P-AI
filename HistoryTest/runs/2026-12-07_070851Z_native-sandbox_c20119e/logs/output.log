@@ -1,0 +1,184 @@
+go: downloading github.com/quic-go/quic-go v0.65.0
+go: downloading golang.org/x/net v0.62.0
+go: downloading golang.org/x/crypto v0.59.0
+=== RUN   TestEmbeddedManifestIsValid
+--- PASS: TestEmbeddedManifestIsValid (0.00s)
+=== RUN   TestInstallLoadTarGz
+--- PASS: TestInstallLoadTarGz (0.00s)
+=== RUN   TestInstallZip
+--- PASS: TestInstallZip (0.00s)
+=== RUN   TestDigestMismatchWritesNothing
+--- PASS: TestDigestMismatchWritesNothing (0.00s)
+=== RUN   TestUnsafeArchivesRefused
+=== RUN   TestUnsafeArchivesRefused/absolute
+=== RUN   TestUnsafeArchivesRefused/backslash
+=== RUN   TestUnsafeArchivesRefused/link-out
+=== RUN   TestUnsafeArchivesRefused/link-abs
+=== RUN   TestUnsafeArchivesRefused/hardlink
+=== RUN   TestUnsafeArchivesRefused/device
+=== RUN   TestUnsafeArchivesRefused/dup-overwrite
+=== RUN   TestUnsafeArchivesRefused/dotdot
+--- PASS: TestUnsafeArchivesRefused (0.02s)
+=== RUN   TestLoadRejectsTamperedLock
+--- PASS: TestLoadRejectsTamperedLock (0.00s)
+=== RUN   TestLoadMissingLockIsEmpty
+--- PASS: TestLoadMissingLockIsEmpty (0.00s)
+=== RUN   TestLoadRefusesSharedFolder
+--- PASS: TestLoadRefusesSharedFolder (0.00s)
+=== RUN   TestBadURLRefused
+--- PASS: TestBadURLRefused (0.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/packs	0.034s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	0.039s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	12.835s
+   Compiling p2p-desktop-core v0.1.0 ([REDACTED:hostname]/P2P-AI/P2P-AI-Desktop/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.05s
+     Running unittests src/lib.rs (target/debug/deps/p2p_desktop_core-a35ae1b746dcfa86)
+
+running 7 tests
+test builtin::tests::auto_picks_builtin_without_a_fitting_container_engine ... ok
+test builtin::tests::info_reports_missing_programs ... ok
+test builtin::tests::node_config_refuses_bad_values ... ok
+test builtin::tests::node_config_is_built_from_checked_values ... ok
+test builtin::tests::sums_are_strict ... ok
+test builtin::tests::prepare_then_runner_env_round_trip ... ok
+test builtin::tests::installs_bundled_programs ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 97 filtered out; finished in 0.08s
+
+     Running tests/account_live.rs (target/debug/deps/account_live-e6ae4ec01d7e3fa2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/bundle_live.rs (target/debug/deps/bundle_live-d19b9d4090b9d86f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/current_setup.rs (target/debug/deps/current_setup-4d0f75c545396e1c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
+     Running tests/experimental_live.rs (target/debug/deps/experimental_live-07264c123586bcdd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/federation_live.rs (target/debug/deps/federation_live-d1f6dab2ea64ede0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/file_history_live.rs (target/debug/deps/file_history_live-7312673b5342f239)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/gateway_admin.rs (target/debug/deps/gateway_admin-c22af89dd72902c0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests/gateway_keys.rs (target/debug/deps/gateway_keys-c9e6b4c5ef06698b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/host_check.rs (target/debug/deps/host_check-84aca2b36dd221ee)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/join_file.rs (target/debug/deps/join_file-0cce97efa1b3091d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests/join_issue.rs (target/debug/deps/join_issue-60e754a2e58b5075)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running tests/master_list_vectors.rs (target/debug/deps/master_list_vectors-0cabfdbcd83fb488)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests/master_stuns_live.rs (target/debug/deps/master_stuns_live-9b91f81bc6631812)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/natcheck_live.rs (target/debug/deps/natcheck_live-9449189dd67dca28)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/network_live.rs (target/debug/deps/network_live-11f1ce7108f6ad16)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/ollama.rs (target/debug/deps/ollama-6842cc1fdab95636)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests/options_list.rs (target/debug/deps/options_list-18d49e4f42705b58)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
+     Running tests/pull_live.rs (target/debug/deps/pull_live-d3ed5641f4d0f822)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/security_live.rs (target/debug/deps/security_live-8c1fdaa496ff3563)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/split_info.rs (target/debug/deps/split_info-86bdf46ba502dde7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running tests/winjobs.rs (target/debug/deps/winjobs-10651c8a125059dc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+   Compiling p2p-desktop-core v0.1.0 ([REDACTED:hostname]/P2P-AI/P2P-AI-Desktop/core)
+    Checking p2p-desktop v0.1.0 ([REDACTED:hostname]/P2P-AI/P2P-AI-Desktop/app/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.75s
+
+> p2p-ai-desktop@0.1.0 check
+> tsc --noEmit
+
+# pass 46
+# fail 0
+setup_bundle: list is current

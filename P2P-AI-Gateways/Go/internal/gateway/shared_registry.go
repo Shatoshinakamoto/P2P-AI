@@ -101,6 +101,8 @@ type nodeRecord struct {
 	// records written before trust levels; Registry.mergeShared then uses this replica's
 	// GATEWAY_NODE_TRUST.
 	Trust string `json:"trust,omitempty"`
+	// StageEngines is the head's advertised split-session engines (ADR-038 E5); empty in older records = C++.
+	StageEngines []string `json:"stage_engines,omitempty"`
 }
 
 // sharedNode is one node as read from Redis.
@@ -221,7 +223,8 @@ func parseSeen(res []any) (bool, float64, error) {
 // the same name. It returns the Redis-clock registration time, or ErrRegistryFull.
 func (s *SharedState) RegisterNode(n *Node, capacity int) (float64, error) {
 	rec, err := json.Marshal(nodeRecord{ID: n.ID, Name: n.Name, Kind: n.Kind, Endpoint: n.Endpoint, TokenHash: n.TokenHash,
-		VRAMGB: n.VRAMGB, RAMGB: n.RAMGB, CPUCores: n.CPUCores, AcceptsGzip: n.AcceptsGzip, Trust: n.Trust().String()})
+		VRAMGB: n.VRAMGB, RAMGB: n.RAMGB, CPUCores: n.CPUCores, AcceptsGzip: n.AcceptsGzip, Trust: n.Trust().String(),
+		StageEngines: n.StageEngines})
 	if err != nil {
 		return 0, err
 	}

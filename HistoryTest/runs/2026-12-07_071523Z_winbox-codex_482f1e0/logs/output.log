@@ -1,0 +1,29 @@
+   Compiling p2p-winbox-codex v0.1.0 (/home/user/P2P-AI/P2P-AI-Nodes/winbox-codex)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.62s
+     Running unittests src/main.rs (target/debug/deps/p2p_winbox_codex-ccff9735bb118f28)
+
+running 19 tests
+test contract::tests::finished_cuts_streams_and_marks_them ... ok
+test contract::tests::error_messages_do_not_echo_values ... ok
+test contract::tests::accepts_a_normal_request ... ok
+test contract::tests::cwd_must_be_inside_a_writable_root ... ok
+test contract::tests::output_limited_marks_both_streams_and_its_own_exit_code ... ok
+test contract::tests::refuses_bad_env ... ok
+test contract::tests::refuses_drive_root_and_traversal_in_roots ... ok
+test contract::tests::refuses_network ... ok
+test contract::tests::refuses_bad_programs ... ok
+test contract::tests::is_within_is_case_insensitive_and_component_aware ... ok
+test contract::tests::refuses_out_of_range_limits ... ok
+test contract::tests::refuses_restricted_for_model_but_allows_for_user ... ok
+test contract::tests::system_env_copies_checked_values_and_derives_comspec ... ok
+test contract::tests::refuses_oversized_request_before_parsing ... ok
+test memguard::tests::guard_trips_once_past_budget_and_stays_tripped ... ok
+test memguard::tests::budget_covers_four_caps_plus_headroom_and_saturates ... ok
+test memguard::tests::over_counts_growth_only ... ok
+test memguard::tests::unreadable_counter_never_cancels ... ok
+test contract::tests::refuses_unknown_fields_and_versions ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling p2p-winbox-codex v0.1.0 (/home/user/P2P-AI/P2P-AI-Nodes/winbox-codex)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.02s

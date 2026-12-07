@@ -11,7 +11,8 @@ Linux uses backend linux-native (Landlock, seccomp, namespaces) over a Unix sock
 backend windows-mxc (Microsoft MXC ProcessContainer) over loopback TCP (sandbox_addr). These are the same wirings
 the desktop app's Built-in engine writes (P2P-AI-Desktop/core/src/builtin.rs).
 
-Checks: the runner passes its start-up proof and reports isolation host-os with the native backend; the node
+Checks (with --packs-dir also: the record lists the pack's toolchain, `node` from the pack runs inside the
+sandbox, and a step cannot write into the packs folder): the runner passes its start-up proof and reports isolation host-os with the native backend; the node
 attaches; the copy is placed on that backend; a tool command reads the project's file inside the copy; the command
 cannot read a secret file beside the work folder, cannot write outside its copy, and cannot open a loopback
 connection to the gateway; the copies list names the backend.
@@ -25,7 +26,8 @@ owned by this user and not writable by others (the runner refuses otherwise, CWE
 
 Security notes: test-only; argument lists only, never a shell on the host (CWE-78; the sh/cmd commands below run
 inside the sandbox on purpose); every child is stopped in a finally block; nothing is downloaded (the model is the
-test-only mock Ollama). Must run as a non-root user on Linux: the runner refuses root.
+test-only mock Ollama), except with --packs-dir, which installs the pinned Node.js toolchain pack (ADR-057 NB5) with
+`p2psandbox --install-packs` (HTTPS, SHA-256 checked against the pin). Must run as a non-root user on Linux.
 Dependencies: Python standard library, the helpers of scripts/selftrain_e2e.py and codex_windows_e2e.py, Go.
 """
 from __future__ import annotations
@@ -93,6 +95,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--helper", required=True, help=f"absolute path of a built {HELPER_NAME}")
     ap.add_argument("--keep", action="store_true", help="keep the work folder and logs")
+    ap.add_argument("--web", choices=["brokered", "unsandboxed"], default=None,
+                    help="Linux: also run the built-in web runner (p2pweb --native-host, ADR-057 NB7) and check web_fetch")
+    ap.add_argument("--packs-dir", default="", help="absolute folder for toolchain packs: install the node pack there "
+                    "(downloads it once) and check that jobs can run it")
     args = ap.parse_args()
     if not WINDOWS and os.geteuid() == 0:
         print("run this check as a non-root user: the runner refuses root", file=sys.stderr)
@@ -100,6 +106,13 @@ def main() -> int:
     src = Path(args.helper)
     if not src.is_absolute() or src.name != HELPER_NAME or not src.is_file():
         print(f"--helper must be the absolute path of {HELPER_NAME}", file=sys.stderr)
+        return 2
+    packs_dir = Path(args.packs_dir) if args.packs_dir else None
+    if packs_dir is not None and not packs_dir.is_absolute():
+        print("--packs-dir must be an absolute path", file=sys.stderr)
+        return 2
+    if args.web and WINDOWS:
+        print("--web is Linux only (the Windows web runner is not built yet)", file=sys.stderr)
         return 2
     if shutil.which("go") is None:
         print("the Go toolchain is required", file=sys.stderr)
@@ -124,6 +137,11 @@ def main() -> int:
         sb_bin = work / ("p2psandbox.exe" if WINDOWS else "p2psandbox")
         r = subprocess.run(["go", "build", "-o", str(sb_bin), "./cmd/p2psandbox"], cwd=ROOT / "P2P-AI-Nodes" / "Go",
                            capture_output=True, text=True)
+        web_bin = work / "p2pweb"
+        if r.returncode == 0 and args.web:
+            # CGO off, as release builds: a static runner needs no system libraries inside the sandbox.
+            r = subprocess.run(["go", "build", "-o", str(web_bin), "./cmd/p2pweb"], cwd=ROOT / "P2P-AI-Nodes" / "Go",
+                               capture_output=True, text=True, env={**os.environ, "CGO_ENABLED": "0"})
         if r.returncode != 0:
             print(r.stderr[-2000:], file=sys.stderr)
             return 2
@@ -163,7 +181,10 @@ def main() -> int:
             "GATEWAY_ATTACHMENT_DIR": str(work / "attachments"), "GATEWAY_WORKSPACE_DIR": str(work / "workspaces"),
             # Workspace copies, tools, exec for every key, and host runners (the native runner is isolation host-os).
             "GATEWAY_WORKSPACE_SYNC": "true", "GATEWAY_WORKSPACE_TOOLS": "true", "GATEWAY_EXEC": "all",
-            "GATEWAY_AGENT_RUNS": "true", "GATEWAY_ACCEPT_HOST_RUNNERS": "true"})
+            "GATEWAY_AGENT_RUNS": "true", "GATEWAY_ACCEPT_HOST_RUNNERS": "true",
+            **({"GATEWAY_NET_TOOLS": "all"} if args.web else {}),
+            # SECURITY-WARNING: the unsandboxed web runner is accepted only with this explicit opt-in (test only).
+            **({"GATEWAY_NET_ACCEPT_UNCONFINED": "true"} if args.web == "unsandboxed" else {})})
         gw = start("gateway", [str(gw_bin)], gw_env, work)
         gw_url = f"http://127.0.0.1:{gw_port}"
         if not wait_for("gateway health", lambda: http(gw_url + "/health")[0] == 200 or gw.poll() is not None, 30) \
@@ -191,6 +212,15 @@ def main() -> int:
             sb_env.update({"P2P_SANDBOX_SOCKET": str(sock), "P2P_SANDBOX_CONFINE": "require"})
             sandbox_cfg = {"sandbox_socket": str(sock)}
             info_fn = lambda: sock.exists() and unix_get(sock, "/v1/sandbox/info")  # noqa: E731
+        if packs_dir is not None:
+            # The install step needs the network (and the caller's proxy and CA settings); the runner itself does not.
+            r = subprocess.run([str(sb_bin), "--install-packs", "--packs", "node"], capture_output=True, text=True,
+                               env={**os.environ, "P2P_SANDBOX_PACKS_DIR": str(packs_dir)}, timeout=1800)
+            c.check(r.returncode == 0, f"packs: p2psandbox --install-packs node ({r.returncode}) {r.stdout.strip()[:200]}"
+                    f"{r.stderr.strip()[-300:]}")
+            if r.returncode != 0:
+                return 1
+            sb_env["P2P_SANDBOX_PACKS_DIR"] = str(packs_dir)
         sb = start("p2psandbox", [str(sb_bin)], runner_env(work, sb_env), work)
         info = wait_for("runner info", lambda: sb.poll() is None and info_fn(), 180)
         c.check(bool(info) and info.get("backend") == BACKEND and info.get("isolation") == "host-os",
@@ -198,12 +228,27 @@ def main() -> int:
         if not info:
             return 1
 
+        web_cfg = {}
+        if args.web:
+            web_sock = work / "run" / "web.sock"
+            web_env = {"P2P_WEB_SOCKET": str(web_sock), "P2P_WEB_GATEWAY_ID": GATEWAY_ID,
+                       "P2P_WEB_GATEWAY_PUBKEY_FILE": str(work / "gateway_public_key_hex"),
+                       "P2P_WEB_NATIVE": args.web, "P2P_WEB_NATIVEBOX": str(helper),
+                       "P2P_WEB_WORK_DIR": str(work / "web-work")}
+            start("p2pweb", [str(web_bin), "--native-host"], runner_env(work, web_env), work)
+            winfo = wait_for("web runner info", lambda: web_sock.exists() and unix_get(web_sock, "/v1/web/info"), 60)
+            want = "internal" if args.web == "brokered" else "unconfined"
+            c.check(bool(winfo) and winfo.get("network") == want,
+                    f"web: the built-in web runner reports network {(winfo or {}).get('network')} (want {want})")
+            web_cfg = {"web_socket": str(web_sock)}
+            if args.web == "unsandboxed":
+                web_cfg["web_allow_unconfined"] = True
         cfg = {"node_name": "native-node", "gateway_url": f"http://127.0.0.1:{node_port}", "gateway_id": GATEWAY_ID,
                "gateway_public_key_hex": pub, "identity_key_file": str(work / "native-node.key"),
                "enroll_token_file": str(token_file), "ollama_url": f"http://127.0.0.1:{ol_port}",
                "heartbeat_interval_s": 1, "status_listen": f"127.0.0.1:{free_port()}",
                "hardware": {"cpu_cores": 4, "ram_gb": 16}, "allowed_models": [MOCK_MODEL],
-               "workspace_root": str(work / "node-ws"), **sandbox_cfg}
+               "workspace_root": str(work / "node-ws"), **sandbox_cfg, **web_cfg}
         (work / "node-ws").mkdir()
         cfg_path = work / "native-node.json"
         cfg_path.write_text(json.dumps(cfg))
@@ -275,6 +320,29 @@ def main() -> int:
                 and '"ok"' not in str(res.get("stdout")),
                 f"tool: no loopback connection to the gateway ({st})")
         print("  network answer:", out[-400:])
+
+        if packs_dir is not None:
+            tc = json.dumps(((info or {}).get("platform") or {}).get("toolchains"))
+            c.check('"runtime": "node"' in tc, f"packs: the runner's record lists the node toolchain ({tc[:160]})")
+            st, out = run(["node", "-e", "console.log('pack-node ' + (6 * 7))"])
+            c.check(st == 200 and "pack-node 42" in out, f"packs: node from the pack runs inside the sandbox ({st})")
+            print("  node answer:", out[:300])
+            probe = str(packs_dir / "written-by-job")
+            st, out = run(["node", "-e", f"require('fs').writeFileSync({json.dumps(probe)}, 'x')"])
+            c.check(st == 200 and not Path(probe).exists(), f"packs: a step cannot write into the packs folder ({st})")
+
+        if args.web:
+            wtool = f"{gw_url}/v1/projects/{pid}/workspace/tools/web_fetch"
+            st, out = http(wtool, "POST", key, 90, {"arguments": {"url": "https://docs.python.org/3/", "max_chars": 2000}})
+            body = json.dumps(out)
+            c.check(st == 200 and "Python" in body and not (out or {}).get("is_error"),
+                    f"web: web_fetch of a documentation page through the built-in runner and its proxy ({st})")
+            print("  web_fetch answer:", body[:300])
+            st, out = http(wtool, "POST", key, 60, {"arguments": {"url": "http://192.168.1.1/"}})
+            body = json.dumps(out)
+            c.check(st != 200 or (out or {}).get("is_error") or "invalid_url" in body or "private" in body,
+                    f"web: a private address is refused ({st})")
+            print("  private answer:", body[:300])
 
         _, cp = http(f"{gw_url}/v1/projects/{pid}/copies", key=key)
         c.check(BACKEND in json.dumps(cp), f"copies: the {OS_NAME} copy names backend {BACKEND}")

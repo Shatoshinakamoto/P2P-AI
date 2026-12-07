@@ -27,6 +27,7 @@ import (
 	"net"
 	"net/netip"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -36,17 +37,34 @@ import (
 type RelayEndpoint struct {
 	Addr string // host:port
 	Name string // TLS server name
+	// Pin, when set, is the SHA-256 (64 lowercase hex) of the relay's TLS leaf certificate: the relay is trusted by
+	// that pin alone instead of a CA chain. Volunteer relays (2026-12-07, docs/features/volunteer-relay.md) use a
+	// self-signed certificate and publish their URL as https://host:port/pin/<sha256>.
+	Pin string
 }
+
+// relayPinPath is the path a pinned relay URL carries: /pin/<64 lowercase hex>.
+var relayPinPath = regexp.MustCompile(`^/pin/([0-9a-f]{64})/?$`)
 
 // ParseRelayURL turns an advertised relay URL ("https://relay.example.org/" or with a port) into an endpoint.
 //
-// Security: https only, no userinfo, query, fragment or path; a literal address must be public unless
-// allowPrivate (tests, LAN relays) (CWE-918).
+// A volunteer relay with a self-signed certificate names its pin in the path: https://host:port/pin/<sha256 hex>.
+//
+// Security: https only, no userinfo, query, fragment, and no path other than the exact pin form; a literal address
+// must be public unless allowPrivate (tests, LAN relays) (CWE-918). A pin is a full SHA-256 in lower case (CWE-20).
 func ParseRelayURL(raw string, allowPrivate bool) (RelayEndpoint, error) {
 	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "https" || u.User != nil || u.RawQuery != "" || u.Fragment != "" ||
-		(u.Path != "" && u.Path != "/") || u.Hostname() == "" {
+	if err != nil || u.Scheme != "https" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.Hostname() == "" ||
+		u.Opaque != "" || u.RawPath != "" || len(raw) > 512 {
 		return RelayEndpoint{}, fmt.Errorf("reach: bad relay URL")
+	}
+	pin := ""
+	if u.Path != "" && u.Path != "/" {
+		m := relayPinPath.FindStringSubmatch(u.Path)
+		if m == nil {
+			return RelayEndpoint{}, fmt.Errorf("reach: bad relay URL")
+		}
+		pin = m[1]
 	}
 	host := strings.ToLower(u.Hostname())
 	port := u.Port()
@@ -62,7 +80,7 @@ func ParseRelayURL(raw string, allowPrivate bool) (RelayEndpoint, error) {
 	if a, err := netip.ParseAddr(host); err == nil && !AddrAllowed(a, allowPrivate) {
 		return RelayEndpoint{}, fmt.Errorf("reach: relay address not allowed")
 	}
-	return RelayEndpoint{Addr: net.JoinHostPort(host, port), Name: host}, nil
+	return RelayEndpoint{Addr: net.JoinHostPort(host, port), Name: host, Pin: pin}, nil
 }
 
 // Dialer reaches gateways through relays.
@@ -141,7 +159,7 @@ func (d *Dialer) DialGateway(ctx context.Context, id string, port int) (net.Conn
 }
 
 func dialVia(ctx context.Context, r RelayEndpoint, roots *x509.CertPool, timeout time.Duration, id string, port int) (net.Conn, error) {
-	c, err := dialRelay(ctx, r.Addr, r.Name, roots, timeout)
+	c, err := dialRelay(ctx, r.Addr, r.Name, r.Pin, roots, timeout)
 	if err != nil {
 		return nil, err
 	}

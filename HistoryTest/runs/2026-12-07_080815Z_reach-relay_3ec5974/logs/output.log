@@ -1,0 +1,46 @@
+== go: node reach, p2preach, reachagent
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach	21.520s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2preach	10.011s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/reachagent	[no test files]
+== go: gateway relay offer, reach serve, settings schema
+--- PASS: TestConfigSchemaMatchesConfig (0.00s)
+--- PASS: TestReachServeConfigValidation (0.01s)
+--- PASS: TestReachServeEndToEnd (2.03s)
+--- PASS: TestRelayOfferConfigValidation (0.00s)
+--- PASS: TestRelayOfferCarriesAnotherGateway (0.06s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	2.158s
+== rust: desktop core join_file + connectivity
+test a_dev_orchestrator_slot_invitation_has_no_token_and_is_never_a_main_gateway ... ok
+test relay_fields_are_checked ... ok
+test bad_fields_are_refused_without_echoing_them ... ok
+test the_folder_must_be_absolute_and_exist ... ok
+test utc_times ... ok
+test relays_come_with_a_relay_name_and_become_an_argument ... ok
+test rendezvous_comes_with_relays_and_becomes_an_argument ... ok
+test a_good_file_becomes_node_arguments_with_the_token_in_a_private_file ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+test connectivity::tests::natcheck_args_are_fixed_and_opt_in ... ok
+test connectivity::tests::named_stun_servers_alone_allow_the_check ... ok
+test connectivity::tests::node_side_log_gives_the_path ... ok
+test connectivity::tests::gateway_agent_log_becomes_state ... ok
+test connectivity::tests::natcheck_json_is_read_and_bounded ... ok
+test connectivity::tests::per_link_stats ... ok
+test connectivity::tests::reach_setup_reads_the_relay_offer_and_pinned_relays ... ok
+test connectivity::tests::link_ids_are_checked_and_bounded ... ok
+test connectivity::tests::tcp_direct_path_lines ... ok
+test connectivity::tests::setup_reads_only_allowed_values ... ok
+test connectivity::tests::relay_offer_counts_gateways_dials_and_keeps_only_a_pinned_url ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 0.01s
+== setup.sh: syntax and --offer-relay refusals
+bash -n ok
+refused as expected: --public-host relay.example.org --offer-relay 80 -> setup: --offer-relay: a port from 1024 to 65535
+refused as expected: --public-host relay.example.org --offer-relay 8090 -> setup: --offer-relay: port 8090 is used by the stack; pick another
+refused as expected: --offer-relay 9443 --public-host [REDACTED:private-ip] -> setup: --offer-relay needs a public --public-host, not [REDACTED:private-ip]
+refused as expected: --offer-relay 9443 -> setup: --role gateway needs --public-host (the DNS name or IPv4 address nodes will connect to) or --relay
+== desktop UI smoke
+[0.2 s] pass light: Connectivity: agent state, NAT check opt-in public STUN, address hidden until Show (phase 5)
+[0.3 s] pass dark: Connectivity: agent state, NAT check opt-in public STUN, address hidden until Show (phase 5)
+pass  light: Connectivity: agent state, NAT check opt-in public STUN, address hidden until Show (phase 5)
+pass  dark: Connectivity: agent state, NAT check opt-in public STUN, address hidden until Show (phase 5)
+78 passed, 0 failed

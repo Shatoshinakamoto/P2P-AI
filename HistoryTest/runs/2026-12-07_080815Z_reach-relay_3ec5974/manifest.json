@@ -1,0 +1,69 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5eead408f53a37fb9075d7d4f34fb6ba7d3003869fe4b836f32acbb1b4ecc00e",
+   "size": 1713
+  },
+  "artifacts/run-relay.sh": {
+   "sha256": "302e9887f2bda6a9b12efa6e4f3e6a922014cd97925a2e79769ff3d44439d970",
+   "size": 1737
+  },
+  "command.txt": {
+   "sha256": "1e346c66abf99679326fa26759821295c40f0d4283f057e7f88e35aac8035cdd",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "6836402cd43a65b37ad009a938a6fbc9dc29c6d88ab7096f0702bd220410692e",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "4610baa673f01a1512217037ea5e908c97973d970078e09ba53ad83414a363c1",
+   "size": 3184
+  },
+  "results/summary.txt": {
+   "sha256": "f43e1cbcba16d61e5f001ad6c8a9778618ca702df170535e1951f1e7a95ecc37",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dab7bc8052626bec92e6b23ebf97a5e4939218d1772ee91fe3f2838528416f3b",
+  "run_id": "2026-12-07_080057Z_gateway-go_91b1e5e"
+ },
+ "run": {
+  "area": "reach-relay",
+  "branch_or_pr": "claude/project-thread-1k8n99",
+  "collected_utc": "",
+  "commit": "3ec597447f339a7addf7da51d759782554db150d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:08:15Z",
+  "dirty": false,
+  "duration_s": 93.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_080815Z_reach-relay_3ec5974",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {
+   "artifacts/run-relay.sh": {
+    "private-ip": 1
+   },
+   "logs/output.log": {
+    "private-ip": 2
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "reach-relay",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

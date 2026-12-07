@@ -47,6 +47,9 @@ sequenceDiagram
 | `POST` | `/v1/node/command_result` | session token | Step 6: the result of one command |
 | `GET` | `/v1/node/files/{file_id}` | session token and `X-P2P-Grant` | Download one file the gateway granted to this node for this job (inputs, workspace copies) |
 | `POST` | `/v1/node/files` | session token and `X-P2P-Grant` | Upload a changed workspace file under a per-collection grant (workspace sync delta) |
+| `POST` | `/v1/node/model_call` | session token, and a run grant issued to this node | A tools node's model call under its foreman grant `{grant_id, messages, tools?, options?}`; the gateway routes it like an agent step and answers `{message, usage, job_id}`. The model is fixed by the grant; file, workspace and session ids are refused. 404 unless `GATEWAY_FOREMAN=on` ([foreman-run-grants.md](../features/foreman-run-grants.md)) |
+| `POST` | `/v1/node/foreman_report` | session token, the grant's own node | End-of-loop report `{grant_id, status: done\|failed\|stopped\|budget, steps, summary}`; ends the grant, accepted once; the summary is returned marked untrusted; `GATEWAY_FOREMAN=on` |
+| `POST` | `/v1/node/foreman_test` | session token, the grant's own node, and a grant with `max_test_runs` > 0 | Run the project's tests once under the foreman grant `{grant_id, framework, cwd?}` (framework one of `cargo`, `go`, `make`, `npm`, `pytest`, `unittest`); the gateway builds the fixed test argv itself, re-checks the owner key's exec and editor rights and the project copy, and answers the run_tests tool result. Each call spends one of the grant's test runs (a busy sandbox refunds it). Errors: 400 unknown field, 403 `test_runs_not_granted`, 409 `copy_changed`, 410 `grant_ended`, 429 `budget_exhausted` or `concurrency_limit` (one run at a time); 404 unless `GATEWAY_FOREMAN=on` ([foreman-run-grants.md](../features/foreman-run-grants.md)) |
 
 The decentralized gateway also serves one internal loopback route of its own: `POST /n/{secret}/api/chat` on a
 `127.0.0.1` proxy port. Its base library (gateway-core) routes chats to HTTP nodes, so each attached node is registered
@@ -113,6 +116,7 @@ The member calls the hub, the same way a node calls a gateway.
 | `POST` | `/v1/member/heartbeat` | member session | Send capacity; the answer carries signed `fed_infer` and `fed_cancel` commands |
 | `POST` | `/v1/member/command_result` | member session | Results and streamed output of a federated request |
 | `POST` | `/v1/member/experience` | member session | Share experience records with the hub (`GATEWAY_FEDERATION_HUB_EXPERIENCE`) |
+| `POST` | `/v1/member/boards` | member session, approved member at trust `trusted` | Exchange shared task boards `{boards: [{name, digest, envelope?}]}` (at most 8 per call, one call per 5 s); each envelope is Ed25519-signed; the hub answers with its merged boards (`GATEWAY_FABRIC_BOARDS=shared` on both sides, [sync-fabric.md](../features/sync-fabric.md)) |
 | `POST` | `/v1/member/leave` | member session | Leave the federation |
 
 The hub's admin routes (`/v1/admin/federation/*`) are on the main API: [gateway.md](gateway.md#administration).

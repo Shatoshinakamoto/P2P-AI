@@ -39,6 +39,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -203,19 +204,57 @@ func isReachHost(raw string) bool {
 	return err == nil && strings.HasSuffix(strings.ToLower(u.Hostname()), reachSuffix)
 }
 
-// validReachConfig checks GATEWAY_DISCOVERY_REACH_RELAYS (0 or 1-4) and _RENDEZVOUS (0-4, only with relays): public
-// https URLs, no duplicates, never a relay name, the same rules every node applies to the advert (CWE-918, CWE-20).
-func validReachConfig(c *Config) error {
-	if len(c.DiscoveryReachRelays) == 0 && len(c.DiscoveryReachRendezvous) > 0 {
-		return errors.New("GATEWAY_DISCOVERY_REACH_RENDEZVOUS needs GATEWAY_DISCOVERY_REACH_RELAYS")
+// reachAdvertised reports whether the advert carries a reach object: relays, or (rendezvous-only, 2026-12-07)
+// rendezvous services. Its endpoints then name the relay host <gateway_id>.reach.p2p-ai.invalid.
+func reachAdvertised(c *Config) bool {
+	return len(c.DiscoveryReachRelays) > 0 || len(c.DiscoveryReachRendezvous) > 0
+}
+
+// advertStunRe is a STUN server as the advert lists it: host:port (decentralized/protocol validStunServer).
+var advertStunRe = regexp.MustCompile(`^([A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?):([0-9]{1,5})$`)
+
+// validAdvertStun checks one reach.stun entry: the format above, a port 1-65535 and a public host (the endpoint
+// rules: no localhost, .local, private, metadata or odd numeric hosts), so a node is never sent to a LAN target.
+func validAdvertStun(s string) bool {
+	m := advertStunRe.FindStringSubmatch(s)
+	if len(s) > 260 || m == nil {
+		return false
 	}
-	for name, list := range map[string][]string{"GATEWAY_DISCOVERY_REACH_RELAYS": c.DiscoveryReachRelays, "GATEWAY_DISCOVERY_REACH_RENDEZVOUS": c.DiscoveryReachRendezvous} {
+	if p, err := strconv.Atoi(m[2]); err != nil || p < 1 || p > 65535 {
+		return false
+	}
+	_, ok := validAdvertURL("https://" + m[1] + "/")
+	return ok
+}
+
+// validReachConfig checks GATEWAY_DISCOVERY_REACH_RELAYS (0-4), _RENDEZVOUS (0-4) and _STUN (0-4): public https URLs
+// (never a relay name) and public host:port STUN servers, no duplicates; the same rules every node applies to the
+// advert (CWE-918, CWE-20). Either relays, or (rendezvous-only, 2026-12-07) rendezvous services and STUN servers;
+// STUN servers alone mean nothing and are refused (CWE-1188).
+func validReachConfig(c *Config) error {
+	if len(c.DiscoveryReachRelays) == 0 && len(c.DiscoveryReachRendezvous) > 0 && len(c.DiscoveryReachSTUN) == 0 {
+		return errors.New("GATEWAY_DISCOVERY_REACH_RENDEZVOUS without relays needs GATEWAY_DISCOVERY_REACH_STUN (nodes then punch and need STUN servers)")
+	}
+	if len(c.DiscoveryReachSTUN) > 0 && !reachAdvertised(c) {
+		return errors.New("GATEWAY_DISCOVERY_REACH_STUN needs GATEWAY_DISCOVERY_REACH_RELAYS or _RENDEZVOUS")
+	}
+	for name, list := range map[string][]string{"GATEWAY_DISCOVERY_REACH_RELAYS": c.DiscoveryReachRelays, "GATEWAY_DISCOVERY_REACH_RENDEZVOUS": c.DiscoveryReachRendezvous, "GATEWAY_DISCOVERY_REACH_STUN": c.DiscoveryReachSTUN} {
 		if len(list) > 4 {
-			return errors.New(name + " lists at most 4 URLs")
+			return errors.New(name + " lists at most 4 entries")
 		}
 		seen := map[string]bool{}
 		for _, u := range list {
-			if _, ok := validAdvertURL(u); !ok || isReachHost(u) || seen[u] {
+			ok := false
+			if name == "GATEWAY_DISCOVERY_REACH_STUN" {
+				ok = validAdvertStun(u)
+			} else {
+				_, ok = validAdvertURL(u)
+				ok = ok && !isReachHost(u)
+			}
+			if !ok || seen[u] {
+				if name == "GATEWAY_DISCOVERY_REACH_STUN" {
+					return errors.New(name + " entries must be distinct public HOST:PORT STUN servers")
+				}
 				return errors.New(name + " entries must be distinct public https:// URLs")
 			}
 			seen[u] = true
@@ -231,17 +270,32 @@ func validDiscoveryConfig(c *Config) error {
 	default:
 		return errors.New("GATEWAY_DISCOVERY_CLIENT_ACCESS must be off, key or signup")
 	}
+	// ADR-026 option B: LAN discovery (discovery_lan.go) needs the signed advert, so it runs the same checks; alone
+	// (advertise off) it is a LAN-only gateway: no directories, and its URLs may be LAN addresses.
+	lanOnly := false
+	if err := validLANConfig(c); err != nil {
+		return err
+	}
 	switch c.DiscoveryAdvertise {
 	case "off":
 		if clientAccessOn(c) {
 			return errors.New("GATEWAY_DISCOVERY_CLIENT_ACCESS needs GATEWAY_DISCOVERY_ADVERTISE=on")
 		}
-		return nil
+		if c.DiscoveryLAN != "on" {
+			return nil
+		}
+		lanOnly = true
+		// SECURITY: a LAN-only advert is never published, so directories and hub offers have no meaning here and
+		// are refused rather than silently ignored (CWE-1188).
+		if len(c.DiscoveryDirectories) > 0 || c.DiscoveryHubURL != "" || len(c.DiscoveryReachRelays) > 0 || c.DiscoveryOperator == "on" {
+			return errors.New("GATEWAY_DISCOVERY_LAN=on alone (advertise off) takes no directories, hub URL, reach relays or operator sign-in")
+		}
 	case "on":
 	default:
 		return errors.New("GATEWAY_DISCOVERY_ADVERTISE must be off or on")
 	}
-	if len(c.DiscoveryDirectories) < 1 || len(c.DiscoveryDirectories) > discoveryMaxDirs {
+	// A LAN-only gateway lists no directories (checked above).
+	if !lanOnly && (len(c.DiscoveryDirectories) < 1 || len(c.DiscoveryDirectories) > discoveryMaxDirs) {
 		return fmt.Errorf("GATEWAY_DISCOVERY_DIRECTORIES must list 1-%d https:// directory URLs", discoveryMaxDirs)
 	}
 	for _, d := range c.DiscoveryDirectories {
@@ -253,8 +307,14 @@ func validDiscoveryConfig(c *Config) error {
 		return err
 	}
 	for name, v := range map[string]string{"GATEWAY_DISCOVERY_PUBLIC_URL": c.DiscoveryPublicURL, "GATEWAY_DISCOVERY_ATTACH_URL": c.DiscoveryAttachURL} {
-		if v == "" && len(c.DiscoveryReachRelays) > 0 {
+		if v == "" && reachAdvertised(c) {
 			continue // ADR-026: reached through a relay; the advert names the relay host instead
+		}
+		if lanOnly {
+			if !validLANAdvertURL(v) {
+				return errors.New(name + " must be this gateway's https:// URL on the LAN (GATEWAY_DISCOVERY_LAN=on alone)")
+			}
+			continue
 		}
 		if _, ok := validAdvertURL(v); !ok || isReachHost(v) {
 			return errors.New(name + " must be this gateway's public https:// URL (not localhost or a private address)")
@@ -278,7 +338,7 @@ func validDiscoveryConfig(c *Config) error {
 	switch {
 	case c.DiscoveryHubURL != "" && (c.FederationHub != "on" || !c.FederationHubOpen):
 		return errors.New("GATEWAY_DISCOVERY_HUB_URL needs GATEWAY_FEDERATION_HUB=on and GATEWAY_FEDERATION_HUB_OPEN=true")
-	case c.DiscoveryHubURL == "" && c.FederationHub == "on" && c.FederationHubOpen:
+	case c.DiscoveryHubURL == "" && c.FederationHub == "on" && c.FederationHubOpen && !lanOnly:
 		return errors.New("an open federation hub needs GATEWAY_DISCOVERY_HUB_URL when the gateway advertises")
 	case c.DiscoveryHubURL != "":
 		if _, ok := validAdvertURL(c.DiscoveryHubURL); !ok {
@@ -552,10 +612,10 @@ func (d *discovery) buildAdvert(seq, now int64, nodeID, nodePub string, models [
 	attach := strings.TrimRight(c.DiscoveryAttachURL, "/")
 	// ADR-026: a gateway reached through a relay names its relay host; the relay forwards by that name (SNI).
 	relayHost := "https://" + d.id + reachSuffix
-	if base == "" && len(c.DiscoveryReachRelays) > 0 {
+	if base == "" && reachAdvertised(&c) {
 		base = relayHost
 	}
-	if attach == "" && len(c.DiscoveryReachRelays) > 0 {
+	if attach == "" && reachAdvertised(&c) {
 		attach = relayHost + ":" + nodeListenPort(c.NodeListen)
 	}
 	body := map[string]any{
@@ -567,8 +627,14 @@ func (d *discovery) buildAdvert(seq, now int64, nodeID, nodePub string, models [
 		"summary":   map[string]any{"models": models, "nodes": nodes, "region": c.DiscoveryRegion},
 		"terms_url": c.DiscoveryTermsURL, "contact": c.DiscoveryContact,
 	}
-	if len(c.DiscoveryReachRelays) > 0 {
-		body["reach"] = map[string]any{"relays": toAny(c.DiscoveryReachRelays), "rendezvous": toAny(c.DiscoveryReachRendezvous)}
+	if reachAdvertised(&c) {
+		reach := map[string]any{"relays": toAny(c.DiscoveryReachRelays), "rendezvous": toAny(c.DiscoveryReachRendezvous)}
+		// 2026-12-07: reach.stun only when set, so adverts without it keep their exact bytes (older parsers refuse
+		// the key; a rendezvous-only advert needs it and is new anyway).
+		if len(c.DiscoveryReachSTUN) > 0 {
+			reach["stun"] = toAny(c.DiscoveryReachSTUN)
+		}
+		body["reach"] = reach
 	}
 	if ca := clientAccessBody(&c); ca != nil {
 		body["client_access"] = ca

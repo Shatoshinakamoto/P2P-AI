@@ -50,6 +50,8 @@ GATEWAY_DISCOVERY_TLS_PIN=auto        # own-CA certificate: advertise its finger
 # Behind NAT with no port forwarding (ADR-026): leave the two public URLs empty and list relays instead.
 # GATEWAY_DISCOVERY_REACH_RELAYS=https://relay.example.org/
 # GATEWAY_DISCOVERY_REACH_RENDEZVOUS=https://hub.example.org/
+# No relay at all (rendezvous-only, 2026-12-07): rendezvous services plus 1-4 public STUN host:port pairs.
+# GATEWAY_DISCOVERY_REACH_STUN=stun.example.org:3478
 ```
 Check: `curl -s "https://gateway.example.org/v1/probe?nonce=$(openssl rand -hex 16)"` and `GET /v1/admin/discovery` with the admin key.
 

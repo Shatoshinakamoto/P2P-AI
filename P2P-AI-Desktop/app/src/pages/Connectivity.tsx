@@ -121,6 +121,28 @@ function AgentPanel({ title, note, st, gateway }: { title: string; note: string;
   );
 }
 
+/**
+ * The volunteer relay this setup offers (setup.sh --offer-relay, 2026-12-07): the pinned URL to hand to gateways behind
+ * NAT, and operator counts from the reach-relay log. Counts and gateway counts only; the relay never logs addresses.
+ * SECURITY: every value is rendered as React text (escaped, CWE-79); the URL was checked as a pinned URL in Rust.
+ */
+function RelayOfferPanel({ port, name, st }: { port: number; name: string; st: ipc.RelayOfferStatus | null }) {
+  return (
+    <Panel title="Relay you offer" note={`The reach-relay container carries other gateways that sit behind NAT. Port ${port} (TCP and UDP) on ${name || "this host"} must be reachable from the internet.`}>
+      {!st || st.lines === 0 ? <p className="m-0 text-[13px] text-muted">No relay lines in the reach-relay log yet. Start the setup, or wait a few seconds.</p> : (
+        <div className="flex flex-col gap-2">
+          <Row label="URL for gateways">{st.url ? <span className="font-mono text-xs break-all">{st.url}</span> : <span className="text-muted">not printed yet</span>}</Row>
+          <Row label="Gateways now">{st.gateways} registered ({st.registered} registrations, {st.register_refused} refused)</Row>
+          <Row label="Connections">{st.dials_ok} carried, {st.dials_refused} refused, {st.dials_failed} failed</Row>
+          <Row label="Traffic">{bytes(st.bytes_up)} to gateways / {bytes(st.bytes_down)} back</Row>
+          <Row label="Direct-path help">{st.punches_ok} worked, {st.punches_failed} did not</Row>
+          <EventLine label="Last problem" ev={st.last_problem} none="None." />
+        </div>
+      )}
+    </Panel>
+  );
+}
+
 function NatFamilyView({ name, f }: { name: string; f: ipc.NatFamily }) {
   const [shown, setShown] = useState(false);
   const [tone, words] = natTone(f.nat);
@@ -271,6 +293,7 @@ export function ConnectivityPage() {
       </Panel>
 
       {st.gateway && <AgentPanel title="Gateway's connectivity agent" note="The reach-agent container: it keeps this gateway reachable through the relay and answers punch requests." st={st.gateway} gateway />}
+      {s.relay_offer_port > 0 && <RelayOfferPanel port={s.relay_offer_port} name={s.relay_offer_name} st={st.relay_offer} />}
       {st.node && <AgentPanel title="Node's way to its gateway" note="The gateway-relay container: it connects this node to a gateway behind NAT, directly when a punch works." st={st.node} gateway={false} />}
     </>
   );

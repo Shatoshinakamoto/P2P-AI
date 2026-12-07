@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ed7bd8d81a5dffc2401a9482f0b0f9eb5266ecfb083fd889cdf20f26b0f1a571",
+   "size": 1695
+  },
+  "command.txt": {
+   "sha256": "d01b3433d892f3ef8db98ad2c0c4ae900f7e8fee0c85ed7e3bc7aefbd705d1ff",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "2b35dcca9a9883b158e05f63dc63d6a3775289a56b815e9876f3982869ec0024",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "4c3c2b96a41386f19cc3e070f34ece902c76d14f183a4a57c5ad01fdf15af47d",
+   "size": 2374
+  },
+  "results/summary.txt": {
+   "sha256": "7923ab0f8cfd0b997836cc3655568fef15eea7b73a74c1e8416207c66f4bc66e",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "76a9be965b97c946be49065e933414ea71ad45b5378ab5e59252b497b610dd46",
+  "run_id": "2026-12-07_085704Z_nexus-native-live_42967e2"
+ },
+ "run": {
+  "area": "nexus-parity",
+  "branch_or_pr": "claude/project-thread-hkmdqq",
+  "collected_utc": "",
+  "commit": "42967e2faa1df6291b4fde00dc6b61a2b0b8f7e5",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:57:13Z",
+  "dirty": false,
+  "duration_s": 6.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_085713Z_nexus-parity_42967e2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 26,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W1 NEXUS runtime thread (NR-8)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-8 parity gate script: native pin (runtime_model + runtime_digest)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

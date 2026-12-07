@@ -28,7 +28,7 @@
 ## `head` keys (flags passed to `p2p_stage_head`, see [p2p-stage-head.md](../commands/p2p-stage-head.md))
 | Key | Type | Default | Allowed | Required | Description and security impact |
 |---|---|---|---|---|---|
-| `binary` | path | `p2p_stage_head` (PATH lookup) | executable | no | Prefer an absolute path to a binary only the operator can write (CWE-426) |
+| `binary` | path | `p2p_stage_head` (PATH lookup); `nexus-runtime` when `engine` is `nexus` | executable | no | Prefer an absolute path to a binary only the operator can write (CWE-426) |
 | `connect` | string | none | `IPV4:PORT` | yes | The tail worker's address |
 | `ca`, `cert`, `key` | path | none | PEM files | yes | mTLS cluster CA, this head's certificate (URI SAN `spiffe://<domain>/peer/<peer_id>`) and key (0600) |
 | `crl` | path | empty | PEM CRL | no | Turns on revocation checks (CWE-299) |
@@ -44,6 +44,7 @@
 | `recv_timeout_ms` | integer | 120000 | 100-600000 | no | Deadline for each tail answer |
 | `mode` | string | `resident` | `resident`, `per_request` | no | Added 2026-11-23. `resident`: one `p2p_stage_head --mode serve` stays running with its layers loaded, and each request goes to it over a private pipe. `per_request`: a new head for every request, which reloads the layers each time (the old behaviour). Both verify every plan the same way. A resident head that fails, hangs past `run_timeout_s` or answers out of protocol is stopped, and the next request starts a fresh one (fail closed). Resident mode keeps the head's GPU memory in use while p2pshard runs |
 | `layers` | string | empty | `BEGIN:END`, `0 <= BEGIN < END <= 100000`, `resident` only | no | Added 2026-11-23. The head's layer range (stage 0 of the pipeline, for example `0:46`). When set, p2pshard loads the layers before it registers, so the gateway only sends requests to a head that can answer at once. Empty: the layers load with the first request. A plan with another range is refused (`NotAssigned`) |
+| `engine` | string | `cpp` | `cpp`, `nexus` | no | Added 2026-12-07 (ADR-038 E5). `cpp` runs `p2p_stage_head`; `nexus` runs NEXUS Engine's `nexus-runtime stage head` with the same flags (default `binary` then `nexus-runtime`). Sent to the gateway as `stage_engines` at registration. `nexus` needs `backend` `cpu` (the NEXUS stage is CPU-only for now). `p2pshard serve --engine` overrides it |
 | `load_timeout_s` | integer | 900 | 10-3600 | no | Added 2026-11-23. Limit for starting the resident head and loading `layers`. When it passes, p2pshard exits 1 instead of registering |
 
 ## Complete example (placeholders)

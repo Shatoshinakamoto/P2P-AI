@@ -1,3 +1,317 @@
+## 2026-12-07 - Remote connectors and GitHub design (ADR-058, accepted)
+
+### Added
+- Design page [features/chat-connectors-design.md](features/chat-connectors-design.md) and ADR-058 (accepted):
+  operator-listed remote MCP connectors, the gateway as OAuth 2.1 client with tokens encrypted at rest and never
+  leaving the gateway, a `connector` toolkit kind with approved calls in agent runs, GitHub read-only first. Docs
+  only; choices C1-C5 answered by the maintainer the same day.
+## 2026-12-07 - Native NEXUS lane in the Go node (NR-8)
+
+### Added
+- Go node: `nexus_runtime_url`, `nexus_runtime_token_file`, `nexus_runtime_tls` start a native lane against
+  `nexus-runtime serve --profile p2p-ai`. Runtime containers that the parity pass list pins (`runtime_model`,
+  `runtime_digest`, engine version) are served as `nexus/<name>` models; the lane is advertised as
+  `engines` kind `nexus-native` plus a `nexus_native` record ([features/nexus-native-lane.md](features/nexus-native-lane.md)).
+- Gateway: a node's `nexus/` models are routed only when the gateway's own pass list confirms them; `GET /v1/models`
+  adds `p2p.engine` (`nexus-native` or `ollama`) and `p2p.engines` (lane kinds of the providers).
+- Parity pass list: optional `runtime_model` + `runtime_digest` pair; `scripts/nexus_parity_gate.py run` records the
+  runtime container digest and `add` writes the pair; shared vectors `valid-native-pin.json`, `invalid-native-half.json`.
+
+### Changed
+- `model_engine: nexus-runtime` is still refused, now with a message pointing to the native lane keys.
+- Go node: Ollama models named `nexus/...` are no longer advertised or served (the namespace belongs to the runtime).
+
+### Evidence
+- [`2026-12-07_085349Z_gateway_42967e2`](../HistoryTest/runs/2026-12-07_085349Z_gateway_42967e2/RUN.md) gateway Go suite pass;
+  [`2026-12-07_085610Z_node-go_42967e2`](../HistoryTest/runs/2026-12-07_085610Z_node-go_42967e2/RUN.md) node Go suite pass.
+- [`2026-12-07_085704Z_nexus-native-live_42967e2`](../HistoryTest/runs/2026-12-07_085704Z_nexus-native-live_42967e2/RUN.md):
+  node native lane on a real nexus-runtime (qwen2.5 0.5B q8_0), pass.
+- [`2026-12-07_090059Z_desktop-ui-smoke_0cea859`](../HistoryTest/runs/2026-12-07_090059Z_desktop-ui-smoke_0cea859/RUN.md):
+  desktop UI smoke 80/80 after the ui-smoke fix (PR 680), including the E5 Split page Engine tile ("C++ runtime") in
+  both themes, which the E5 run could not reach.
+- [`2026-12-07_085713Z_nexus-parity_42967e2`](../HistoryTest/runs/2026-12-07_085713Z_nexus-parity_42967e2/RUN.md) parity gate script 26/26.
+## 2026-12-07 - Rendezvous-only adverts: gateways with no relay can be found through discovery (ADR-026, option C)
+
+### Added
+- Signed adverts may carry `reach.stun` (0-4 public `host:port` STUN servers; the key is present only when set, so
+  existing adverts keep their exact bytes). A `reach` object is valid with at least one relay, or with at least one
+  rendezvous service and one STUN server. New shared vectors `advert_reach_rendezvous` and
+  `advert_reach_rendezvous_refused` (13 refusal cases) in `decentralized/protocol`.
+- Go gateway and hub: `GATEWAY_DISCOVERY_REACH_STUN` (admin settings schema row added); with
+  `GATEWAY_DISCOVERY_REACH_RENDEZVOUS` and no relays, the gateway advertises itself as rendezvous-only.
+- Go node: discovery accepts rendezvous-only adverts and connects by punching (no relay fallback); the volunteer
+  setup's `--join auto` pick skips them, because its relay sidecar cannot punch
+  ([features/reach-rendezvous.md](features/reach-rendezvous.md) section 4.1, NODE-SPEC section 10).
+
+### Changed
+- `GATEWAY_DISCOVERY_REACH_RENDEZVOUS` no longer needs relays when `GATEWAY_DISCOVERY_REACH_STUN` is set.
+
+### Security
+- See SECURITY-LOG 2026-12-07 (rendezvous-only adverts). Evidence: `HistoryTest/runs/2026-12-07_083353Z_reach-rendezvous-only_838db46` (pass: TS protocol 18/18, TS directory
+  34/34, Go node and gateway packages green).
+
+## 2026-12-07 - LAN discovery: nodes find gateways on the same network (ADR-026, option B)
+
+### Added
+- Public Go package `P2P-AI-Nodes/Go/lanfind`: a small multicast DNS / DNS-SD subset (one question,
+  `_p2p-ai._tcp.local.`, unicast answers to local askers, rate-limited) shared by the gateway and the node.
+- Go gateway and hub: `GATEWAY_DISCOVERY_LAN=on` (needs `GATEWAY_DISCOVERY_TLS_PIN=auto`) and
+  `GATEWAY_DISCOVERY_LAN_IFACE` answer LAN discovery on UDP 5353 and serve the signed advert on the node port at
+  `GET /v1/discovery/advert` (404 while off). Works beside advertising or alone as a LAN-only gateway (no
+  directories; LAN URLs allowed). Both settings are in the admin settings schema (`discovery_lan.go`).
+- Go node: node.json `discovery_lan` (bool) adds LAN gateways to `suggest` and `auto` discovery after checking the
+  advert's signature, the answer's gateway id and the certificate against the signed pin; `discovery_directories` may
+  then be empty ([features/lan-discovery.md](features/lan-discovery.md), NODE-SPEC section 10).
+
+### Changed
+- The node module now requires `golang.org/x/net` v0.62.0 directly (it was already in go.sum through quic-go).
+
+### Security
+- See SECURITY-LOG 2026-12-07 (LAN discovery). Evidence: `HistoryTest/runs/2026-12-07_081855Z_lan-discovery_c1fa68c` (pass: lanfind 6/6, node and gateway packages green, LAN tests 5/5).
+
+## 2026-12-07 - Volunteer relays: anyone with a public port can carry gateways behind NAT (ADR-026, option A)
+
+### Added
+- `p2preach relay --self-signed DIR` and `--public-port`: the relay makes its own P-256 certificate once (0600,
+  `O_EXCL`, owner-only folder, name checked on reuse) and logs its pinned URL
+  `https://<name>[:port]/pin/<sha256 of the certificate>`; `--name` may be an IP address
+  (`P2P-AI-Nodes/Go/internal/reach/relaycert.go`, [features/volunteer-relay.md](features/volunteer-relay.md)).
+- Pinned relay URLs everywhere a relay URL is read: the gateway agent and node dialer accept exactly the pinned
+  certificate (constant-time SHA-256 check) instead of a CA. Adverts, directories and join files carry them unchanged.
+- Go gateway and hub: `GATEWAY_REACH_RELAY_OFFER=on` and eight `GATEWAY_REACH_RELAY_*` settings run the relay
+  in-process on its own port (`reach_relay_offer.go`); all nine are in the admin settings schema. The public
+  `reachagent` package also re-exports the relay, the STUN responder and the certificate helpers.
+- `setup.sh --offer-relay PORT` and `deploy/volunteer/compose.reach-relay.yml`: the `reach-relay` container, its
+  certificate volume kept across `--force` (`P2P_RELAY_OFFER_PORT`, `_NAME`, `_VOLUME`), and the pinned URL printed at
+  the end of setup.
+- Desktop Connectivity page: "Relay you offer" panel (pinned URL, gateways registered now, connections carried,
+  refused and failed, bytes, punch help, last problem) from the `reach-relay` log (`connectivity::relay_offer_status`).
+
+### Changed
+- `setup.sh --relay` / `--gateway-relays`, desktop join files (`reach_relays`) and the Connectivity page's relay lists
+  accept a volunteer relay's pinned URL; any other path is still refused.
+
+### Fixed
+- Desktop Models page: a node status without the ADR-039 `upstreams` list (an older node, or the UI smoke's mock) no
+  longer crashes the page; this crash made 50 of 78 UI smoke checks fail on main since ADR-039 M4.
+
+### Security
+- See SECURITY-LOG 2026-12-07 (Volunteer relays). Evidence: `HistoryTest/runs/2026-12-07_080815Z_reach-relay_3ec5974` (pass: Go reach and p2preach, gateway relay offer 5/5, desktop core 19/19, setup refusals 4/4, UI smoke 78/78).
+
+## 2026-12-07 - Settings-share relay: shares can survive a gateway restart
+
+### Added
+- `GATEWAY_SETTINGS_SHARES_DIR` (absolute path, empty = memory only as before): each share is kept as `<id>.nxe`
+  (ciphertext) and `<id>.json` (expiry, use limit, uses, revoke hash), written atomically, mode 0600 in a 0700 folder.
+  On start expired, used-up, damaged and stray files are removed. Admin UI shows the setting.
+- Tests `TestSettingsSharesSurviveRestart`, `TestSettingsSharesDirMustBeAbsolute`.
+
+### Changed
+- A GET now saves the new use count before answering; if that save fails the share is deleted (fail closed).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_080057Z_gateway-go_91b1e5e` (all 8 Go packages ok); NEXUS end to end 24/24 incl. a
+  real restart: nexus-engine `HistoryTest/runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6`.
+
+## 2026-12-07 - API docs: foreman test-run route
+
+### Fixed
+- `POST /v1/node/foreman_test` (foreman grant-scoped test runs, PR 677) was missing from the API reference; it now has
+  a row in [api/node-port.md](api/node-port.md), and `scripts/check_api_docs.py` reports 0 missing routes.
+
+## 2026-12-07 - Chat answer options: sampling pass-through, Think, structured output, engine on the job (PRV-23b)
+
+### Fixed
+- `top_p`, `top_k`, `seed` and `stop` on a chat request were accepted but never reached the model: the gateway's
+  signed `run_inference` command and the Go node's Ollama call both dropped them. Both now pass them on, the node
+  re-checking each value (`samplingOptions`).
+
+### Added
+- `think` / `reasoning_effort` on chat requests; the Go node sends Ollama's `think` and returns `message.thinking` as
+  `reasoning` token events (NODE-SPEC 3.3); the gateway answers with `reasoning_content` (OpenAI) or
+  `message.thinking` (Ollama), never inside the answer text or its hash.
+- OpenAI `response_format` (`text`, `json_object`, `json_schema`) becomes the node's `format` (bounded).
+- `GET /v1/jobs/{id}` includes `engine`.
+- Docs: [features/chat-answer-options.md](features/chat-answer-options.md), NODE-SPEC section 3 and 3.3, `docs/api/gateway.md`.
+
+### Evidence
+- [gateway suite](../HistoryTest/runs/2026-12-07_082421Z_gateway-answer-options_9c14b6f/RUN.md), [node suite](../HistoryTest/runs/2026-12-07_082640Z_node-go-answer-options_9c14b6f/RUN.md)
+
+## 2026-12-07 - Desktop UI smoke test green again
+
+### Fixed
+- `P2P-AI-Desktop/app/tests/ui-smoke.mjs`: the mocked node status had no `upstreams` list (added by ADR-039 M4), so the
+  Models page crashed (`upstreams.length` of undefined) and about 20 checks per colour scheme timed out after it. The
+  mock now carries `upstream_mode` and two upstreams (one hostile name), and the Models check also checks the Upstreams
+  panel. The Nodes check's `Refresh` button is matched exactly.
+
+### Added
+- Smoke check for the read-only Task boards panel (hostile board text stays text). The panel's button is now
+  "Refresh boards".
+
+Evidence: `HistoryTest/runs/2026-12-07_083033Z_desktop_00dcfa1` (80 passed, 0 failed).
+
+## 2026-12-07 - Web tools on native nodes (ADR-057 NB7)
+
+### Added
+- `P2P-AI-Nodes/Go/internal/webbroker`: runs the web runner without containers. The host side runs the egress proxy
+  in-process and hands the confined runner its node connections and proxy connections over `SOCK_SEQPACKET`
+  channels (`SCM_RIGHTS`); the runner itself holds no socket rights ([features/native-web-tools.md](features/native-web-tools.md)).
+- `p2pweb --native-host` and `p2pweb --brokered`, with `P2P_WEB_NATIVE` (`brokered` default, `unsandboxed`),
+  `P2P_WEB_NATIVEBOX`, `P2P_WEB_WORK_DIR` and `P2P_WEB_EGRESS_*` ([commands/p2pweb.md](commands/p2pweb.md)).
+- Web runner network value `unconfined`; Go node key `web_allow_unconfined` and gateway setting
+  `GATEWAY_NET_ACCEPT_UNCONFINED` (both default off) to use such a runner ([configuration/gateway-compose.md](configuration/gateway-compose.md)).
+- Desktop app, Built-in sandbox: **Web tools** setting (Sandboxed (recommended) / Off / Without sandbox (not safe),
+  Linux only; Off elsewhere); the engine starts and stops `p2pweb --native-host` with the node.
+- `scripts/native_bin.py` builds and checks `p2pweb` on Linux too; `scripts/native_sandbox_e2e.py --web brokered|unsandboxed`
+  ([commands/native-bin.md](commands/native-bin.md), [commands/native-sandbox-e2e.md](commands/native-sandbox-e2e.md)).
+
+### Changed
+- The web runner info record keeps network `unconfined` (it was turned into `direct`); `p2pweb --brokered` refuses the browser.
+- Desktop core: `EnvList` type for child environments (clippy `type_complexity`).
+
+Evidence: `HistoryTest/runs/2026-12-07_080857Z_native-web_f4ea4a3`, `HistoryTest/runs/2026-12-07_080912Z_native-web_f4ea4a3`, `HistoryTest/runs/2026-12-07_081321Z_native-web_f21b8fc`.
+
+## 2026-12-07 - Split sessions choose NEXUS Engine or the C++ stages (ADR-038 E5)
+
+### Added
+- Gateway pipelines file: `engine` (`auto` | `cpp` | `nexus`, default `auto`) and `fallback_head_node`. `auto` puts
+  NEXUS heads first only when the gateway's parity pass list has the model name and digest, else C++ heads; a head
+  that fails before answering is retried once on the fallback head (`sharded_pipelines.go`,
+  [configuration/gateway-sharded-pipelines.md](configuration/gateway-sharded-pipelines.md)).
+- `POST /v1/nodes/register`: optional `stage_engines` for `distributed` nodes (`cpp`, `nexus`), kept in the shared
+  registry and shown in `/v1/status`.
+- p2pshard: `head.engine` and `--engine cpp|nexus`; `nexus` runs `nexus-runtime stage head` with the same flags and
+  registers `stage_engines`.
+- p2psplit: `--engine auto|cpp|nexus` on `init`, `run` and `check`; `split/run.json` records the engine used and why;
+  the tail stage accepts the NEXUS worker's ready line.
+- Desktop Split page: an Engine tile (setting and last start).
+
+### Changed
+- The p2psplit helper CA no longer has a URI name constraint (rustls, used by the NEXUS stage, refuses one); DNS and
+  IP constraints stay. Setups made before this keep working with the C++ stages; `init` again to use NEXUS.
+
+### Evidence
+- [`2026-12-07_082119Z_gateway_6cf0685`](../HistoryTest/runs/2026-12-07_082119Z_gateway_6cf0685/RUN.md) gateway Go suite pass; [`2026-12-07_082358Z_node-go_6cf0685`](../HistoryTest/runs/2026-12-07_082358Z_node-go_6cf0685/RUN.md) Go node
+  suite pass; [`2026-12-07_082454Z_desktop_6cf0685`](../HistoryTest/runs/2026-12-07_082454Z_desktop_6cf0685/RUN.md) desktop core split_info 7/7 + typecheck.
+- [`2026-12-07_082510Z_split-nexus-interop_6cf0685`](../HistoryTest/runs/2026-12-07_082510Z_split-nexus-interop_6cf0685/RUN.md): the new split CA with every NEXUS/C++ pairing on qwen2.5 0.5B, 8/8.
+- [`2026-12-07_082511Z_desktop-ui-smoke_6cf0685`](../HistoryTest/runs/2026-12-07_082511Z_desktop-ui-smoke_6cf0685/RUN.md): desktop UI smoke **fail**, the same on main (Models R3 check), so the
+  Split page check is not reached.
+## 2026-12-07 - Foreman grants: grant-scoped test runs and shard pairing (NR-10 follow-ups)
+
+### Added
+- `max_test_runs` on `POST /v1/foreman/grants` (0..50, default 0) and `POST /v1/node/foreman_test`
+  (`foreman_tests.go`): a foreman loop may run the project's tests (six fixed frameworks) on its grant's copy. The
+  gateway builds and signs the `run_job` exactly like a direct `run_tests` call; exec, workspace tools, project role
+  and owner key are checked at grant time and on every run. The Go node offers `run_tests` to its model only for such
+  grants and forwards only `framework` and `cwd`.
+- Hub-side routing on member shards (`federation_hub_shard_route.go`, NR-6/NR-13): a Federation Hub with automatic
+  clusters on orders member gateways inside each tier by their shard summaries (a free shard of the request's trust
+  class first). Ordering only; project placement still leads.
+- Desktop **Task boards** panel on the Gateway page (`core/src/boards.rs`, command `fabric_boards`,
+  `components/Boards.tsx`): read-only list of the gateway's NR-11 boards and one board's tasks
+  ([features/desktop-boards-page.md](features/desktop-boards-page.md)).
+- Foreman shard pairing (`foreman_pairing.go`): with automatic clusters on, a grant's model calls start in the model
+  shard paired with its tools node's shard; the home and other routing state keyed by the grant end with the grant.
+
+Evidence: `HistoryTest/runs/2026-12-07_072954Z_gateway_c4d139c` (cloud; full gateway and Go node suites, pass).
+Later in the batch: `HistoryTest/runs/2026-12-07_081319Z_gateway_f2dc16b` (gateway suite, desktop core 184/184) and
+`HistoryTest/runs/2026-12-07_081319Z_desktop_f2dc16b` (desktop view; ui-smoke failures match main's).
+
+## 2026-12-07 - Coordinator queues across federation members (CWF-17)
+## 2026-12-07 - Codex Linux sandbox backend `codex-linux` (ADR-039 M11)
+
+### Added
+- `P2P-AI-Nodes/codexbox-linux`: helper `p2p-codexbox-linux` (`exec`, `probe`, `version`) around OpenAI Codex's
+  `codex-linux-sandbox` at tag `rust-v0.172.0`, with the same command line as `p2p-nativebox`. System bubblewrap only
+  (root-owned, ≥ 0.12.0 or the operator's `--accept-unfixed-bwrap`), never Codex's bundled copy.
+- `p2psandbox`: `P2P_SANDBOX_BACKEND=codex-linux`, `P2P_SANDBOX_CODEXBOX`, `P2P_SANDBOX_CODEX_BWRAP_UNFIXED`; the runner
+  reports `backend: "codex-linux"`, `isolation: "host-os"`.
+- Gateway: `codex-linux` in `flow.LinuxBackends` / `FlowLinuxBackends`, default `GATEWAY_FLOW_LINUX_BACKENDS` is now
+  `container,linux-native,codex-linux`; `linux.backends` and owner `linux_backends` may name it.
+- Docs: [features/codex-linux-sandbox.md](features/codex-linux-sandbox.md),
+  [commands/p2p-codexbox-linux.md](commands/p2p-codexbox-linux.md), `commands/p2psandbox.md`, NOTICE.
+  Evidence: `HistoryTest/runs/2026-12-07_080852Z_codexbox-linux_47549fc`, `HistoryTest/runs/2026-12-07_081410Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081415Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081422Z_gateway_a98ce5c`, `HistoryTest/runs/2026-12-07_081658Z_node-go_a98ce5c`.
+
+### Changed
+- `sandbox.NativeCheck` takes runner options and passes `PATH` to the probe; `sandbox.CheckHelperPath` shared by both
+  host helpers.
+
+## 2026-12-07 - Routing setup: combos, pool picker, decision model and NEXUS inject relay (ADR-039 M9/M10)
+
+### Added
+- Go gateway `GATEWAY_ROUTING_SETUP_FILE`: owner routing setup with an `ollama` and a `nexus` setup of combos
+  (ordered models, fallback before the first byte, tiers `own`/`slot`/`standby`, per-combo request and token budgets,
+  RTK tool-output compression). Clients call `combo:<name>` or `combo:auto` (pool picker: rules, `nexus-first`, or a
+  local decision model that reads option-letter logprobs from a loopback Ollama, choice O8). Admin routes
+  `GET|PUT /v1/admin/routing/setup`, `POST /v1/admin/routing/setup/check`, `POST /v1/admin/routing/dry-run`.
+  Answers carry `X-P2P-Combo`, `X-P2P-Combo-Model` and `X-P2P-RTK-Saved`.
+- NEXUS mid-prompt injection relay: `nexus.inject_relay` + `"nexus_inject": true` on a streamed nexus combo request
+  returns `X-P2P-Nexus-Session`; `POST /v1/nexus/sessions/{id}/inject` (same key) reaches the serving node by a signed
+  `inject_job` command. Go node: capability `inject_relay_v1` (nexus-proxy engine), `inject_ready` job event,
+  `inject_job` command passed to the local proxy.
+- Docs: [features/gateway-routing-setup.md](features/gateway-routing-setup.md),
+  [configuration/gateway-routing-setup.md](configuration/gateway-routing-setup.md).
+  Evidence: `HistoryTest/runs/2026-12-07_072920Z_gateway_df0a588`, `HistoryTest/runs/2026-12-07_073135Z_node-go_df0a588`, after merging main: `HistoryTest/runs/2026-12-07_073537Z_gateway_58e4b06`, `HistoryTest/runs/2026-12-07_073811Z_node-go_58e4b06`.
+## 2026-12-07 - Coordinator queues survive gateway restarts (CWF-16)
+
+### Added
+- `GATEWAY_COORD_QUEUES_FILE` (`P2P-AI-Gateways/Go/internal/gateway/coord_queues_file.go`): resources and live tickets
+  of the coordinator queues are kept in an owner-only file and loaded at start; deleted keys' tickets are dropped,
+  expired leases end on load, a bad file makes the routes answer 503 ([features/coordinator-queues.md](features/coordinator-queues.md)).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_075618Z_gateway-coord-file_aa6f947`](../HistoryTest/runs/2026-12-07_075618Z_gateway-coord-file_aa6f947/RUN.md)
+## 2026-12-07 - Master owner opt-in signer and released-profile verifier (NR-13 RS-6)
+
+### Added
+- Go gateway `POST /v1/admin/master/optin` (full admin key, `GATEWAY_MASTER_GRANTS=on`): signs the owner's opt-in
+  for the master (`P2P-AI-MASTER-OPTIN-V1`) with the gateway's discovery key, for a pinned master grant key, scopes
+  `[]` / `observe` / `observe`+`propose` and 1 to 365 days. The owner posts it to the master's `/v1/master/optins`.
+- Go gateway `POST /v1/admin/master/released/verify`: checks a master-released profile document (pinned key,
+  gateway id, profile hash, approver differs from applier) before the owner applies it by hand. Never applies.
+- `testdata/master-owner/vector.json`, written by P2P-AI-Private `master_owner_vector.test.ts`, so both sides agree
+  on the opt-in and released-document bytes.
+- Docs: [master-scope-grants.md](features/master-scope-grants.md) sections 2.1 and 2.2; the three master routes in
+  [api/gateway.md](api/gateway.md).
+
+## 2026-12-07 - Toolchain packs for the built-in native sandbox (ADR-057 NB5)
+
+### Added
+- `P2P-AI-Nodes/Go/internal/packs`: pinned toolchain packs (Node.js 26.14.0 for Linux amd64/arm64 and Windows,
+  embeddable Python 3.15.2 for Windows), downloaded over HTTPS from allow-listed hosts, checked against SHA-256 pins
+  before unpacking, unpacked with traversal, symlink and size defences, recorded in `packs.lock.json`
+  ([features/toolchain-packs.md](features/toolchain-packs.md), [files/toolchain-packs-manifest.md](files/toolchain-packs-manifest.md)).
+- `p2psandbox --install-packs [--packs ...]` and `P2P_SANDBOX_PACKS_DIR`: native runners put installed packs on the
+  job `PATH`, read-only, and list them as `toolchains` in their capability record ([commands/p2psandbox.md](commands/p2psandbox.md)).
+- Desktop app: **Install toolchains** in the Built-in sandbox panel; the engine passes the packs folder to the runner.
+- `scripts/native_sandbox_e2e.py --packs-dir` ([commands/native-sandbox-e2e.md](commands/native-sandbox-e2e.md)).
+
+Evidence: `HistoryTest/runs/2026-12-07_070851Z_native-sandbox_c20119e`, `HistoryTest/runs/2026-12-07_072851Z_native-sandbox_ab1732a`.
+
+## 2026-12-07 - Native reach: gateways behind NAT without p2preach or Docker (ADR-026 phase 6)
+
+### Added
+- Go node: node.json `reach` block (`relays`, `rendezvous`, `stun`, `punch`, `ca_file`, `allow_private_relay`, the
+  Python node's keys) dials a gateway behind NAT in-process, with the direct punched path after the first relayed
+  connection; also per extra upstream (`upstreams[].reach`). Replaces `p2preach dial` + `gateway_proxy` on computers
+  without Docker (`P2P-AI-Nodes/Go/internal/node/reach_client.go`, [features/native-reach.md](features/native-reach.md)).
+- Go gateway and hub: `GATEWAY_REACH_SERVE=on` and `GATEWAY_REACH_SERVE_*` run the relay tunnel, hole punching,
+  rendezvous registration and optional router mapping in-process (`reach_serve.go`), keyed by the discovery key so the
+  relay name matches the advert. New public package `P2P-AI-Nodes/Go/reachagent` re-exports the agent for the gateway
+  module. The 13 settings are in the admin settings schema.
+- Relay private-CA option: `reach.ca_file` (node) and `GATEWAY_REACH_SERVE_CA_FILE` (gateway).
+
+### Changed
+- Node discovery probes a gateway whose advert names its relay host through that advert's signed relays; before,
+  such gateways always failed the probe. Auto mode passes the picked advert's relays and rendezvous to the node's
+  dialer and clears them when it later picks a normal gateway. `DiscoveryEntry` gains `rendezvous`.
+- Desktop Built-in engine: a join file for a gateway behind NAT now writes node.json's `reach` block instead of being
+  refused ("use Docker").
+- The gateway module now links quic-go v0.65.0 (and x/crypto v0.59.0, x/net v0.62.0) through the node module.
+
+### Security
+- See SECURITY-LOG 2026-12-07 (Native reach). Evidence: `HistoryTest/runs/2026-12-07_071715Z_reach-native_dc8f86f` and, after merging main, `HistoryTest/runs/2026-12-07_072303Z_reach-native_7a589f7`.
 ## 2026-12-07 - Dev-Orchestrators listed only with a signed-in operator; nodes find verified hubs (ADR-039 M5)
 
 ### Added
@@ -37,6 +351,45 @@
 - `TestRoutingPresetsStoreListGetDeleteAndPersist` skips the POSIX `0600` mode check on Windows (Go reports `0666`
   there); PR 665 did the same for the shadow and boards tests. Evidence: `HistoryTest/runs/2026-12-07_061845Z_gateway_b2cb323`
   (PC, before: 4 failures) and `HistoryTest/runs/2026-12-07_065633Z_gateway_a6696d6` (cloud, after: pass).
+
+## 2026-12-07 - Security leftovers: web passkeys, winbox-codex output bound, API docs, stale TODO(security) markers
+
+### Added
+- **Passkeys as a second factor in the web app** (closes the `TODO(security)` "TOTP is phishable" in
+  [features/mfa.md](features/mfa.md#passkeys-webauthn-2026-12-07)): `P2P-AI-Web/TypeScript/src/lib/webauthn.ts`
+  (verifier, a port of the account service's checks), `src/lib/passkeys.ts` (ceremonies, storage),
+  `src/lib/passkey-client.ts` (browser), routes `POST /api/auth/mfa/passkeys/options`, `POST /api/auth/mfa/passkeys`,
+  `DELETE /api/auth/mfa/passkeys/{id}`, `POST /api/auth/mfa/passkey-options`, and `{challenge, passkey}` on
+  `POST /api/auth/mfa/verify`; Security page passkey card and **Use a passkey** on sign-in; tables `user_passkeys`
+  and `webauthn_challenges`. Off until `WEB_WEBAUTHN_ORIGIN` is set (also passed by `docker-compose.yml`,
+  `deploy/gateway/compose.yml` and `deploy/volunteer/compose.website.yml` as `WEBSITE_WEBAUTHN_ORIGIN`).
+- **winbox-codex memory guard** (`P2P-AI-Nodes/winbox-codex/src/memguard.rs`, closes the `TODO(security)` in
+  `run_windows.rs`): the Codex library's in-memory output capture is bounded; a command whose output grows the
+  helper past 4 x `max_output_bytes` + 128 MiB is ended and reported as `output_limited: true`, exit code 125
+  ([commands/p2p-winbox-codex.md](commands/p2p-winbox-codex.md)); `p2psandbox` prints one line for it.
+- API docs for the 16 routes the coverage check listed as missing: gateway fit, engine shadow, routing profiles, fabric
+  boards, master grants, foreman grants, project checkpoints; node port `model_call` and `foreman_report`; hub
+  `/v1/member/boards`; web `/api/auth/account*` ([api/gateway.md](api/gateway.md), [api/node-port.md](api/node-port.md),
+  [api/web.md](api/web.md)). `scripts/check_api_docs.py`: 0 missing.
+
+### Changed
+- `/api/auth/login` answers `methods` with `mfaRequired`; `GET /api/auth/mfa` adds `totp`, `passkeys`,
+  `passkeysAvailable` (`enabled` now means any factor). A passkey counts as MFA for `MFA_REQUIRE_ADMIN`; **Reset 2FA**
+  also removes passkeys; turning the authenticator app off keeps passkeys and their recovery codes.
+- New recovery codes and turning the authenticator app off accept a recovery code as the second proof too.
+
+### Fixed
+- **Licence routing** (reported by the Private studio parity run): an accepted entry that is an SPDX expression
+  (`--licence-any "MIT OR GPL-3.0-or-later"`, flow `accepted: ["Apache-2.0 OR MIT"]`) now accepts each id it names
+  instead of matching nothing; `unknown`/`NOASSERTION` is never an accepted licence (the evaluator takes the unknown path
+  and the request/flow validators refuse it); the `isOperator` comment now says lower-case `or`/`and` are operators
+  ([features/licence-routing.md](features/licence-routing.md)).
+- AUD-P2P-11: `gofmt` on `licence_combine_test.go`, `plan_sign.go`, `plan_sign_test.go` (whitespace only).
+- Stale `TODO(security)` markers: `routing_presets.go` (the propose/apply split is enforced by admin scopes,
+  `admin_scopes.go`, proven by `admin_scopes_test.go`) and the CLI licence mirror in `P2P-AI-Clients/Go/cmd/p2pai/main.go`
+  (guarded by `scripts/licence_mirror_sync_check.py` since 2026-12-05).
+- Web browser smoke test: the Projects step used `getByLabel("Name")`, which also matched the licence panel's
+  "Licence profile name" field (strict-mode failure on main since 2026-12-05); it now matches exactly.
 
 ## 2026-12-07 - Dev-Orchestrator setup, slot invitations and desktop views (ADR-039 M4)
 

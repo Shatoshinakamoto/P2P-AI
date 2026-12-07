@@ -1,0 +1,11 @@
+id: 2026-12-07_084438Z_reach-abc-merged_22832f6
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 209.9
+commit: 22832f69ae9e27f942c93037e509adb28d2e5d1c
+machine: cloud

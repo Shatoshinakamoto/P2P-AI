@@ -1,0 +1,11 @@
+id: 2026-12-07_080852Z_codexbox-linux_47549fc
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 4.1
+commit: 47549fcf66d45f84200d78107c964321bb46e98c
+machine: cloud

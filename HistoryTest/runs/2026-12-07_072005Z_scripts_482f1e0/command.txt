@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c python3 scripts/check_api_docs.py && python3 scripts/test_check_api_docs.py && python3 scripts/licence_mirror_sync_check.py && python3 scripts/test_licence_mirror_sync_check.py && python3 scripts/setup_bundle.py check 2>&1

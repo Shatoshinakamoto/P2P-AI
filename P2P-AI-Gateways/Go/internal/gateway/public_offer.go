@@ -179,28 +179,43 @@ type offerAdvert struct {
 	key             ed25519.PublicKey
 }
 
-// offerReachOK checks the optional reach object with the node parsers' rules: exactly relays (1-4) and rendezvous
-// (0-4), distinct public https URLs, never a relay name (CWE-20, CWE-918).
+// offerReachOK checks the optional reach object with the node parsers' rules: relays and rendezvous (0-4 distinct
+// public https URLs each, never a relay name) and optional stun (0-4 public host:port, 2026-12-07); at least one
+// relay, or rendezvous services and STUN servers (a rendezvous-only advert) (CWE-20, CWE-918).
 func offerReachOK(v any, urlOK func(string) bool) bool {
 	m, ok := v.(map[string]any)
-	if !ok || len(m) != 2 {
+	_, hasStun := m["stun"]
+	want := 2
+	if hasStun {
+		want = 3
+	}
+	if !ok || len(m) != want {
 		return false
 	}
-	for k, min := range map[string]int{"relays": 1, "rendezvous": 0} {
+	count := map[string]int{}
+	for k, good := range map[string]func(string) bool{
+		"relays":     func(u string) bool { return !isReachHost(u) && urlOK(u) },
+		"rendezvous": func(u string) bool { return !isReachHost(u) && urlOK(u) },
+		"stun":       validAdvertStun,
+	} {
+		if k == "stun" && !hasStun {
+			continue
+		}
 		arr, ok := m[k].([]any)
-		if !ok || len(arr) < min || len(arr) > 4 {
+		if !ok || len(arr) > 4 {
 			return false
 		}
 		seen := map[string]bool{}
 		for _, e := range arr {
 			u, ok := e.(string)
-			if !ok || seen[u] || isReachHost(u) || !urlOK(u) {
+			if !ok || seen[u] || !good(u) {
 				return false
 			}
 			seen[u] = true
 		}
+		count[k] = len(arr)
 	}
-	return true
+	return count["relays"] > 0 || (count["rendezvous"] > 0 && count["stun"] > 0)
 }
 
 // offerPinRe is the exact form of tls_pin_sha256 (ADR-037 P4): SHA-256 as 64 lowercase hex.

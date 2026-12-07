@@ -98,6 +98,10 @@ func CodexExec(args []string) int {
 		fmt.Fprintln(os.Stderr, "p2psandbox: codex backend: the command hit its time limit")
 		return 124
 	}
+	if resp.OutputLimited {
+		// SECURITY: a stopped command is reported as such, never as a clean exit (CWE-400, CWE-754).
+		fmt.Fprintln(os.Stderr, "p2psandbox: codex backend: the command was stopped because its output passed the memory bound")
+	}
 	return *resp.ExitCode
 }
 

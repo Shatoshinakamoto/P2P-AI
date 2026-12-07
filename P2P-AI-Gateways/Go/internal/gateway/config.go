@@ -133,6 +133,12 @@ type Config struct {
 	// SECURITY: deny by default (NIST AC-4, CM-7); a peer this gateway does not accept is treated
 	// as having no runner at all, so no code path can send it code.
 	AcceptHostRunners bool
+	// NetAcceptUnconfined (GATEWAY_NET_ACCEPT_UNCONFINED, default false) lets web tools go to a node whose web
+	// runner reports network "unconfined": the built-in (native) web runner started without its sandbox
+	// (P2P_WEB_NATIVE=unsandboxed, ADR-057 NB7). SECURITY-WARNING: such a runner still sends pages through its
+	// egress proxy, but nothing stops a compromised runner from reaching the volunteer's LAN; opt-in only
+	// (maintainer decision 2026-12-07). The node must opt in too (web_allow_unconfined).
+	NetAcceptUnconfined bool
 	// ToolHost (GATEWAY_TOOL_HOST: any | gateway | tools-node, default any) chooses which nodes may host tools
 	// (copies, runs, web, compose; ADR-037 P3, tool_host.go). LocalToolPeers (GATEWAY_LOCAL_TOOL_PEERS, comma-separated
 	// 40-hex peer ids) names the gateway's own tools nodes; they are routed at trust "private".
@@ -348,10 +354,10 @@ type Config struct {
 	// SECURITY: codex-restricted is refused here (it limits neither reads nor network), so no
 	// configuration can send model work to it (validateFlowConfig, NIST AC-6).
 	FlowWindowsBackends []string
-	// FlowLinuxBackends (GATEWAY_FLOW_LINUX_BACKENDS, default "container,linux-native"): the Linux
-	// sandbox backends a project's Linux copies may use, in preference order (ADR-057). container
-	// is the container runner (or an older host runner GATEWAY_ACCEPT_HOST_RUNNERS let in);
-	// linux-native is the built-in native sandbox. SECURITY: an allow-list (validateFlowConfig);
+	// FlowLinuxBackends (GATEWAY_FLOW_LINUX_BACKENDS, default "container,linux-native,codex-linux"):
+	// the Linux sandbox backends a project's Linux copies may use, in preference order (ADR-057).
+	// container is the container runner (or an older host runner GATEWAY_ACCEPT_HOST_RUNNERS let in);
+	// linux-native is the built-in native sandbox; codex-linux is the Codex sandbox (ADR-039 M11). SECURITY: an allow-list (validateFlowConfig);
 	// the owner and the flow file can only narrow it (NIST AC-6).
 	FlowLinuxBackends []string
 	// ContextPool (GATEWAY_CONTEXT_POOL, default false; context_pool.go,
@@ -612,6 +618,13 @@ type Config struct {
 	// leaf certificate in GATEWAY_TLS_CERT into the signed advert (tls_pin_sha256), read again for every advert, so a
 	// node that auto-joins can check a gateway that uses its own private CA. Needs GATEWAY_TLS_CERT.
 	DiscoveryTLSPin string
+	// DiscoveryLAN (GATEWAY_DISCOVERY_LAN, ADR-026 option B, 2026-12-07, discovery_lan.go): off (default) or on.
+	// On answers LAN discovery questions over multicast DNS and serves the signed advert on the node port
+	// (/v1/discovery/advert), so nodes on the same network find and join this gateway directly. Works with
+	// GATEWAY_DISCOVERY_ADVERTISE=on, or alone for a LAN-only gateway (then no directory is used and the public and
+	// attach URLs may be LAN addresses). Needs GATEWAY_DISCOVERY_TLS_PIN=auto. DiscoveryLANIface
+	// (GATEWAY_DISCOVERY_LAN_IFACE) names the network interface to listen on; empty = the system's default.
+	DiscoveryLAN, DiscoveryLANIface string
 	// NR-18 operator identity on adverts (discovery_operator.go): GATEWAY_DISCOVERY_OPERATOR off|on and its settings.
 	DiscoveryOperator, DiscoveryOperatorIssuer, DiscoveryOperatorClient, DiscoveryOperatorAudience, DiscoveryOperatorRefreshFile string
 	// ADR-026 (2026-11-16, docs/features/nat-traversal-design.md): a gateway behind NAT lists the relays that hold
@@ -621,6 +634,10 @@ type Config struct {
 	// nodes older than 2026-11-16 refuse an advert with reach.
 	DiscoveryReachRelays     []string
 	DiscoveryReachRendezvous []string
+	// DiscoveryReachSTUN (GATEWAY_DISCOVERY_REACH_STUN, 2026-12-07): 0-4 public host:port STUN servers put in the
+	// advert's reach.stun. A rendezvous-only advert (no relays, 1-4 rendezvous) needs at least one: nodes then punch
+	// a direct path and use these servers to learn their own public address.
+	DiscoveryReachSTUN []string
 	// ADR-026 phase 3b (2026-11-17, docs/features/reach-rendezvous.md): serve the HTTPS reach rendezvous
 	// (/v1/reach/*) on the API listener and, on a hub, on the member listener, so gateways behind NAT can use this
 	// public gateway or hub for hole-punch signaling. GATEWAY_REACH_RENDEZVOUS off (default) | on; needs TLS.
@@ -629,6 +646,22 @@ type Config struct {
 	ReachRendezvous     string
 	ReachRendezvousHost string
 	ReachRendezvousMax  int
+	// ADR-026 phase 6 (2026-12-07, reach_serve.go, docs/features/native-reach.md): the connectivity agent's
+	// gateway side in-process, instead of a `p2preach serve` container. GATEWAY_REACH_SERVE off (default) | on;
+	// _RELAY one https relay URL; _RENDEZVOUS 0-4 https URLs; _KEY_FILE (default GATEWAY_DISCOVERY_KEY_FILE, so the
+	// relay name matches the advert); _PUNCH on (default) | off; _PUNCH_BIND (default :0); _PUNCH_TCP off | on;
+	// _PORTMAP off (default) | auto | router IPv4; _STUN 0-4 host:port; _CA_FILE relay CA bundle; _API off | on
+	// (also forward the API port); _MAX_CONNS 1-1024 (default 64); _ALLOW_PRIVATE off | on (LAN or test relays).
+	ReachServe, ReachServeRelay, ReachServeKeyFile, ReachServePunch, ReachServePunchBind, ReachServePunchTCP string
+	ReachServePortMap, ReachServeCAFile, ReachServeAPI, ReachServeAllowPrivate                               string
+	ReachServeRendezvous, ReachServeSTUN                                                                     []string
+	ReachServeMaxConns                                                                                       int
+	// Volunteer relay (2026-12-07, reach_relay_offer.go, docs/features/volunteer-relay.md): GATEWAY_REACH_RELAY_OFFER
+	// off (default) | on; _LISTEN (default :8444, TCP relay + UDP STUN); _NAME public host or IP (the certificate
+	// names it); _PUBLIC_PORT (the forwarded port, 0 = listen port); _STATE_DIR (self-signed certificate, owner-only);
+	// _STUN on | off; _MAX_GATEWAYS 1-10000 (64); _DIALS_PER_MIN 1-6000 (120); _ALLOW_IDS_FILE (gateway id allow-list).
+	ReachRelayOffer, ReachRelayListen, ReachRelayName, ReachRelayStateDir, ReachRelaySTUN, ReachRelayAllowIDsFile string
+	ReachRelayPublicPort, ReachRelayMaxGateways, ReachRelayDialsPerMin                                            int
 	// NEXUS settings share codes relay (settings_shares.go): off | open | keys, and the share cap.
 	SettingsShares    string
 	SettingsSharesMax int
@@ -694,7 +727,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, SettingsShares: "off", SettingsSharesMax: 2048, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
+		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, ReachServe: "off", ReachServeMaxConns: 64, ReachRelayOffer: "off", ReachRelayMaxGateways: 64, ReachRelayDialsPerMin: 120, SettingsShares: "off", SettingsSharesMax: 2048, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
 		Role: roleGateway, OrchSlots: defaultOrchSlots(),
 	}
 }
@@ -954,6 +987,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.AcceptHostRunners = true
 	}
+	switch strings.ToLower(g("NET_ACCEPT_UNCONFINED", "false")) {
+	case "1", "true", "yes", "on":
+		c.NetAcceptUnconfined = true
+	}
 	switch strings.ToLower(g("ACCEPT_POLICY_ONLY_RUNNERS", "false")) {
 	case "1", "true", "yes", "on":
 		c.AcceptPolicyOnlyRunners = true
@@ -1120,7 +1157,7 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.FlowImages[kind] = append(c.FlowImages[kind], name)
 	}
 	c.FlowWindowsBackends = splitList(g("FLOW_WINDOWS_BACKENDS", "vm,appcontainer,codex-elevated,windows-mxc"))
-	c.FlowLinuxBackends = splitList(g("FLOW_LINUX_BACKENDS", "container,linux-native"))
+	c.FlowLinuxBackends = splitList(g("FLOW_LINUX_BACKENDS", "container,linux-native,codex-linux"))
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	c.PlanJournalFile = strings.TrimSpace(g("PLAN_JOURNAL_FILE", ""))
 	c.ShardedPipelinesFile = strings.TrimSpace(g("SHARDED_PIPELINES_FILE", ""))
@@ -1292,12 +1329,37 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.DiscoveryTermsURL = strings.TrimSpace(g("DISCOVERY_TERMS_URL", ""))
 	c.DiscoveryContact = strings.TrimSpace(g("DISCOVERY_CONTACT", ""))
 	c.DiscoveryTLSPin = strings.ToLower(strings.TrimSpace(g("DISCOVERY_TLS_PIN", "off")))
+	c.DiscoveryLAN = strings.ToLower(strings.TrimSpace(g("DISCOVERY_LAN", "off")))
+	c.DiscoveryLANIface = strings.TrimSpace(g("DISCOVERY_LAN_IFACE", ""))
 	operatorConfigFromEnv(&c, g) // NR-18
 	c.DiscoveryReachRelays = splitList(g("DISCOVERY_REACH_RELAYS", ""))
 	c.DiscoveryReachRendezvous = splitList(g("DISCOVERY_REACH_RENDEZVOUS", ""))
+	c.DiscoveryReachSTUN = splitList(g("DISCOVERY_REACH_STUN", ""))
 	c.ReachRendezvous = strings.ToLower(strings.TrimSpace(g("REACH_RENDEZVOUS", "off")))
 	c.ReachRendezvousHost = strings.ToLower(strings.TrimSpace(g("REACH_RENDEZVOUS_HOST", "")))
 	c.ReachRendezvousMax = int(num("REACH_RENDEZVOUS_MAX", float64(c.ReachRendezvousMax)))
+	c.ReachServe = strings.ToLower(strings.TrimSpace(g("REACH_SERVE", "off")))
+	c.ReachServeRelay = strings.TrimSpace(g("REACH_SERVE_RELAY", ""))
+	c.ReachServeRendezvous = splitList(g("REACH_SERVE_RENDEZVOUS", ""))
+	c.ReachServeKeyFile = strings.TrimSpace(g("REACH_SERVE_KEY_FILE", ""))
+	c.ReachServePunch = strings.ToLower(strings.TrimSpace(g("REACH_SERVE_PUNCH", "")))
+	c.ReachServePunchBind = strings.TrimSpace(g("REACH_SERVE_PUNCH_BIND", ""))
+	c.ReachServePunchTCP = strings.ToLower(strings.TrimSpace(g("REACH_SERVE_PUNCH_TCP", "")))
+	c.ReachServePortMap = strings.TrimSpace(g("REACH_SERVE_PORTMAP", ""))
+	c.ReachServeSTUN = splitList(g("REACH_SERVE_STUN", ""))
+	c.ReachServeCAFile = strings.TrimSpace(g("REACH_SERVE_CA_FILE", ""))
+	c.ReachServeAPI = strings.ToLower(strings.TrimSpace(g("REACH_SERVE_API", "")))
+	c.ReachServeAllowPrivate = strings.ToLower(strings.TrimSpace(g("REACH_SERVE_ALLOW_PRIVATE", "")))
+	c.ReachServeMaxConns = int(num("REACH_SERVE_MAX_CONNS", float64(c.ReachServeMaxConns)))
+	c.ReachRelayOffer = strings.ToLower(strings.TrimSpace(g("REACH_RELAY_OFFER", "off")))
+	c.ReachRelayListen = strings.TrimSpace(g("REACH_RELAY_LISTEN", ""))
+	c.ReachRelayName = strings.TrimSpace(g("REACH_RELAY_NAME", ""))
+	c.ReachRelayPublicPort = int(num("REACH_RELAY_PUBLIC_PORT", 0))
+	c.ReachRelayStateDir = strings.TrimSpace(g("REACH_RELAY_STATE_DIR", ""))
+	c.ReachRelaySTUN = strings.ToLower(strings.TrimSpace(g("REACH_RELAY_STUN", "")))
+	c.ReachRelayMaxGateways = int(num("REACH_RELAY_MAX_GATEWAYS", float64(c.ReachRelayMaxGateways)))
+	c.ReachRelayDialsPerMin = int(num("REACH_RELAY_DIALS_PER_MIN", float64(c.ReachRelayDialsPerMin)))
+	c.ReachRelayAllowIDsFile = strings.TrimSpace(g("REACH_RELAY_ALLOW_IDS_FILE", ""))
 	c.SettingsShares = strings.ToLower(strings.TrimSpace(g("SETTINGS_SHARES", "off")))
 	c.SettingsSharesMax = int(num("SETTINGS_SHARES_MAX", float64(c.SettingsSharesMax)))
 	c.AccountsAccept = strings.ToLower(strings.TrimSpace(g("ACCOUNTS_ACCEPT", "off")))
@@ -1662,6 +1724,14 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_SETTINGS_SHARES_MAX must be 1-100000")
 	}
 	if err := validReachRendezvousConfig(c); err != nil {
+		return err
+	}
+	// SECURITY: ADR-026 phase 6 in-process agent settings, fail closed (reach_serve.go).
+	if _, err := validReachServeConfig(c); err != nil {
+		return err
+	}
+	// SECURITY: volunteer relay settings, fail closed (reach_relay_offer.go).
+	if _, err := validRelayOfferConfig(c); err != nil {
 		return err
 	}
 	if err := validHubAccountsConfig(c); err != nil {

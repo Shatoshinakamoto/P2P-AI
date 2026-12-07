@@ -16,7 +16,7 @@ JSON object, at most 256 KiB:
 |---|---|---|---|
 | `format` | integer | yes | `1` |
 | `comment` | string | no | at most 2000 characters; for people only |
-| `entries` | list | yes | at most 256 entries; no two with the same `model`, `ollama_digest` and `engine_version` |
+| `entries` | list | yes | at most 256 entries; no two with the same `model`, `ollama_digest`, `engine_version` and `runtime_digest` (absent counts as empty) |
 
 Each entry has exactly these keys (exact spelling, no others), all strings:
 
@@ -30,6 +30,17 @@ Each entry has exactly these keys (exact spelling, no others), all strings:
 | `passed` | `YYYY-MM-DD` | date of the passing run |
 | `expires` | `YYYY-MM-DD` | after `passed`, at most 180 days later; the entry stops counting on this day |
 | `evidence` | HistoryTest run folder name | the archived run that holds the result |
+
+Optional native pin (NR-8, added 2026-12-07), **both or neither**:
+
+| Key | Rule | Meaning |
+|---|---|---|
+| `runtime_model` | `^[A-Za-z0-9][A-Za-z0-9._:+-]{0,127}$` (no `/`) | the converted container's name on the runtime (`/api/tags`); served as `nexus/<runtime_model>` |
+| `runtime_digest` | 64 lowercase hex | the container's own digest from the runtime's `/api/tags`; pins the exact container |
+
+With the pin, the Go node's native lane may serve that exact container ([../features/nexus-native-lane.md](../features/nexus-native-lane.md))
+and the gateway routes it. An entry without the pin never allows native serving. Two entries may share `model`,
+`ollama_digest` and `engine_version` when their `runtime_digest` differs (two conversion policies).
 
 Example (placeholder values):
 
@@ -63,7 +74,7 @@ only for models that passed the parity gate).
 - Run `python3 -I scripts/nexus_parity_gate.py check deploy/nexus/parity-pass-list.json` before committing.
 
 Shared test vectors with the same rules: `scripts/testdata/nexus-parity/` (`valid-*.json`, `invalid-*.json`), read by
-the script, node and gateway tests.
+the script, node and gateway tests. NR-8 added `valid-native-pin.json` and `invalid-native-half.json`.
 
 ## Risks of misconfiguring it
 

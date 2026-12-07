@@ -1056,6 +1056,10 @@ type Node struct {
 	CPUCores                                     int
 	Models                                       []string
 	AcceptsGzip, IsStatic                        bool
+	// StageEngines lists the split-session stage engines a "distributed" head node runs ("cpp", "nexus"; ADR-038 E5,
+	// sharded_pipelines.go). A node CLAIM from registration, allow-listed; empty = a C++ head. It only narrows or
+	// orders a pipeline's configured heads.
+	StageEngines []string
 	// ServesPublic is the node's own opt-in to public-network work (capabilities field
 	// serve_public_network, strict boolean, default false). It only ever restricts: a node cannot
 	// widen its level by claiming it (ADR-021, design 4.1).
@@ -1146,6 +1150,13 @@ type Node struct {
 	// node; guarded by Registry.mu once registered. SECURITY: they only narrow routing (NIST AC-6).
 	orchHold     string
 	orchOverflow bool
+	// openEnrolled is set when the node joined without the enrollment token (open enrollment, e.g. a Dev-Orchestrator
+	// slot node). Set once before Register, read-only after. ADR-039 M9 routes combos by it (tier "slot").
+	openEnrolled bool
+	// InjectRelay: an attached nexus-proxy node said inject_relay_v1 (ADR-039 M9, routing_inject.go). Set once
+	// before Register. SECURITY: a claim that only makes the node eligible for relayed streams; every inject is a
+	// signed command the node checks.
+	InjectRelay bool
 	// Digests maps modelKey(name) to the sha256 digest the node reports for an installed model
 	// (the local Ollama's /api/tags). Attached nodes report digests per loaded model instead
 	// (scheduler residents). Used for catalog digest pinning (models_catalog.go).
@@ -1300,7 +1311,7 @@ func (r *Registry) mergeShared(sn *sharedNode, now float64) *Node {
 		rec := sn.rec
 		n = &Node{ID: rec.ID, Name: rec.Name, Kind: rec.Kind, Endpoint: rec.Endpoint, TokenHash: rec.TokenHash,
 			VRAMGB: rec.VRAMGB, RAMGB: rec.RAMGB, CPUCores: rec.CPUCores, AcceptsGzip: rec.AcceptsGzip,
-			Cluster: r.assign(rec.Kind, rec.VRAMGB), LastSeen: lastSeen, seenAt: sn.seen}
+			StageEngines: rec.StageEngines, Cluster: r.assign(rec.Kind, rec.VRAMGB), LastSeen: lastSeen, seenAt: sn.seen}
 		r.Nodes[n.ID] = n
 	}
 	if sn.seen > n.seenAt {

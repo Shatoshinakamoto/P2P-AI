@@ -1,0 +1,49 @@
+== go node: vet + test ./...
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/builtin	0.027s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	0.013s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2preach	10.015s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	0.019s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	0.037s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	0.711s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	44.836s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach	21.512s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	12.524s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/shard	10.057s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/splitlocal	0.046s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	3.265s
+== go node: new reach tests, verbose
+=== RUN   TestGatewayClientThroughOwnRelayDialer
+--- PASS: TestGatewayClientThroughOwnRelayDialer (0.04s)
+=== RUN   TestDiscoverProbesAndJoinsRelayedGateway
+--- PASS: TestDiscoverProbesAndJoinsRelayedGateway (0.03s)
+=== RUN   TestReachConfigValidation
+--- PASS: TestReachConfigValidation (0.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	0.100s
+== go gateway: vet + test ./...
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.034s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	1.117s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.217s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	0.022s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	133.501s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	0.005s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	1.010s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.103s
+== go gateway: new reach-serve tests, verbose
+=== RUN   TestConfigSchemaMatchesConfig
+--- PASS: TestConfigSchemaMatchesConfig (0.00s)
+=== RUN   TestReachServeConfigValidation
+--- PASS: TestReachServeConfigValidation (0.01s)
+=== RUN   TestReachServeEndToEnd
+--- PASS: TestReachServeEndToEnd (2.04s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	2.107s
+== desktop core: builtin tests + fmt
+test builtin::tests::auto_picks_builtin_without_a_fitting_container_engine ... ok
+test builtin::tests::info_reports_missing_programs ... ok
+test builtin::tests::node_config_refuses_bad_values ... ok
+test builtin::tests::node_config_is_built_from_checked_values ... ok
+test builtin::tests::prepare_then_runner_env_round_trip ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 97 filtered out; finished in 0.02s
+== gofmt on changed Go files
+ALL-PASS

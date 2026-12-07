@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "017604ade4f60d7228359e33c5872da108185ceb629d6361a20bbc004a462c80",
+   "size": 1509
+  },
+  "command.txt": {
+   "sha256": "dc14ca9cead5a7bd0865cd933705e0e245e45ed48b158720e98d00c616400cca",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "e9bf48c2af423a6f48389e55706c788df38506bb1b1a84686da2d5e2fb428106",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "34d53cd10301518b12c0ae32e6517720fcd2fd880481e56c9c911817f39370c2",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "1f95120295a6ed08553fb3ce0288eec7c2a0eda4d6b1467f3d19aa326313bdde",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bd2ec5bba451c38f315d14f25bde76904ef2e97f96c66be9d9e9a4932fd6fc5c",
+  "run_id": "2026-12-07_075618Z_gateway-coord-file_aa6f947"
+ },
+ "run": {
+  "area": "gateway-answer-options",
+  "branch_or_pr": "claude/project-thread-3srx2a",
+  "collected_utc": "",
+  "commit": "9c14b6f3",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T08:24:21Z",
+  "dirty": false,
+  "duration_s": 137.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_082421Z_gateway-answer-options_9c14b6f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway full suite with PRV-23b answer options",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

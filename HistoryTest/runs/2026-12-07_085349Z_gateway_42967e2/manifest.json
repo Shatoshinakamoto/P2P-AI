@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e5419e496c9e8e2732d96e6d49a885ec7511e041e0636de1bb7119af45982190",
+   "size": 1782
+  },
+  "command.txt": {
+   "sha256": "680341a7fbb413a314257dd1b85785aef47bc4b00a5030aebfd194746ffb681f",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "e6b5ec7f692528d25267d44f9cd9df566247a89e649379dc5434cd985c0166c6",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "4aa1741873b6a4bc86f5efee6bf185fff344edc90fa92f3759628458775e4e24",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "cd37e5a90e41657682b94cbbf39c511639197836b6429db25d95a1b6a3937a80",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "12403d14d0c8af4c4e4fcd03648a2c70de56160782e0527c2acdf05aeadc6b41",
+  "run_id": "2026-12-07_082511Z_desktop-ui-smoke_6cf0685"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-hkmdqq",
+  "collected_utc": "",
+  "commit": "42967e2faa1df6291b4fde00dc6b61a2b0b8f7e5",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T08:53:49Z",
+  "dirty": false,
+  "duration_s": 135.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_085349Z_gateway_42967e2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W1 NEXUS runtime thread (NR-8)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-8 gateway: full Go gateway suite with native-lane routing and /v1/models engine",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

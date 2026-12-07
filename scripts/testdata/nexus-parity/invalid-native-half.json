@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "comment": "Shared test vector (NR-8): runtime_model without runtime_digest must be refused (both or neither).",
+  "entries": [
+    {"model": "qwen2.5:0.5b", "ollama_digest": "abababababababababababababababababababababababababababababababab", "engine_version": "0.1.0", "nexus_ref": "cccccccccccccccccccccccccccccccccccccccc", "policy": "q8_0", "passed": "2026-12-02", "expires": "2027-03-02", "evidence": "2026-12-02_101500Z_nexus-parity_abcdef1", "runtime_model": "qwen2.5-0.5b-q8"}
+  ]
+}

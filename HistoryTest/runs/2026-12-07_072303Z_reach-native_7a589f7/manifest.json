@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "11556957745efa794285a897a70071d96d14b08fe83dc519cf40519f79465dcb",
+   "size": 1709
+  },
+  "artifacts/run.sh": {
+   "sha256": "528c556f9660ad141e8304f64e590e6c220f3080f41978b4c0fdb033c5709bd5",
+   "size": 1554
+  },
+  "command.txt": {
+   "sha256": "5ae6b00ff52d66d5e80a256aca175b83b8c9ef83bd8a8b6aeed7e079074f5c33",
+   "size": 85
+  },
+  "environment.md": {
+   "sha256": "f890fe891a7269a5a156f7a6b7310240acad1e49c1078a1f107e65b0aee5766f",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "ebc8d22017fd28fe94324f8dac46faab762c6444292274fd23c2e19d3934a83b",
+   "size": 2786
+  },
+  "results/summary.txt": {
+   "sha256": "f74675d9fe5584d73c94eb8e915b0bf67fe63390f252e50e0bf8ccf48aa06680",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4be73f5aa1a25e6df670553351f853b37b194a14a69524c232a10864ab8651a5",
+  "run_id": "2026-12-07_071715Z_reach-native_dc8f86f"
+ },
+ "run": {
+  "area": "reach-native",
+  "branch_or_pr": "claude/project-thread-1k8n99",
+  "collected_utc": "",
+  "commit": "7a589f7d3fe08aebdbf70b180b2c91f6c896802a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:23:03Z",
+  "dirty": false,
+  "duration_s": 212.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_072303Z_reach-native_7a589f7",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W5 thread: extend network reach without port forwarding",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Native reach after merging main (M4, P11): Go node + gateway suites, desktop builtin tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

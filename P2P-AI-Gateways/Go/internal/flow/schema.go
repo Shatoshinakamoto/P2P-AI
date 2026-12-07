@@ -124,6 +124,10 @@ const (
 // namespaces; isolation host-os, ADR-057).
 const BackendLinuxNative = "linux-native"
 
+// BackendCodexLinux is OpenAI Codex's Linux sandbox through p2p-codexbox-linux (system bubblewrap,
+// seccomp, no_new_privs; isolation host-os, ADR-039 M11).
+const BackendCodexLinux = "codex-linux"
+
 // BackendContainer names a Linux runner that reports no backend: the container runner (isolation
 // container) or an older host runner that GATEWAY_ACCEPT_HOST_RUNNERS already let in. Runners never
 // report it themselves; the gateway gives it to them for the linux.backends allow-list (ADR-057).
@@ -131,11 +135,11 @@ const BackendContainer = "container"
 
 // LinuxBackends lists every backend name a Linux runner may report. A Linux runner that reports
 // none is the container runner (isolation container) or an older host runner.
-var LinuxBackends = []string{BackendLinuxNative}
+var LinuxBackends = []string{BackendLinuxNative, BackendCodexLinux}
 
 // FlowLinuxBackends are the Linux backends a flow, an owner or a gateway ceiling may name
 // (linux.backends, GATEWAY_FLOW_LINUX_BACKENDS, owner linux_backends).
-var FlowLinuxBackends = []string{BackendContainer, BackendLinuxNative}
+var FlowLinuxBackends = []string{BackendContainer, BackendLinuxNative, BackendCodexLinux}
 
 // WindowsBackends lists every backend name a node may report, in a fixed order.
 var WindowsBackends = []string{BackendVM, BackendAppContainer, BackendCodexElevated, BackendCodexRestricted, BackendWindowsMXC}
@@ -401,15 +405,14 @@ func parseLicence(v any) (*LicenceSettings, error) {
 	// model (CWE-863). A bare expression such as "Apache-2.0 OR MIT" names several ids; each
 	// id it names must resolve, which keeps an unrecognised id from hiding behind a recognised
 	// one in the same entry.
-	acc, err := optList(m, "accepted", "licence", func(s string) bool {
-		e := licence.ParseExpression(s)
-		return !e.Unknown && len(e.Licences) > 0
-	})
+	acc, err := optList(m, "accepted", "licence", licence.ValidAcceptedEntry)
 	if err != nil {
 		return nil, err
 	}
 	for _, s := range acc {
-		if e := licence.ParseExpression(s); e.Unknown || len(e.Licences) == 0 {
+		// SECURITY: before 2026-12-07 this check let "unknown"/NOASSERTION through although the
+		// comment above says it is refused; ValidAcceptedEntry now refuses it (CWE-863).
+		if !licence.ValidAcceptedEntry(s) {
 			return nil, invalid("licence.accepted", 0, "%q is not a licence id or SPDX expression in the registry", s)
 		}
 	}

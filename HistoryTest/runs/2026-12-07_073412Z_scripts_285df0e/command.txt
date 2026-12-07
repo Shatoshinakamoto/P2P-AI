@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c python3 scripts/licence_mirror_sync_check.py && cd P2P-AI-Clients/Go && go test ./... -count=1

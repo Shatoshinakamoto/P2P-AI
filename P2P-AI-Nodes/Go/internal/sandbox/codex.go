@@ -101,13 +101,16 @@ type codexRequest struct {
 
 // codexResponse is the part of the helper's result the runner reads.
 type codexResponse struct {
-	OK        bool   `json:"ok"`
-	ExitCode  *int   `json:"exit_code"`
-	TimedOut  bool   `json:"timed_out"`
-	StdoutB64 string `json:"stdout_b64"`
-	StderrB64 string `json:"stderr_b64"`
-	Error     string `json:"error"`
-	Message   string `json:"message"`
+	OK       bool `json:"ok"`
+	ExitCode *int `json:"exit_code"`
+	TimedOut bool `json:"timed_out"`
+	// OutputLimited: the helper's memory guard ended the command because its output passed the
+	// helper's memory bound (winbox-codex memguard.rs, CWE-400); the exit code is then 125.
+	OutputLimited bool   `json:"output_limited"`
+	StdoutB64     string `json:"stdout_b64"`
+	StderrB64     string `json:"stderr_b64"`
+	Error         string `json:"error"`
+	Message       string `json:"message"`
 }
 
 // codexEnvName reports whether the helper accepts k as an environment name (contract.rs allow-list).

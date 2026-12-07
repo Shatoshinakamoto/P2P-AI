@@ -87,6 +87,18 @@ CREATE TABLE IF NOT EXISTS mfa_recovery_codes (
 CREATE TABLE IF NOT EXISTS mfa_challenges (
   id_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0);
+-- Passkeys as a second factor (passkeys.ts, webauthn.ts). public_key: SubjectPublicKeyInfo DER, base64 (public, not a
+-- secret); cred_id: the authenticator's credential id, base64url, unique across users; sign_count: clone detection.
+CREATE TABLE IF NOT EXISTS user_passkeys (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, cred_id TEXT NOT NULL UNIQUE,
+  public_key TEXT NOT NULL, alg INTEGER NOT NULL CHECK (alg IN (-7,-8,-257)), sign_count INTEGER NOT NULL DEFAULT 0,
+  name TEXT NOT NULL, synced INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, last_used_at INTEGER);
+CREATE INDEX IF NOT EXISTS user_passkeys_user ON user_passkeys(user_id);
+-- One live WebAuthn ceremony per user and kind ('register' | 'login'); the challenge is random and single use.
+-- mfa_ref: for 'login', SHA-256 of the sign-in challenge it belongs to, so it only completes that sign-in.
+CREATE TABLE IF NOT EXISTS webauthn_challenges (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, kind TEXT NOT NULL CHECK (kind IN ('register','login')),
+  challenge TEXT NOT NULL, mfa_ref TEXT, expires_at INTEGER NOT NULL, PRIMARY KEY (user_id, kind));
 -- Keys still to delete on the gateway. Filled by the trigger below, emptied by processRevocations().
 CREATE TABLE IF NOT EXISTS gateway_key_revocations (
   key_id TEXT PRIMARY KEY, user_id TEXT, queued_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, last_attempt_at INTEGER);

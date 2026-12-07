@@ -6,6 +6,9 @@
 //   Optional `reach` (ADR-026, 2026-11-16): relay and rendezvous URLs pass the same endpoint rules; an endpoint may use
 //   the relay name `<gateway_id>.reach.p2p-ai.invalid` only with relays listed and only for this advert's own id, so a
 //   record cannot point nodes at another gateway's relay name (CWE-345, CWE-601).
+//   Rendezvous-only reach (2026-12-07): `relays` may be empty when `rendezvous` lists 1-4 services and the optional
+//   `stun` lists 1-4 public `host:port` STUN servers; dialers then punch a direct path with no relay to fall back on.
+//   The `stun` key is emitted only when non-empty, so earlier adverts keep their exact bytes.
 //   Optional `client_access` (ADR-028 client side, 2026-11-17): the operator's signed statement that people may use this
 //   gateway as a client, how to get a key and what happens to prompts. Exact keys, closed value sets, public https URLs
 //   only (never a relay name, CWE-918), so a record cannot promise a door that is not there (CWE-451) or point a user
@@ -28,7 +31,7 @@
 //   Optional `offers.sandbox_os` (ADR-039 M0): 1-4 distinct values of SANDBOX_OS, allowed only with sandbox true.
 import { canonicalize, parseStrict } from "./canonical.js";
 import { GatewayKey, gatewayIdOf, verifySig, b64decode } from "./keys.js";
-import { validateEndpoint } from "./endpoint.js";
+import { validateEndpoint, validStunServer } from "./endpoint.js";
 
 export const MAX_LIFETIME_S = 86400;
 export const MAX_SKEW_S = 120;
@@ -113,8 +116,12 @@ export const CLIENT_FEATURES = ["chat", "openai_api", "agent_runs"] as const;
 export const MAX_RETENTION_DAYS = 3650;
 const CLIENT_KEYS = ["mode", "api_url", "signup_url", "features", "terms_url", "logs_prompts", "retention_days"];
 
-/** Relays (1 to 4) hold the gateway's outbound tunnel; rendezvous services (0 to 4) swap hole-punching candidates. */
-export interface Reach { relays: string[]; rendezvous: string[] }
+/**
+ * Relays (0 to 4) hold the gateway's outbound tunnel; rendezvous services (0 to 4) swap hole-punching candidates; stun
+ * (optional, 0 to 4 `host:port`, 2026-12-07) are the STUN servers a dialer asks for its own public address. Either at
+ * least one relay, or (rendezvous-only advert) at least one rendezvous service and one STUN server.
+ */
+export interface Reach { relays: string[]; rendezvous: string[]; stun?: string[] }
 
 export const REACH_SUFFIX = ".reach.p2p-ai.invalid";
 export const MAX_REACH_URLS = 4;
@@ -142,15 +149,23 @@ export function signAdvert(key: GatewayKey, body: Omit<Advert, "sig" | "gateway_
 function isInt(x: unknown): x is number { return typeof x === "number" && Number.isSafeInteger(x) && x >= 0; }
 function isStr(x: unknown, max: number): x is string { return typeof x === "string" && x.length <= max && !/[\u0000-\u001f\u007f]/.test(x); }
 
-/** Checks the optional reach object: exactly the keys relays (1-4 URLs) and rendezvous (0-4 URLs), no duplicates. */
+/**
+ * Checks the optional reach object: the keys relays and rendezvous (0-4 URLs each, no duplicates) and, optionally, stun
+ * (0-4 `host:port`, no duplicates); at least one relay, or (rendezvous-only, 2026-12-07) at least one rendezvous
+ * service and one STUN server, because a dialer with no relay must punch and needs both. Anything else is refused.
+ * SECURITY: allow-listed keys and formats, public targets only (CWE-20, CWE-918).
+ */
 function checkReach(r: unknown, allowPrivate: boolean): boolean {
   if (!r || typeof r !== "object" || Array.isArray(r)) return false;
   const keys = Object.keys(r);
-  if (keys.length !== 2 || !keys.includes("relays") || !keys.includes("rendezvous")) return false;
-  const { relays, rendezvous } = r as Reach;
-  const list = (x: unknown, min: number) => Array.isArray(x) && x.length >= min && x.length <= MAX_REACH_URLS &&
-    new Set(x).size === x.length && x.every((u) => isStr(u, 256) && !isReachHost(u) && validateEndpoint(u, allowPrivate) !== null);
-  return list(relays, 1) && list(rendezvous, 0);
+  const hasStun = keys.includes("stun");
+  if (keys.length !== (hasStun ? 3 : 2) || !keys.includes("relays") || !keys.includes("rendezvous")) return false;
+  const { relays, rendezvous, stun } = r as Reach;
+  const list = (x: unknown, ok: (u: unknown) => boolean) => Array.isArray(x) && x.length <= MAX_REACH_URLS &&
+    new Set(x).size === x.length && x.every(ok);
+  const url = (u: unknown) => isStr(u, 256) && !isReachHost(u) && validateEndpoint(u, allowPrivate) !== null;
+  if (!list(relays, url) || !list(rendezvous, url) || (hasStun && !list(stun, (h) => validStunServer(h, allowPrivate)))) return false;
+  return relays.length >= 1 || (rendezvous.length >= 1 && (stun?.length ?? 0) >= 1);
 }
 
 /**

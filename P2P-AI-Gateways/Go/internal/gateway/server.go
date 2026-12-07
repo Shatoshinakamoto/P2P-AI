@@ -75,7 +75,7 @@ type job struct {
 func (j *job) pub() Map {
 	return Map{"id": j.ID, "state": j.State, "stage": j.Stage, "progress": math.Round(j.Progress*1000) / 1000,
 		"eta_s": math.Round(j.EtaS*100) / 100, "tier": j.Tier, "model": j.Model, "bytes_raw": j.BytesRaw, "bytes_sent": j.BytesSent,
-		"trust": j.Trust}
+		"trust": j.Trust, "engine": j.ModelEngine} // engine: the kind only ("nexus-proxy", "ollama" or ""), never a node (CWE-200)
 }
 
 // Gateway is the server.
@@ -166,9 +166,13 @@ type Gateway struct {
 	// disc advertises this gateway to discovery directories (discovery_advertise.go); nil when off.
 	disc *discovery
 	// hub is the federation hub (federation_hub.go), nil unless GATEWAY_FEDERATION_HUB=on.
-	hub     *fedHub
-	stop    chan struct{}
-	handler http.Handler
+	hub  *fedHub
+	stop chan struct{}
+	// relayOfferURL is the pinned URL of this gateway's volunteer relay ("" when off; reach_relay_offer.go).
+	relayOfferURL string
+	// lanCache holds the signed advert served on the node port for LAN discovery (discovery_lan.go).
+	lanCache lanAdvertCache
+	handler  http.Handler
 	// boards: NR-11 task boards (fabric_boards.go), created on first use; nil unless GATEWAY_FABRIC_BOARDS is on.
 	boards     *fabricBoardStore
 	boardsOnce sync.Once
@@ -181,12 +185,25 @@ type Gateway struct {
 	// grants: NR-13 RS-2b master scope grants (master_grants.go); nil unless GATEWAY_MASTER_GRANTS=on.
 	grants     *masterGrantState
 	grantsOnce sync.Once
+	// routing: ADR-039 M9/M10 owner routing setup (routing_setup.go); nil unless GATEWAY_ROUTING_SETUP_FILE is set.
+	routing *routingStore
+	// relayTab: ADR-039 M9 mid-prompt injection relay sessions (routing_inject.go), created on first use.
+	relayTab  *injectRelay
+	relayOnce sync.Once
 }
 
 func New(cfg Config) *Gateway {
 	g := &Gateway{Cfg: cfg, jobs: map[string]*job{}, keyIn: map[string]int{}, avgStageS: 2, started: time.Now(), stop: make(chan struct{}), metrics: newMetrics(), log: slog.Default()}
 	g.tracer = newTracer(cfg, g.log)
 	g.Cfg.flowDefaults() // flow ceilings (flow_api.go); once here so handlers only read g.Cfg
+	if p := cfg.Fabric.RoutingSetupFile; p != "" {
+		// Validate already loaded it once; a file changed since then is refused here too (fail closed).
+		st, err := loadRoutingStore(p)
+		if err != nil {
+			panic("routing setup: " + err.Error())
+		}
+		g.routing = st
+	}
 	if cfg.AccountsAccept == "on" {
 		// Validate already parsed these; parse again so New never trusts an unchecked Config.
 		homes, err := parseAccountHomes(cfg.AccountsHomes)
@@ -399,7 +416,7 @@ func New(cfg Config) *Gateway {
 			g.pipelines = pl
 			names := make([]string, 0, len(pl))
 			for m, p := range pl {
-				names = append(names, m+"@"+p.HeadNode)
+				names = append(names, m+"@"+p.HeadNode+" engine="+p.Engine)
 			}
 			sort.Strings(names)
 			log.Printf("sharded pipelines on: %s", strings.Join(names, ", "))
@@ -464,7 +481,8 @@ func New(cfg Config) *Gateway {
 		g.rv = newReachRendezvous(rendezvousConfig{MaxGateways: cfg.ReachRendezvousMax, Host: cfg.ReachRendezvousHost, Logf: log.Printf})
 		log.Printf("reach rendezvous on (/v1/reach/*)")
 	}
-	if cfg.DiscoveryAdvertise == "on" {
+	if cfg.DiscoveryAdvertise == "on" || cfg.DiscoveryLAN == "on" {
+		// LAN discovery alone (ADR-026 option B) uses the same key and advert but publishes to no directory.
 		// SECURITY: an unsafe or shared key file stops start-up (fail closed, CWE-636).
 		d, err := newDiscovery(g)
 		if err != nil {
@@ -662,11 +680,23 @@ func (g *Gateway) Serve(ln net.Listener) error {
 	if g.relay != nil {
 		g.relay.start() // replicas phase 2: adverts, forward queue and answer stream (shared_relay.go)
 	}
-	if g.disc != nil {
+	if g.disc != nil && g.Cfg.DiscoveryAdvertise == "on" {
 		g.disc.start() // outbound HTTPS POSTs to the listed directories only
 	}
 	if g.fed != nil {
 		g.fed.start() // outbound link to the hub (federation_member.go); no listener is opened
+	}
+	// ADR-026 phase 6: the connectivity agent in-process (outbound relay tunnel, punch socket); off by default.
+	if err := g.startReachServe(); err != nil {
+		return refuse(err)
+	}
+	// Volunteer relay for other gateways behind NAT, on its own port; off by default (reach_relay_offer.go).
+	if _, err := g.startRelayOffer(); err != nil {
+		return refuse(err)
+	}
+	// LAN discovery answers (multicast DNS, UDP 5353); off by default (discovery_lan.go).
+	if err := g.startLANDiscovery(); err != nil {
+		return refuse(err)
 	}
 	if g.Cfg.TLSCert != "" {
 		// SECURITY: TLS 1.2+ with the certificate reloaded on renewal (certreload.go).
@@ -1218,6 +1248,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleMissions(w, r, ip)
 	case p == "/v1/projects" || strings.HasPrefix(p, "/v1/projects/") || strings.HasPrefix(p, "/v1/sessions/"):
 		return g.handleProjects(w, r, ip)
+	case strings.HasPrefix(p, injectRoutePrefix):
+		return g.handleInject(w, r, ip) // ADR-039 M9 injection relay (routing_inject.go); own key check inside
 	case p == "/v1/agents/runs" || strings.HasPrefix(p, "/v1/agents/runs/") || p == "/v1/agents/bundles":
 		return g.handleAgentRuns(w, r, ip)
 	case p == "/v1/admin/fit":
@@ -1228,6 +1260,16 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return g.handleMasterGrants(w, r, k)
+	case p == routingSetupRoute || p == routingSetupRoute+"/check":
+		return g.handleRoutingSetup(w, r) // ADR-039 M9 (routing_setup.go); adminGuard already checked the key
+	case p == routingDryRunRoute:
+		return g.handleRoutingDryRun(w, r) // ADR-039 M9 (routing_combos.go); adminGuard already checked the key
+	case p == masterOptinRoute || p == masterReleasedRoute:
+		k, e := g.auth(ip, r, true) // NR-13 RS-6 (master_owner.go); owner routes, full admin key only
+		if e != nil {
+			return e
+		}
+		return g.handleMasterOwner(w, r, k)
 	case p == presetsRoute || strings.HasPrefix(p, presetsRoute+"/"):
 		return g.handleRoutingPresets(w, r) // NR-13 RS-2d (routing_presets.go); adminGuard already checked the key
 	case p == "/v1/admin/engine/shadow":
@@ -1741,6 +1783,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if c.Licence, c.LicenceAccepted, e = parseLicenceConstraint(b["licence"]); e != nil {
 			return e
 		}
+		// ADR-039 M9: only a boolean true counts; it is used only by a nexus combo with the relay on.
+		c.nexusInject, _ = b["nexus_inject"].(bool)
 		return g.infer(w, r, k, c)
 	}
 	return newErr(404, "not found", "not_found")
@@ -1823,6 +1867,9 @@ func (g *Gateway) Status() Map {
 		// (node_approval.go) they are already capped at the approved limits.
 		e := Map{"id": n.ID, "name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "trust": n.Trust().String(), "vram_gb": n.VRAMGB,
 			"ram_gb": n.RAMGB, "cpu_cores": n.CPUCores, "online": g.Reg.online(n), "inflight": n.Inflight, "last_seen_s": math.Round((MonoClock()-n.LastSeen)*10) / 10, "models": nonNil(n.Models)}
+		if len(n.StageEngines) > 0 {
+			e["stage_engines"] = n.StageEngines // ADR-038 E5 (sharded_pipelines.go)
+		}
 		if n.ModelEngine != "" {
 			e["model_engine"] = n.ModelEngine // ADR-038 E1 (node_model_engine.go)
 			if n.NexusVersion != "" {
@@ -1916,6 +1963,15 @@ func (g *Gateway) nodeRegister(w http.ResponseWriter, r *http.Request, ip string
 	}
 	gz, _ := b["accepts_gzip"].(bool)
 	n := &Node{Name: name, Kind: kind, VRAMGB: vram, RAMGB: ram, CPUCores: int(cores), Endpoint: strings.TrimRight(ep, "/"), Models: models, AcceptsGzip: gz}
+	if v, has := b["stage_engines"]; has && v != nil {
+		// ADR-038 E5: split-session engines of a head node. SECURITY: distributed nodes only, closed allow-list,
+		// at most two entries (CWE-20); a claim that only narrows or orders configured pipeline heads.
+		se, ok := parseStageEngines(v)
+		if !ok || kind != "distributed" {
+			return newErr(400, "invalid stage_engines (distributed nodes only; cpp and/or nexus)", "invalid_request")
+		}
+		n.StageEngines = se
+	}
 	// SECURITY: the level comes from GATEWAY_NODE_TRUST only; a "trust" field in the body is
 	// never read (CWE-807, CWE-639). Registering again under the same name replaces the node,
 	// so an admin's earlier change does not carry over to the new registration.
@@ -1948,9 +2004,13 @@ type Canon struct {
 	WorkspaceID  string
 	SessionID    string
 	Files        []Map
-	// Format is an optional JSON Schema for the answer (Ollama structured outputs). SECURITY: only the gateway sets
-	// it (the repair step of agent runs, agent_repair.go); it is never read from a client's request body.
+	// Format is an optional JSON Schema for the answer (Ollama structured outputs). Set by the gateway (the repair
+	// step of agent runs, agent_repair.go) or, since PRV-23b (2026-12-07), from an OpenAI request's response_format
+	// after parseResponseFormat bounded it (object root, at most 16 KiB and 8 levels, the node's own limits; CWE-20,
+	// CWE-400). It only constrains the answer's shape; it grants nothing.
 	Format Map
+	// Think (PRV-23b) asks a thinking model to show or skip its reasoning; nil = the backend's default.
+	Think *bool
 	// Requirements limits routing to peers whose capability record v1 meets it
 	// (platform_caps.go); nil when the request has none.
 	Requirements *Requirements
@@ -1969,6 +2029,16 @@ type Canon struct {
 	// (empty when a model was chosen or no licence filter was applied). It is why-line text
 	// from internal/licence.go, never prompt text and never node names.
 	LicenceOutcome string
+	// routeFilter and onUsage are set only by routing_combos.go (ADR-039 M9) for one try of a combo: routeFilter
+	// narrows the planned nodes to the combo's pool and tiers, onUsage counts tokens against its budget. SECURITY:
+	// gateway-built, never read from a client body; the filter can only drop or reorder nodes (NIST AC-4).
+	routeFilter func([]*Node) []*Node
+	onUsage     func(prompt, completion int)
+	// nexusInject is the client's "nexus_inject": true; it does nothing unless a combo of the nexus setup with
+	// inject_relay on takes the request (routing_combos.go). injectSID is the gateway's relay session for one try
+	// (routing_inject.go); gateway-built only, sent to the node inside the signed command.
+	nexusInject bool
+	injectSID   string
 }
 
 func toMaps(v any) []Map {
@@ -2157,6 +2227,14 @@ func parseOpenAI(b Map) (*Canon, *apiErr) {
 		return nil, newErr(400, s, "invalid_request")
 	}
 	c := &Canon{Model: model, Messages: toMaps(msgs), Tools: toMaps(b["tools"]), Attachments: dedupStrings(attachments), WorkspaceID: str(b, "workspace_id"), SessionID: str(b, "session_id"), Options: opts, API: "openai"}
+	// PRV-23b: structured output and Think, both strictly checked (response_format.go).
+	var fe *apiErr
+	if c.Format, fe = parseResponseFormat(b["response_format"]); fe != nil {
+		return nil, fe
+	}
+	if c.Think, fe = parseThink(b["think"], b["reasoning_effort"]); fe != nil {
+		return nil, fe
+	}
 	c.Stream, _ = b["stream"].(bool)
 	if so, ok := b["stream_options"].(Map); ok {
 		c.IncludeUsage, _ = so["include_usage"].(bool)
@@ -2216,6 +2294,11 @@ func parseOllama(b Map, generate bool) (*Canon, *apiErr) {
 		return nil, newErr(400, s, "invalid_request")
 	}
 	c := &Canon{Model: model, Messages: msgs, Tools: toMaps(b["tools"]), Attachments: dedupStrings(attachments), WorkspaceID: str(b, "workspace_id"), SessionID: str(b, "session_id"), Options: opts, API: "ollama", Stream: true}
+	// PRV-23b: Ollama's own "think" switch (a boolean only).
+	var te *apiErr
+	if c.Think, te = parseThink(b["think"], nil); te != nil {
+		return nil, te
+	}
 	if generate {
 		c.API = "generate"
 	}
@@ -2238,6 +2321,13 @@ func (c *Canon) nodeBody(msgs []Map, stream bool, tools []Map, opts Map) Map {
 	}
 	if len(c.Format) > 0 {
 		b["format"] = c.Format
+	}
+	if c.Think != nil {
+		b["think"] = *c.Think
+	}
+	if c.injectSID != "" {
+		// ADR-039 M9: gateway-built relay session (routing_inject.go); only inject-capable attached nodes get it.
+		b["nexus_inject"], b["p2p_inject_sid"] = true, c.injectSID
 	}
 	if len(c.LicencePoolExclude) > 0 {
 		// SECURITY (LIC-10): gateway-built, never copied from the client; only licence_pool_v1 nodes pass
@@ -3082,6 +3172,11 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	ri := infoOf(r.Context())
 	accepted := ri.startedAt(time.Now()) // latency metrics count from arrival at the gateway
 	ri.update(func(x *reqInfo) { x.model = cutModel(c.Model) })
+	if strings.HasPrefix(c.Model, routingComboPrefix) {
+		// ADR-039 M9: a combo runs as one or more normal tries of this function (routing_combos.go); every model it
+		// names is checked with key.MayUse there. Combo models never start with the prefix, so this cannot recurse.
+		return g.inferCombo(w, r, key, c)
+	}
 	// SECURITY: the same entitlement check as the catalog (api_models.go): a key limited to
 	// some models cannot call others, and the answer equals the unknown-model one (CWE-639).
 	if !key.MayUse(c.Model) {
@@ -3123,6 +3218,9 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		if ce != nil {
 			return ce
 		}
+		// NR-6 / NR-13: members with a free shard of the request's trust class first (federation_hub_shard_route.go);
+		// before placement, so a project's placed members still lead.
+		finals = g.hub.preferMemberShards(trust, finals)
 		if project != "" {
 			finals = g.hub.preferPlaced(project, pin, trust, finals)
 		}
@@ -3136,6 +3234,16 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	}
 	finals = g.fitRoute(c, finals)   // NR-15 fit-card order inside each tier, GATEWAY_FIT_ROUTING=on only (fit_routing.go)
 	finals = g.phaseRoute(c, finals) // P11-5 / P11-7 decode hints inside each tier, GATEWAY_PHASE_ROUTING=on only
+	if c.routeFilter != nil {
+		// ADR-039 M9: a combo try keeps only its pool and tiers (routing_combos.go); narrowing only (NIST AC-4).
+		finals, pre = c.routeFilter(finals), c.routeFilter(pre)
+		if len(finals) == 0 {
+			// No provisioning for a combo try: it would ask a node outside the combo's pool to load the model.
+			e := newErr(503, "no capacity for this model in the combo's pool and tiers", "no_capacity")
+			e.retry = 2
+			return e
+		}
+	}
 	if len(finals) == 0 && trust != TrustPublic {
 		// SECURITY: fail closed, never fall back to a lower level (NIST SC-24, CWE-636). The
 		// planner is asked again without the filter only to choose the error code; that answer
@@ -3179,7 +3287,12 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	ri.update(func(x *reqInfo) { x.jobID = j.ID })
 	g.addJob(j)
 	pt, ct := 0, 0
-	defer func() { g.Keys.RecordModel(key.ID, c.Model, pt, ct) }()
+	defer func() {
+		g.Keys.RecordModel(key.ID, c.Model, pt, ct)
+		if c.onUsage != nil {
+			c.onUsage(pt, ct) // ADR-039 M9 combo token budget (routing_combos.go)
+		}
+	}()
 	ctx := r.Context() // cancelled when the client disconnects
 	fail := func(e *apiErr) *apiErr { g.setJobState(j, "failed"); return e }
 
@@ -3300,6 +3413,16 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	return nil
 }
 
+// thinkingOf returns a node answer's reasoning text (message.thinking), bounded, or "".
+func thinkingOf(r Map) string {
+	m, _ := r["message"].(Map)
+	th, _ := m["thinking"].(string)
+	if len(th) > maxReasoningBytes {
+		return ""
+	}
+	return th
+}
+
 func (g *Gateway) formatFull(w http.ResponseWriter, c *Canon, text string, calls []Map, r Map, tp, tc int) {
 	if c.API == "completions" { // legacy OpenAI text completion (api_completions.go)
 		send(w, 200, completionBody(c, "cmpl-"+randHex(8), time.Now().Unix(), text, finishReason(r), tp, tc), nil)
@@ -3309,6 +3432,10 @@ func (g *Gateway) formatFull(w http.ResponseWriter, c *Canon, text string, calls
 		msg := Map{"role": "assistant", "content": text}
 		if text == "" {
 			msg["content"] = nil
+		}
+		// PRV-23b Think: the model's reasoning as reasoning_content (the common OpenAI-compatible field).
+		if th := thinkingOf(r); th != "" {
+			msg["reasoning_content"] = th
 		}
 		fr := "stop"
 		if r["done_reason"] == "length" {
@@ -3334,6 +3461,9 @@ func (g *Gateway) formatFull(w http.ResponseWriter, c *Canon, text string, calls
 		m := Map{"role": "assistant", "content": text}
 		if len(calls) > 0 {
 			m["tool_calls"] = calls
+		}
+		if th := thinkingOf(r); th != "" {
+			m["thinking"] = th // Ollama's own field name
 		}
 		base["message"] = m
 	}
@@ -3430,6 +3560,23 @@ func (s *streamOut) chunk(ch Map) error {
 		piece, _ = ch["response"].(string)
 	}
 	tc := FilterToolCalls(msg["tool_calls"], s.c.Tools)
+	// PRV-23b Think: reasoning goes out on its own (reasoning_content / thinking), never into the answer text, its
+	// token budget or the usage count of the answer.
+	if th, _ := msg["thinking"].(string); th != "" && len(th) <= maxReasoningBytes {
+		s.firstToken()
+		switch s.c.API {
+		case "openai":
+			if err := s.write(s.oai(Map{"reasoning_content": th}, nil)); err != nil {
+				return err
+			}
+		case "ollama":
+			b, _ := json.Marshal(Map{"model": s.c.Model, "created_at": time.Now().UTC().Format(time.RFC3339Nano),
+				"message": Map{"role": "assistant", "content": "", "thinking": th}, "done": false})
+			if err := s.write(string(b) + "\n"); err != nil {
+				return err
+			}
+		}
+	}
 	if piece != "" || len(tc) > 0 {
 		s.firstToken() // the first text or tool call is about to be written
 	}

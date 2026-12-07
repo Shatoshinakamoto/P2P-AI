@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2857956946cbc27563021747777374db760586cd3c3bb13df9f9df56ab1ac8b8",
+   "size": 1785
+  },
+  "command.txt": {
+   "sha256": "d97886609ca03c8fcba287363d0bba562de43007d6ecf7b8fd8bdf17dc938bcf",
+   "size": 261
+  },
+  "environment.md": {
+   "sha256": "bcbf8a944e081409c177fd7b2a9202819496df3defbb2461d38dd0db139fff7a",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "f3de0ff387bc358dfae614dffdf03dcd1dcfd026cce49785f6d3ad92db5694cd",
+   "size": 206
+  },
+  "results/summary.txt": {
+   "sha256": "b2ffe9f5ebba1eb66d90b368ec033a36541e18193961a85d25a5de88c56d4718",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cb209dbdbdd427ac8bd33bf4c624c280f4633225aaa22735937a9c3ea4d7b535",
+  "run_id": "2026-12-07_071523Z_winbox-codex_482f1e0"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-2g6zsr",
+  "collected_utc": "",
+  "commit": "482f1e079ab5d5211205a989054c8a8e142ca33c",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T07:15:38Z",
+  "dirty": false,
+  "duration_s": 25.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_071538Z_node-go_482f1e0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W6 security leftovers thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node sandbox package + Windows vet, Go client tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

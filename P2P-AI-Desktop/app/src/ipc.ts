@@ -97,6 +97,21 @@ export interface SlotBoard {
 }
 /** Reads the slot board of this setup's Dev-Orchestrator. A plain gateway answers with an error. */
 export const slotBoard = (dir: string) => call<SlotBoard>("slot_board", { dir });
+/** One board in the list (GET /v1/admin/fabric/boards). Text is cleaned and cut in Rust; shown as React text only. */
+export interface BoardSummary { name: string; shared: boolean; tasks: number; updated: number; last_sync: number; remote: boolean }
+/** One board's live tasks: field name to value, `id` always present. Board text may come from other gateways and from
+ * models' foreman grants: untrusted, shown as text only (CWE-79, OWASP LLM01). */
+export interface FabricBoard {
+  name: string; shared: boolean; updated: number; last_sync: number; remote: boolean; digest: string;
+  tasks: Record<string, string>[];
+}
+/** The board list with the switch and sync counters, plus one board when a name was given. */
+export interface BoardsView {
+  list: { boards: BoardSummary[]; status: { mode: string; writer: string; syncs: number; refusals: number } };
+  board: FabricBoard | null;
+}
+/** Reads this setup's gateway task boards (NR-11), read-only; `name` "" reads the list only. */
+export const fabricBoards = (dir: string, name = "") => call<BoardsView>("fabric_boards", { dir, name });
 /** The nodes attached to this setup's gateway. */
 export const listNodes = (dir: string) => call<NodeList>("nodes", { dir });
 /** Approves or revokes one node, with an optional trust level for approvals. */
@@ -155,8 +170,16 @@ export interface ReachSetup {
   stun: string[];
   /** Where stun came from (P2P_REACH_STUN_MODE, ADR-037): public, custom, off, or "" for an older setup. */
   stun_mode: string;
+  /** Volunteer relay offer (setup.sh --offer-relay): published port, 0 = none; and its public name. */
+  relay_offer_port: number; relay_offer_name: string;
 }
-export interface ReachStatus { setup: ReachSetup; stun: string[]; gateway: AgentStatus | null; node: AgentStatus | null }
+/** The volunteer relay this setup offers (reach-relay log, counts only; url checked as a pinned URL in Rust). */
+export interface RelayOfferStatus {
+  lines: number; url: string; gateways: number; registered: number; register_refused: number;
+  dials_ok: number; dials_refused: number; dials_failed: number; bytes_up: number; bytes_down: number;
+  punches_ok: number; punches_failed: number; last_problem: ReachEvent | null;
+}
+export interface ReachStatus { setup: ReachSetup; stun: string[]; gateway: AgentStatus | null; node: AgentStatus | null; relay_offer: RelayOfferStatus | null }
 export interface NatFamily { nat: string; mapped: string; servers: { server: string; answered: boolean; rtt_ms: number; error: string }[]; meaning: string }
 export interface NatReport { ipv4: NatFamily; ipv6: NatFamily }
 /** This setup's relays and rendezvous services, and what its connectivity agents report. Read-only. */
@@ -481,6 +504,8 @@ export interface SplitStatus {
   running: boolean; configured: boolean; helper_found: boolean;
   model_name: string; arch: string; layers: number; split: number; backend: string;
   head_gpu: number; tail_gpu: number; model_bytes: number;
+  /** ADR-038 E5: engine chosen at init ("auto" | "cpp" | "nexus") and the one used at the last start ("" before). */
+  engine: string; last_engine: string; last_engine_reason: string;
   helper_log: string[]; tail_log: string[]; head_log: string[];
 }
 /** Reads the split model's state and logs (read-only). */
@@ -513,10 +538,15 @@ export interface BuiltinStatus {
   backend: string | null;
   programs_found: boolean;
   prepared: boolean;
+  /** Toolchain packs (Node.js; Python on Windows) are installed for jobs (ADR-057 NB5). */
+  packs: boolean;
 }
 /** The node settings sent with a join file; Rust reads the file and checks every value (builtin.rs). */
 export interface BuiltinJoin {
   path: string; name: string; models: string[]; role: "both" | "tools"; ollama_url: string; runner_port?: number;
+  /** Web tools on this node (ADR-057 NB7): "brokered" (Linux default: sandboxed runner, host-side proxy), "off",
+   *  or "unsandboxed" (INSECURE opt-in; the gateway must also allow it). Rust checks the value. */
+  web?: "brokered" | "off" | "unsandboxed";
 }
 /** Reads the built-in engine's state for this setup (read-only). */
 export const builtinStatus = (dir: string) => call<BuiltinStatus>("builtin_status", { dir });
@@ -524,5 +554,7 @@ export const builtinStatus = (dir: string) => call<BuiltinStatus>("builtin_statu
 export const builtinJoin = (dir: string, request: BuiltinJoin) => call<null>("builtin_join", { dir, request });
 /** Starts the runner (it proves its sandbox first) and then the node, until Stop or the app closes. */
 export const builtinStart = (dir: string) => call<null>("builtin_start", { dir });
+/** Downloads the pinned toolchain packs (SHA-256 checked by p2psandbox); returns one line per pack. */
+export const builtinInstallPacks = (dir: string) => call<string[]>("builtin_install_packs", { dir });
 /** Stops the built-in node and runner. */
 export const builtinStop = () => call<null>("builtin_stop", {});

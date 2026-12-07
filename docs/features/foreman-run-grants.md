@@ -59,6 +59,21 @@ sequenceDiagram
   * On a shared board, the claim reaches the other Dev-Orchestrators through the hub
     ([sync fabric](sync-fabric.md)).
 
+* **Grant-scoped test runs (2026-12-07, `foreman_tests.go`):** a grant may ask for `"max_test_runs": N` (0..50,
+  default 0 = no tests). It needs `project_id`, the editor role on the project, `GATEWAY_EXEC` covering the owner key and
+  `GATEWAY_WORKSPACE_TOOLS` on; all four are checked when the grant is made and again on every run. The node's loop then
+  also offers the model `run_tests {framework, cwd?}` (framework `cargo` | `go` | `make` | `npm` | `pytest` |
+  `unittest`). The node forwards only those two arguments to `POST /v1/node/foreman_test {grant_id, framework, cwd?}`;
+  the gateway runs the exec-sandbox `run_tests` tool on the grant's copy exactly as a direct call by the owner would (it
+  builds the fixed argv, signs the `run_job`, the runner verifies it and runs it without network on a snapshot) and
+  answers `{object:"foreman.test_run", grant_id, result}` with the untrusted evidence. One run at a time per grant,
+  120 s each, plus the owner key's run slots. A copy replaced since the grant was made is refused (409
+  `copy_changed`). `GET /v1/foreman/grants/{id}` shows `max_test_runs` and `test_runs`.
+* **Shard pairing (2026-12-07, `foreman_pairing.go`):** with `GATEWAY_AUTO_CLUSTERS=engine|total`, a grant's model
+  calls start in the model shard paired with its tools node's shard (the inverse of NR-6 tools pairing: same trust
+  class, same tier first, lowest number first; a "both" or total-mode shard is its own home). It only reorders inside
+  a tier, like NR-6 run stickiness, and the home is dropped when the grant ends.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -75,6 +90,11 @@ sequenceDiagram
 | A node runs loops its operator did not want | Node config `foreman` defaults to false; the gateway only picks nodes listing `foreman_v1` | NIST CM-7 |
 | A grant takes work another orchestrator or person holds | Board tasks need an admin key; the task must exist and be unclaimed, or be held by an ended grant of this same gateway | NIST AC-3, AC-4 |
 | A node's summary spreads prompt injection through a shared board | Only the fixed status word is written to the board, never the summary | OWASP LLM01 |
+| A grant runs arbitrary programs | Test runs are off unless the owner asks; the node sends only a framework from a fixed list and a folder; the gateway builds the fixed argv and signs the job; the runner has no network and works on a snapshot | CWE-78, CWE-88, NIST AC-6, CM-7 |
+| Rights taken away after the grant | Exec, workspace tools, project role and owner key re-checked on every test run | NIST AC-3, CWE-636 |
+| Tests on a folder the loop never saw | Run refused when the project copy changed since the grant (409 `copy_changed`) | CWE-367 |
+| Test-run flood | At most `max_test_runs` (<= 50) per grant, one at a time, the owner's run slots, 120 s each; the node counts too | CWE-770 |
+| Shard pairing crosses trust classes | Pairing only among shards of the same trust class; reorder inside a tier only | NIST AC-4 |
 | Leaks in logs | Grant ids and counts only; prompts and answers are never logged | CWE-532 |
 
 Standards: NIST SP 800-218 PW.1/PW.5; SP 800-53 AC-3, AC-4, AC-6; OWASP API1/API4. Not a formal compliance assessment.
@@ -98,9 +118,10 @@ Go standard library only. No new module.
 * Grants live in memory: a gateway restart ends them (fail closed). Shared (Redis) mode keeps them per replica.
 * The grant binds the project's copy on one node, not a version number; a newer copy started meanwhile replaces the
   folder under the loop (the workspace lock keeps each tool call consistent).
-* The loop edits files only; running tests still needs a gateway-signed `run_job` (a later step could add a grant-scoped
-  run tool). Only the Go node implements the loop.
-* Model-node pairing by the tools node's shard is not wired into foreman calls yet.
+* The loop runs only the project's own tests (six frameworks), never other commands. The tests are the project's
+  code, so only owners who trust the project should grant test runs (same rule as `GATEWAY_EXEC`). Only the Go node
+  implements the loop.
+* Shard pairing needs automatic clusters; without them the first model call picks the home as before.
 
 ## 7. Troubleshooting
 
@@ -112,8 +133,18 @@ Go standard library only. No new module.
 | 429 `budget_exhausted` / `concurrency_limit` | Calls or tokens spent / `width` calls already running |
 | 409 `task_claimed` | The board task is held by a person, another gateway, or a live grant |
 | 403 on `board_task` | Board tasks need an admin key |
+| 403 `test_runs_not_granted` / `exec_not_allowed` | The grant has no `max_test_runs`, or `GATEWAY_EXEC` does not cover the owner key |
+| 409 `copy_changed` | The project's copy was replaced since the grant was made; make a new grant |
 
 ## 8. Test evidence
+
+Grant-scoped test runs and shard pairing (2026-12-07): gateway `foreman_tests_test.go` (hostile bodies including
+`argv`, bad framework, `cwd` escape and a bad grant id never reach the runner; a real run signs the fixed `go test`
+argv on the grant's copy; budget of 2 then 429; revoke 410; no `max_test_runs` 403; four bad create values; another
+node 404; `GATEWAY_EXEC=admin` refuses a user key) and `foreman_pairing_test.go` (paired model shard per tools shard,
+model shard is its own home, no cross-trust pairing, nothing seeded with auto clusters off, home dropped at grant
+end); node `TestForemanGrantScopedTestRuns` (only `grant_id`, `framework`, `cwd` forwarded, node-side budget, six
+tools offered, five bad grants refused). Run: `HistoryTest/runs/2026-12-07_072954Z_gateway_c4d139c` (full gateway and Go node suites, pass).
 
 `foreman_test.go`: grant command to the tools node, routed model call, another node refused, six hostile bodies,
 budget exhaustion, usage view, other user's key refused, seven bad create requests, trust floor with no eligible node,

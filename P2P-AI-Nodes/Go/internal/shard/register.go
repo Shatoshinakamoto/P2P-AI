@@ -98,7 +98,9 @@ func (r *Registrar) Register(ctx context.Context) error {
 		Interval float64 `json:"heartbeat_interval_sec"`
 	}
 	body := map[string]any{"name": r.cfg.Name, "kind": "distributed", "endpoint": strings.TrimRight(r.cfg.Endpoint, "/"),
-		"models": []string{r.cfg.Model.Name}, "vram_gb": r.cfg.VRAMGB, "ram_gb": r.cfg.RAMGB}
+		"models": []string{r.cfg.Model.Name}, "vram_gb": r.cfg.VRAMGB, "ram_gb": r.cfg.RAMGB,
+		// ADR-038 E5: the head's stage engine, so the gateway can choose per pipeline (engine auto|cpp|nexus).
+		"stage_engines": []string{r.cfg.Head.Engine}}
 	if err := r.call(ctx, http.MethodPost, "/v1/nodes/register", r.enroll, body, &out); err != nil {
 		return err
 	}

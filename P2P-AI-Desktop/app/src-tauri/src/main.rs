@@ -476,6 +476,45 @@ async fn slot_board(dir: String) -> Result<p2p_desktop_core::orch::SlotBoard, St
     .map_err(|_| "the slot board stopped unexpectedly".to_string())?
 }
 
+/// Reads the gateway's task boards (NR-11 sync fabric; Gateway view, read-only): the list, and one board when `name`
+/// is given.
+///
+/// * `name` -- "" for the list only, else a board name; the core checks it against the gateway's allow-list before
+///   it goes into a request path (CWE-22).
+///
+/// Security: as [`nodes`]: the admin key and CA are read in Rust, the call goes to 127.0.0.1 over TLS to the stack's
+/// own CA only, and the webview gets bounded, typed, cleaned data, never the key (CWE-522, NIST SC-8, CWE-400).
+#[tauri::command]
+async fn fabric_boards(dir: String, name: String) -> Result<BoardsDto, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let admin = Admin::from_setup(&d).map_err(|e| e.to_string())?;
+        let off = |e: p2p_desktop_core::admin::AdminError| match e {
+            // Boards are off unless GATEWAY_FABRIC_BOARDS is local or shared; say so instead of a bare 404.
+            p2p_desktop_core::admin::AdminError::Status(404) => {
+                "task boards are off on this gateway (GATEWAY_FABRIC_BOARDS)".to_string()
+            }
+            e => e.to_string(),
+        };
+        let list = admin.fabric_boards().map_err(off)?;
+        let board = if name.is_empty() {
+            None
+        } else {
+            Some(admin.fabric_board(&name).map_err(off)?)
+        };
+        Ok(BoardsDto { list, board })
+    })
+    .await
+    .map_err(|_| "the boards view stopped unexpectedly".to_string())?
+}
+
+/// The board list plus, when asked for, one board (see [`fabric_boards`]).
+#[derive(serde::Serialize)]
+struct BoardsDto {
+    list: p2p_desktop_core::boards::BoardList,
+    board: Option<p2p_desktop_core::boards::Board>,
+}
+
 /// Approves (`approve` true) or revokes one node by peer id; `trust` is private, trusted, public or empty.
 ///
 /// Security: the peer id and trust level are allow-listed in the core before any request (CWE-20); the view asks
@@ -1271,6 +1310,8 @@ struct ReachStatus {
     stun: Vec<String>,
     gateway: Option<connectivity::AgentStatus>,
     node: Option<connectivity::AgentStatus>,
+    /// The volunteer relay this setup offers (setup.sh --offer-relay, 2026-12-07): counts from `reach-relay`'s log.
+    relay_offer: Option<connectivity::RelayOfferStatus>,
 }
 
 #[tauri::command]
@@ -1279,7 +1320,8 @@ async fn reach_status(dir: String) -> Result<ReachStatus, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let setup = connectivity::reach_setup(&read_env(&d));
         let tail = connectivity::LOG_LINES.to_string();
-        let agent = |service: &str| {
+        // SECURITY: fixed service names and a numeric tail; nothing from the page reaches the command (CWE-88).
+        let logs = |service: &str| {
             let mut cmd = compose_cmd(&d);
             cmd.args([
                 "logs",
@@ -1289,8 +1331,9 @@ async fn reach_status(dir: String) -> Result<ReachStatus, String> {
                 tail.as_str(),
                 service,
             ]);
-            output_ok(cmd).ok().map(|o| connectivity::agent_status(&o))
+            output_ok(cmd).ok()
         };
+        let agent = |service: &str| logs(service).map(|o| connectivity::agent_status(&o));
         ReachStatus {
             stun: connectivity::stun_servers(&setup),
             gateway: if setup.gateway_relay.is_empty() && setup.gateway_rendezvous.is_empty() {
@@ -1302,6 +1345,11 @@ async fn reach_status(dir: String) -> Result<ReachStatus, String> {
                 None
             } else {
                 agent("gateway-relay")
+            },
+            relay_offer: if setup.relay_offer_port == 0 {
+                None
+            } else {
+                logs("reach-relay").map(|o| connectivity::relay_offer_status(&o))
             },
             setup,
         }
@@ -1713,7 +1761,14 @@ static BUILTIN: std::sync::Mutex<Option<(PathBuf, std::process::Child, std::proc
     std::sync::Mutex::new(None);
 
 /// Stops the built-in node and runner, if this app started them (the node first, so it stops taking jobs).
+/// The built-in web runner host (`p2pweb --native-host`, ADR-057 NB7), when web tools are on.
+static BUILTIN_WEB: std::sync::Mutex<Option<std::process::Child>> = std::sync::Mutex::new(None);
+
 fn stop_builtin() {
+    if let Some(mut w) = BUILTIN_WEB.lock().unwrap_or_else(|p| p.into_inner()).take() {
+        let _ = w.kill();
+        let _ = w.wait();
+    }
     let mut slot = BUILTIN.lock().unwrap_or_else(|p| p.into_inner());
     if let Some((_, mut runner, mut node)) = slot.take() {
         let _ = node.kill();
@@ -1800,6 +1855,9 @@ struct BuiltinJoinDto {
     role: String,
     ollama_url: String,
     runner_port: Option<u16>,
+    /// Web tools: brokered (default), off or unsandboxed (builtin::WEB_CHOICES). Missing = brokered on Linux, off
+    /// elsewhere.
+    web: Option<String>,
 }
 
 /// Joins a gateway with the built-in engine: reads and checks the join file (join.rs, same rules as Node setup),
@@ -1842,6 +1900,14 @@ async fn builtin_join(dir: String, request: BuiltinJoinDto) -> Result<(), String
             role: request.role,
             ollama_url: request.ollama_url,
             runner_port: request.runner_port.unwrap_or(builtin::DEFAULT_PORT),
+            web: request.web.unwrap_or_else(|| {
+                if cfg!(target_os = "linux") {
+                    "brokered"
+                } else {
+                    "off"
+                }
+                .to_string()
+            }),
         };
         builtin::prepare(&d, &choices, &settings).map(|_| ())
     })
@@ -1921,6 +1987,13 @@ async fn builtin_start(app: tauri::AppHandle, dir: String) -> Result<(), String>
         };
         std::fs::create_dir_all(&work).map_err(|_| "cannot create the runner's work folder".to_string())?;
         let env = builtin::runner_env(&d, &work)?;
+        // Web tools (NB7): checked before anything starts, so a missing p2pweb stops the start cleanly.
+        let web = builtin::web_env(&d)?;
+        // Node arguments are read before anything starts, so a bad config cannot leave a runner behind.
+        let node_args = builtin::node_args(&d)?;
+        if web.is_some() && !builtin::program(&d, builtin::WEB_PROGRAM).is_file() {
+            return Err("web tools are on: put p2pweb in native-bin, or join again with web tools off".into());
+        }
         let mut slot = BUILTIN.lock().unwrap_or_else(|p| p.into_inner());
         if slot.is_some() {
             return Err("the built-in sandbox is already running".into());
@@ -1953,9 +2026,26 @@ async fn builtin_start(app: tauri::AppHandle, dir: String) -> Result<(), String>
             }
             std::thread::sleep(std::time::Duration::from_millis(250));
         }
-        let node = match spawn_builtin(&builtin::program(&d, "p2pnode"), &builtin::node_args(&d)?, &[], &builtin::dir(&d)) {
+        if let Some(wenv) = &web {
+            // The web runner host runs the egress proxy in-process and its runner inside p2p-nativebox (brokered),
+            // or unsandboxed only when the person chose that. A failure to start leaves the node without web tools.
+            match spawn_builtin(&builtin::program(&d, builtin::WEB_PROGRAM), &["--native-host".to_string()], wenv, &builtin::dir(&d)) {
+                Ok(w) => *BUILTIN_WEB.lock().unwrap_or_else(|p| p.into_inner()) = Some(w),
+                Err(()) => {
+                    let _ = runner.kill();
+                    let _ = runner.wait();
+                    return Err("the web runner could not start".into());
+                }
+            }
+        }
+        let node = match spawn_builtin(&builtin::program(&d, "p2pnode"), &node_args, &[], &builtin::dir(&d)) {
             Ok(n) => n,
             Err(()) => {
+                // SECURITY: fail closed and leave no helper behind (the web runner holds a proxy, CWE-772).
+                if let Some(mut w) = BUILTIN_WEB.lock().unwrap_or_else(|p| p.into_inner()).take() {
+                    let _ = w.kill();
+                    let _ = w.wait();
+                }
                 let _ = runner.kill();
                 let _ = runner.wait();
                 return Err("the node could not start".into());
@@ -1966,6 +2056,84 @@ async fn builtin_start(app: tauri::AppHandle, dir: String) -> Result<(), String>
     })
     .await
     .map_err(|_| "starting the built-in sandbox stopped unexpectedly".to_string())?
+}
+
+/// Downloads the pinned toolchain packs (Node.js, and Python on Windows) into `<setup>/builtin/packs` by running
+/// `p2psandbox --install-packs` (ADR-057 NB5, docs/features/toolchain-packs.md). Returns the runner's one-line
+/// summary per pack. The engine must be stopped (its PATH is set at start).
+///
+/// Security: the program is the setup's own p2psandbox (fixed name, CWE-426) with fixed arguments (CWE-88); the
+/// download goes to allow-listed HTTPS hosts and is checked against SHA-256 digests compiled into p2psandbox before
+/// anything is unpacked (NIST SI-7, CWE-494). Inherited `P2P_*` settings are removed; proxy settings are kept so the
+/// download works behind a proxy. Output is capped and errors are plain text (CWE-209); a 30-minute limit stops a
+/// stuck download (CWE-400).
+#[tauri::command]
+async fn builtin_install_packs(dir: String) -> Result<Vec<String>, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        if BUILTIN.lock().unwrap_or_else(|p| p.into_inner()).is_some() {
+            return Err("stop the built-in sandbox before installing toolchains".to_string());
+        }
+        let prog = builtin::program(&d, "p2psandbox");
+        if !prog.is_file() {
+            return Err("p2psandbox must be in native-bin first".into());
+        }
+        let (args, env) = builtin::install_packs_command(&d)?;
+        let mut cmd = Command::new(&prog);
+        for (k, _) in std::env::vars_os() {
+            let up = k.to_string_lossy().to_ascii_uppercase();
+            if up.starts_with("P2P_SANDBOX_") || up.starts_with("P2P_NODE_") {
+                cmd.env_remove(&k);
+            }
+        }
+        cmd.args(&args)
+            .envs(env.iter().map(|(k, v)| (k.as_str(), v.as_str())))
+            .current_dir(builtin::dir(&d))
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS
+            cmd.creation_flags(0x0800_0000 | 0x0000_4000);
+        }
+        let mut child = cmd
+            .spawn()
+            .map_err(|_| "p2psandbox could not start".to_string())?;
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30 * 60);
+        loop {
+            match child.try_wait() {
+                Ok(Some(_)) => break,
+                Ok(None) if std::time::Instant::now() < deadline => {
+                    std::thread::sleep(std::time::Duration::from_millis(500))
+                }
+                _ => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err("installing the toolchains took too long and was stopped".into());
+                }
+            }
+        }
+        let out = child
+            .wait_with_output()
+            .map_err(|_| "p2psandbox stopped unexpectedly".to_string())?;
+        // SECURITY: show at most a few short lines, as text (the webview renders React text, CWE-79).
+        let lines = |b: &[u8]| -> Vec<String> {
+            String::from_utf8_lossy(&b[..b.len().min(4096)])
+                .lines()
+                .take(8)
+                .map(|l| l.chars().take(200).collect())
+                .collect()
+        };
+        if out.status.success() {
+            Ok(lines(&out.stdout))
+        } else {
+            Err(lines(&out.stderr).join(" ").replace("p2psandbox: ", ""))
+        }
+    })
+    .await
+    .map_err(|_| "installing the toolchains stopped unexpectedly".to_string())?
 }
 
 /// Stops the built-in node and runner.
@@ -2391,6 +2559,7 @@ fn main() {
             issue_join,
             nodes,
             slot_board,
+            fabric_boards,
             set_approval,
             keys,
             create_key,
@@ -2457,7 +2626,8 @@ fn main() {
             builtin_status,
             builtin_join,
             builtin_start,
-            builtin_stop
+            builtin_stop,
+            builtin_install_packs
         ])
         .manage(account_cmds::AccountState::default())
         .build(tauri::generate_context!())

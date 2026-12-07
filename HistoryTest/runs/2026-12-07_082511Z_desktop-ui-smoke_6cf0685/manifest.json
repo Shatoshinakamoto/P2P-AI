@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b056efdcab33c1d09367dce857efe456b4ab72c6a915e21e96ac6ff22b777523",
+   "size": 2170
+  },
+  "command.txt": {
+   "sha256": "07ac5df55880d0d06eba7d74f237f7c2ff790473a6b9c7e2176935bd1a13fbf0",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "bf95fd7861dddea9dfc06d9b7912c7fd2fce6bf93c4eb393e9a15549eaf5e23f",
+   "size": 135
+  },
+  "logs/ui-smoke-main.log": {
+   "sha256": "be19ba3f4dcc20dffc1257a0d6a1735ed3f7ee83208888c435f04a7ea99ec359",
+   "size": 4537
+  },
+  "logs/ui-smoke.log": {
+   "sha256": "b86692697d4d45a28a491867686e139e6dd21b72e4c26014e30920a97f13ac6b",
+   "size": 6137
+  },
+  "results/summary.txt": {
+   "sha256": "efbb6a35a8260fe5922042907640363fae4453eb53bd3282e45744397e9cb7a6",
+   "size": 389
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ce18b9cfa5d68721a800d22a3b1092433db48b04be0f2ddc9214da9d150fd766",
+  "run_id": "2026-12-07_082510Z_split-nexus-interop_6cf0685"
+ },
+ "run": {
+  "area": "desktop-ui-smoke",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T08:25:11Z",
+  "commit": "6cf06858905696079e7012bd98c9c00e102d5d44",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:25:11Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_082511Z_desktop-ui-smoke_6cf0685",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-038 E5: desktop UI smoke (fails on main too before the Split check)",
+  "verdict": "fail",
+  "verdict_reason": "Fails on main the same way; the Split engine stat is covered only by core split_info tests and the typecheck"
+ },
+ "schema": 1
+}

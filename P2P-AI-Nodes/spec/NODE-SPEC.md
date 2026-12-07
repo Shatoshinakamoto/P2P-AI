@@ -140,7 +140,10 @@ lists the same feature, and may appear or go with the next capabilities update.
 Optional `net` (Go node, when `web_socket` is set, the web runner answers and it reports `network: "internal"`): the
 runner's own `GET /v1/web/info` record `{version, network, tools["web_fetch"], limits{max_url_bytes, max_body_bytes,
 max_text_bytes, max_links, max_redirects, timeout_s, max_concurrent}}`, sent unchanged. A runner that reports any
-other network (it has a route of its own to the outside) is not advertised (`docs/features/web-fetch.md`).
+other network (it has a route of its own to the outside) is not advertised (`docs/features/web-fetch.md`), with one
+exception (2026-12-07, ADR-057 NB7): `network: "unconfined"` (the desktop's unsandboxed native web runner) is
+advertised when the node's config has `web_allow_unconfined: true` (requires `web_socket`), and a gateway uses it
+only with `GATEWAY_NET_ACCEPT_UNCONFINED=true` (`docs/features/native-web-tools.md`).
 Optional `compose` (Go node, since 2026-11-12, when `compose_socket` is set and the compose broker reports
 `network: "none"` and `engine.ok: true`): the broker's own `GET /v1/compose/info` record `{version, network,
 tools["compose_up_test"], engine{ok, version, api_version, min_version}, limits{...}, registries[]}`, sent unchanged
@@ -173,8 +176,11 @@ hex is case-insensitive, so `A1B2…` and `a1b2…` are the same nonce and the s
 `{command_id, type, <body>}` where type is one of (closed set — the node itself never runs a shell, a program or a
 file operation for a command):
 `load_model{model:{name,digest}}`, `unload_model{digest}`,
-`run_inference{job_id, model_digest, prompt | prompt_gzip_b64, options{max_tokens,temperature,context_tokens},
-messages?, tools?, format?, files?[{name, gzip_b64, sha256}], origin?, gateway_request_id?}` (section 12),
+`run_inference{job_id, model_digest, prompt | prompt_gzip_b64, options{max_tokens,temperature,context_tokens,
+top_p?,top_k?,seed?,stop?}, messages?, tools?, format?, think?, files?[{name, gzip_b64, sha256}], origin?,
+gateway_request_id?}` (section 12; `top_p` 0..1, `top_k` integer 0..1000, `seed` integer |seed| <= 2^53, `stop` up to
+16 strings of at most 200 bytes, `think` a boolean; added 2026-12-07, Go node: a value out of range is left out, never
+passed to the backend; nodes that do not know a field ignore it),
 `cancel_job{job_id}`, `health_check{}`,
 `run_job{job_id, wall_s, steps[{argv[], cwd?, timeout_s?}], files?[{name, gzip_b64, sha256}],
 inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_on_failure?, origin?}`, `cancel_run{job_id}`,
@@ -382,9 +388,15 @@ When the loop ends the node sends `POST /v1/node/foreman_report {grant_id, statu
 the model only `list_files`, `read_file`, `search_text`, `find_files` and (unless read-only) `write_file` of the
 fs-workspace toolkit, runs them through the checked `workspace_tool` path on `workspace_id`, at most 2 loops and 200
 steps, the grant's expiry as deadline; it has no shell or run tool.
+Grant-scoped test runs (added 2026-12-07): `run_grant` may carry `max_test_runs` (1..50; only with `workspace_id`; a
+bad value refuses the grant). The node may then send `POST /v1/node/foreman_test {grant_id, framework, cwd?}`
+(framework `cargo` | `go` | `make` | `npm` | `pytest` | `unittest`); the gateway runs its exec-sandbox `run_tests` on
+the grant's copy and answers `{object:"foreman.test_run", grant_id, result}` (untrusted evidence), or 400, 403
+`test_runs_not_granted`, 404, 409 `copy_changed`, 410 `grant_ended`, 429 `budget_exhausted` / `concurrency_limit`.
+The Go node offers the model `run_tests` only for such grants, forwards only `framework` and `cwd`, and counts runs.
 
 ### 3.3 JobEvent (`event` object)
-`{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
+`{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, reasoning?, result_gzip_b64?, result_sha256?,
 tokens?, token_events?, load_duration?, prompt_eval_duration?, eval_duration?, prompt_eval_count?,
 nexus_tokens?{original, packed, saved},
 error?{code,message}}`. Error codes = proto
@@ -398,6 +410,12 @@ request, so one can be lost; the gateway therefore checks the text it received a
 the count against `token_events`. On a mismatch a non-streamed answer is rebuilt from `result_gzip_b64` when it was sent
 and the count matches; otherwise the job fails as a node error (the gateway may try another node) and the client never
 gets a cut-off answer as a success (CWE-354). A node that sends neither field is not checked.
+
+**Reasoning** (`reasoning` in a `token` event; added 2026-12-07, Go node). A thinking model's reasoning text (Ollama's
+`message.thinking`) travels in a `token` event with an empty `token` and a `reasoning` string; an event never carries
+both. Reasoning is not part of the answer: it is not in `result_sha256` or `result_gzip_b64`, but its events count in
+`token_events`. The gateway caps one job's reasoning at 2 MiB (more is dropped, not the answer) and gives it to OpenAI
+clients as `reasoning_content` and to Ollama clients as `message.thinking`.
 
 **Token batching** (2026-12-04, ADR-055). A `token` event's `token` is any non-empty run of generated text, one token or
 many; the gateway concatenates them, so batching never changes `result_sha256`. A node sends a job's events one at a
@@ -738,7 +756,7 @@ See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_publi
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
 max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256,pin_only},
-status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go node only: sandbox_addr (loopback `127.0.0.1:<port>` of a Windows runner on the same computer, instead of sandbox_socket; ADR-036). Go and Python nodes: workspace_root (section 3.4). Python node only: gateway_dial, reach{relays,ca_file,allow_private_relay,punch,rendezvous,stun}, workspace_max_bytes. Go node only: web_socket, compose_socket, gateway_proxy,
+status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go node only: sandbox_addr (loopback `127.0.0.1:<port>` of a Windows runner on the same computer, instead of sandbox_socket; ADR-036). Go and Python nodes: workspace_root (section 3.4). Python node only: gateway_dial, workspace_max_bytes. Python and Go nodes (Go since 2026-12-07): reach{relays,ca_file,allow_private_relay,punch,rendezvous,stun}. Go node only: web_socket, web_allow_unconfined (NB7), compose_socket, gateway_proxy,
 mcp_host{enabled,node_path,read_only,call_timeout_s,max_concurrent,max_output_bytes,network_isolation} (section 3.4,
 `workspace_tool`; guide `docs/features/node-workspace-tools.md`).
 Go node only (ADR-038 E1, added 2026-12-01): model_engine (`auto` default | `ollama` | `nexus-proxy`; `nexus-runtime`
@@ -755,6 +773,16 @@ must advertise only lanes it can serve. Gateways that predate it ignore the fiel
 `[ollama]` (or `[ollama, nexus-proxy]` from `model_engine`) when it is missing or invalid. The Go node sends it; the
 Python, Rust, TypeScript and C++ nodes send `[{"kind":"ollama"}]` (NR-9, 2026-12-05: they have no NEXUS backend).
 Guide: `docs/features/engine-routing-and-auto-clusters.md`.
+Go node only (NR-8, added 2026-12-07): nexus_runtime_url (default empty = no native lane; section 10.1 policy, not equal
+to nexus_url), nexus_runtime_token_file (32-4096 visible ASCII, required with the URL), nexus_runtime_tls{...}. The node
+then talks to `nexus-runtime serve --profile p2p-ai` (handshake service `nexus-runtime`) and serves a runtime container
+as model `nexus/<name>` only when nexus_parity_list pins its name (`runtime_model`), container digest (`runtime_digest`)
+and the runtime's engine_version. Such models appear in capabilities `models` and `loaded` and heartbeat `loaded`
+(digest = container digest, vram_bytes 0); `engines` gains `{kind: "nexus-native", features[]}` and capabilities carry
+`nexus_native{profile_version, engine_version, features[]}`. run_inference for a native digest runs only on the runtime
+(prefix removed, no fallback); embed, model_info, load_model and unload_model refuse native models. Any node: an
+Ollama model named `nexus/...` must not be advertised or served. A gateway routes a `nexus/` model only when its own
+pass list confirms it. Guide: `docs/features/nexus-native-lane.md`.
 All nodes, optional (NR-15, added 2026-12-07): capabilities may carry `fit_card` = `{models: [{model, decode_tps, prefill_tps?}]}`, at most 64 models, model names up to 200 bytes, decode_tps in (0, 100000], prefill_tps in (0, 10000000]; no other keys. A malformed card is ignored as a whole. It is a claim: the gateway measures every (node, model) pair itself and discounts a claim its measurements undercut by more than 20 %. Guide: `docs/features/fit-card-routing.md`.
 Go node only (NR-15, added 2026-12-07): fit_report (path, default empty = no card): a `nexus-fit --eta X --json` report,
 at most 1 MiB and 256 rows; fit_models (object, 1-64 entries, required with fit_report): report model name (GGUF base
@@ -786,7 +814,7 @@ default 4), queue_depth (0-16, default 2), queue_wait_s (1-300, default 20), mai
 reserve_for_main (0-64, default 1; lowered to max_concurrent_jobs - 1 when larger). Any other value is a config error. Section 7
 says what they do. Guide: `docs/features/multi-upstream-nodes.md`.
 Go node only (ADR-039 M1b, added 2026-12-02): upstreams (list, at most max_upstreams - 1 entries) of
-`{name, kind, gateway_url, gateway_id, gateway_public_key_hex, enroll_token_file, tls{...}, gateway_proxy, weight, mode}`
+`{name, kind, gateway_url, gateway_id, gateway_public_key_hex, enroll_token_file, tls{...}, gateway_proxy, reach{...}, weight, mode}`
 (name 1-32 of `a-z0-9-`, unique, not `main`; kind `gateway` (default) | `dev-orchestrator`; the same gateway id or URL
 twice, including the main one, is a config error; other fields like the top-level keys; weight 1-100, default 1),
 main_weight (1-100, default 1), help_dev_orchestrators (`off` default | `ask` | `auto`; `off` refuses dev-orchestrator
@@ -870,6 +898,16 @@ never the token) and a fixed gateway, so it is a config error together with `dis
 `gateway_url`, or in any other shape (exit 2). The node never takes a proxy from `HTTP_PROXY`, `HTTPS_PROXY` or
 similar variables, with or without this key. Empty => a direct connection.
 
+`reach` (object, default empty; Python node since 2026-11-17, Go node since 2026-12-07, ADR-026 phase 6,
+`docs/features/native-reach.md`): the node's own relay and hole-punch dialer for a gateway behind NAT. Keys:
+`relays` (0-4 public `https` URLs), `rendezvous` (0-4 `https` URLs), `stun` (0-4 `host:port`, required without relays),
+`punch` (bool, default `true`), `ca_file` (PEM bundle for the relays' TLS; empty = system roots), `allow_private_relay`
+(bool, default `false`; LAN and tests only). With relays or rendezvous set, `gateway_url` must be
+`https://<gateway id>.reach.p2p-ai.invalid:PORT`; it is a config error together with `gateway_proxy`, in `discovery`
+`"auto"` (Go: filled from each picked advert there), with duplicates, more than 4 entries, a private relay without
+`allow_private_relay`, rendezvous with `punch` false, or no relay and no STUN server (exit 2). The node's TLS runs end
+to end inside every path. Go: each `upstreams[]` entry may carry its own `reach`; the main one is never inherited.
+
 `auto_load` (bool, default `false`; implemented by all five nodes, each with tests): on each cycle, when Ollama reports
 no loaded model, load the first `allowed_models` entry that is already installed (or the first installed recommended
 model when the list is empty), in the background, at most one at a time. It never pulls, and it is skipped when
@@ -908,8 +946,16 @@ refuses model commands (`run_inference`, `embed`, `model_info`, `load_model`, `u
 value is a config error. The volunteer node image sets it from `P2P_NODE_ROLE`.
 
 `discovery` (`"off"` default, or `"suggest"`; **all five nodes**) with `discovery_directories` (1-8 https URLs),
-`discovery_denylist` (gateway ids), `discovery_allow_regions`, `discovery_require_terms` (bool), `discovery_want_sandbox` (bool, Go node, ADR-037 P4: keep only gateways whose signed advert has `offers.sandbox` true; refused with discovery `off`) and `discovery_probes`
+`discovery_denylist` (gateway ids), `discovery_allow_regions`, `discovery_require_terms` (bool), `discovery_want_sandbox` (bool, Go node, ADR-037 P4: keep only gateways whose signed advert has `offers.sandbox` true; refused with discovery `off`), `discovery_lan` (bool, default false, Go node, ADR-026 option B, 2026-12-07: also find gateways on this LAN over multicast DNS and keep those whose signed advert, fetched from them, names the answering gateway id and whose served certificate matches the signed `tls_pin_sha256`; with it `discovery_directories` may be empty; refused with discovery `off`; `docs/features/lan-discovery.md`) and `discovery_probes`
 (1-10, default 5): see section 3.5. `"auto"` is a config error until it exists.
+
+Advert `reach` (ADR-026; **Go node**, rendezvous-only form added 2026-12-07): `relays` (0-4 public https URLs, never a
+relay name), `rendezvous` (0-4, same rules) and optional `stun` (0-4 public `host:port`, port 1-65535; the key is present
+only when the list is set, so older adverts keep their exact bytes). Accepted when there is at least one relay, or at
+least one rendezvous service and one STUN server (a rendezvous-only advert: the node punches a direct path and has no
+relay fallback). Anything else is `bad_shape` (vectors `advert_reach_rendezvous`, `advert_reach_rendezvous_refused`).
+The volunteer setup's `--join auto` skips rendezvous-only gateways, because its relay sidecar cannot punch. The
+deprecated non-Go nodes still refuse rendezvous-only adverts.
 
 `self_training` (object, default `{"enabled": false}`; **all five nodes**, ADR-023 slices S2a and S2b; vectors
 `self_training`; `docs/features/network-self-training.md` section 4.1): the operator's opt-in to idle-time self-training with its caps. Keys: `enabled` (bool, default false),

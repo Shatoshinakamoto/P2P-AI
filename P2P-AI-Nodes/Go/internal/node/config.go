@@ -72,10 +72,15 @@ type Config struct {
 	GatewayURL string `json:"gateway_url"`
 	// GatewayProxy, when set, is the http://host:port of a CONNECT relay the gateway connection goes through
 	// (the all-in-one stack's gateway relay, p2pegress mode gateway). TLS stays end to end. Added 2026-11-12.
-	GatewayProxy        string `json:"gateway_proxy"`
-	GatewayID           string `json:"gateway_id"`
-	GatewayPublicKeyHex string `json:"gateway_public_key_hex"`
-	IdentityKeyFile     string `json:"identity_key_file"`
+	GatewayProxy string `json:"gateway_proxy"`
+	// Reach (ADR-026 phase 6, reach_client.go, 2026-12-07): the node's own relay and hole-punch dialer for a
+	// gateway_url that is a relay name (https://<gateway id>.reach.p2p-ai.invalid:PORT), so no `p2preach dial`
+	// process or gateway_proxy is needed. Empty = off. Not together with gateway_proxy; empty in discovery auto mode
+	// (filled from the picked advert there).
+	Reach               ReachConfig `json:"reach"`
+	GatewayID           string      `json:"gateway_id"`
+	GatewayPublicKeyHex string      `json:"gateway_public_key_hex"`
+	IdentityKeyFile     string      `json:"identity_key_file"`
 	// EnrollTokenFile names a file holding the gateway enrollment token, sent on hello.
 	EnrollTokenFile string `json:"enroll_token_file"`
 	// EnrollTokenValue is the enrollment token handed over in memory by a program that embeds the node (the
@@ -124,6 +129,11 @@ type Config struct {
 	// WebSocket is the Unix socket of a p2pweb runner (docs/features/web-fetch.md). Empty
 	// (default) = web_fetch is refused: the node never fetches a page itself.
 	WebSocket string `json:"web_socket"`
+	// WebAllowUnconfined lets the node use a web runner that reports network "unconfined": the built-in
+	// (native) web runner started with P2P_WEB_NATIVE=unsandboxed (ADR-057 NB7). Default false.
+	// SECURITY-WARNING: such a runner could open connections of its own (LAN, host); only for an operator
+	// who accepted that explicitly (maintainer decision 2026-12-07, opt-in with a warning).
+	WebAllowUnconfined bool `json:"web_allow_unconfined"`
 	// ComposeSocket is the Unix socket of a p2pcompose broker (docs/features/compose-broker.md). Empty (default)
 	// = compose_up_test is refused: the node never talks to a Docker engine itself.
 	ComposeSocket string    `json:"compose_socket"`
@@ -150,9 +160,17 @@ type Config struct {
 	// NexusParityList is the NEXUS Engine parity pass list (nexus_parity.go, ADR-038 E3; the repository's copy is
 	// deploy/nexus/parity-pass-list.json). Empty (default) = no list: no model counts as parity-passed. A bad file
 	// stops the node at start (fail closed). Read once; changes take effect on restart.
-	NexusParityList string         `json:"nexus_parity_list"`
-	StatusListen    string         `json:"status_listen"`
-	Hardware        HardwareConfig `json:"hardware"`
+	NexusParityList string `json:"nexus_parity_list"`
+	// NexusRuntimeURL is the NEXUS Engine native runtime (`nexus-runtime serve --profile p2p-ai`) for the native lane
+	// (native_lane.go, NR-8). Empty (default) = no native lane. Same address policy as ollama_url (CWE-918). The lane
+	// serves only `nexus/` models that the parity pass list (nexus_parity_list) confirms for the runtime's build.
+	NexusRuntimeURL string `json:"nexus_runtime_url"`
+	// NexusRuntimeTokenFile holds the runtime profile's bearer token (32-4096 visible ASCII); required with
+	// nexus_runtime_url. Never in the JSON itself (CWE-798).
+	NexusRuntimeTokenFile string         `json:"nexus_runtime_token_file"`
+	NexusRuntimeTLS       TLSConfig      `json:"nexus_runtime_tls"`
+	StatusListen          string         `json:"status_listen"`
+	Hardware              HardwareConfig `json:"hardware"`
 	// MCPHost configures the workspace tool host (toolhost.go). Go node extension.
 	MCPHost MCPHostConfig `json:"mcp_host"`
 	// ServePublicNetwork (default false) lets this node run requests that came from the public network
@@ -183,6 +201,10 @@ type Config struct {
 	// offers.sandbox, so a models-only node joins a gateway that runs tools itself. Needs suggest or auto.
 	DiscoveryWantSandbox bool `json:"discovery_want_sandbox"`
 	DiscoveryProbes      int  `json:"discovery_probes"`
+	// DiscoveryLAN (ADR-026 option B, default false) also asks the local network over multicast DNS which gateways
+	// are here and adds those whose signed advert and certificate pin check out (discovery_lan.go). With it,
+	// discovery_directories may be empty.
+	DiscoveryLAN bool `json:"discovery_lan"`
 	// SelfTraining (selftrain.go, ADR-023 slice S2a): the operator's opt-in to idle-time self-training with its
 	// caps. Default off; see docs/features/network-self-training.md section 4.1.
 	SelfTraining SelfTrainingConfig `json:"self_training"`
@@ -364,10 +386,18 @@ func ParseConfig(data []byte) (Config, error) {
 			return c, cfgErr("%v", err)
 		}
 	}
+	// SECURITY: ADR-026 phase 6 reach block: relays only for a relay-name gateway_url, never with gateway_proxy or
+	// in auto mode (reach_client.go validateReach; CWE-441, CWE-636).
+	if err := validateReach(c.Reach, "reach", c.GatewayURL, c.GatewayProxy, auto); err != nil {
+		return c, err
+	}
 	if err := validateTLSConfig(c.OllamaURL, c.OllamaTLS); err != nil {
 		return c, cfgErr("ollama_tls: %v", err)
 	}
 	if err := validateModelEngine(c); err != nil {
+		return c, err
+	}
+	if err := validateNativeLane(c); err != nil {
 		return c, err
 	}
 	if err := validateUpstreamPolicy(c); err != nil {
@@ -454,6 +484,9 @@ func ParseConfig(data []byte) (Config, error) {
 			return c, cfgErr("web_socket must be an absolute path of at most 100 bytes")
 		}
 		c.WebSocket = filepath.Clean(c.WebSocket)
+	}
+	if c.WebAllowUnconfined && c.WebSocket == "" {
+		return c, cfgErr("web_allow_unconfined needs web_socket")
 	}
 	if c.ComposeSocket != "" {
 		// SECURITY: the same rule as sandbox_socket: an absolute path the operator chose.
@@ -586,6 +619,9 @@ func LoadConfig(file string) (Config, error) {
 	if c.FitReport != "" && !filepath.IsAbs(c.FitReport) {
 		c.FitReport = filepath.Join(baseDir, c.FitReport) // NR-15 fit_card.go
 	}
+	if c.NexusRuntimeTokenFile != "" && !filepath.IsAbs(c.NexusRuntimeTokenFile) {
+		c.NexusRuntimeTokenFile = filepath.Join(baseDir, c.NexusRuntimeTokenFile) // NR-8 native_lane.go
+	}
 	if c.NexusParityList != "" && !filepath.IsAbs(c.NexusParityList) {
 		c.NexusParityList = filepath.Join(baseDir, c.NexusParityList)
 	}
@@ -599,6 +635,7 @@ func LoadConfig(file string) (Config, error) {
 	resolveTLSPaths(&c.TLS)
 	resolveTLSPaths(&c.OllamaTLS)
 	resolveTLSPaths(&c.NexusTLS)
+	resolveTLSPaths(&c.NexusRuntimeTLS)
 	resolveUpstreamPaths(&c, baseDir)
 	if err := loadUpstreamsFile(&c, baseDir); err != nil {
 		return c, err

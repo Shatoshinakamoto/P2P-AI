@@ -75,7 +75,15 @@ always beats a busy one. Under `total` mode tools and model nodes share shards, 
 **Shards in federation adverts (NR-6).** A hub that runs automatic clusters adds `shards_v1` to its hello features; a
 member that also runs them adds `shards` to its capacity record: one entry per family, e.g.
 `{"tier":"mid","pool":"nexus","trust_class":"public","shards":2,"members":7,"free":1}`. The hub shows it under each
-member's `capacity` in `GET /v1/admin/federation/members`. It is a hint only; the hub does not route on it yet (NR-13).
+member's `capacity` in `GET /v1/admin/federation/members`.
+
+**Hub-side routing on member shards (2026-12-07, `federation_hub_shard_route.go`).** On a hub with automatic
+clusters on, member gateways inside each tier are ordered by these summaries: first members with a shard family of the
+request's trust class (`public` for public requests, `private` for trusted/private ones) that has a free place, then
+members whose families of that class are full, then members with no summary or only the other class. The hub's own
+nodes keep their positions, no member is added or removed and nothing moves across tiers. It runs before project
+placement (`X-P2P-Project`), so a project's placed members still come first. Tests:
+`federation_hub_shard_route_test.go`.
 
 ## 3. How it is secure
 
@@ -123,8 +131,9 @@ beyond the existing module set (`govulncheck -scan symbol ./...`).
 * Shard routing: agent runs stick to a home shard and project copies pair with it (NR-6, auto clusters on); plain chat requests do not use shards. Pairing learns a project's home from its runs, so a project's first copy (before any run) is placed by load only. Hubs show member shards but do not route on them yet (NR-13).
 * The heaviness weights are starting points; they must be tuned on a replayed trace (NR-14) before `auto` becomes a
   recommended default.
-* `nexus-native` / `nexus-swarm` lanes are accepted from nodes, but the Go node does not send them before ADR-038 E4
-  (NR-8), so `nexus-native` and `nexus-slice` policies find no nodes on a network of Go nodes today.
+* The Go node sends a `nexus-native` lane when its native NEXUS lane is configured and up (NR-8, 2026-12-07,
+  [nexus-native-lane.md](nexus-native-lane.md)); its `nexus/` models route only when the gateway's pass list confirms
+  them. `nexus-swarm` lanes wait for ADR-038 E10, so `nexus-slice` policies find no Go nodes yet.
 * In Redis shared mode each replica keeps its own shard book (attached nodes are replica-local anyway).
 
 ## 7. Troubleshooting

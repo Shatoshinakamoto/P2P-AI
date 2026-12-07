@@ -1,0 +1,19 @@
+PASS: packs: p2psandbox --install-packs node (0) node 26.14.0 /home/[REDACTED:username]/packs/node-26.14.0-linux-amd64
+PASS: runner: passed its start-up proof, record host-os/linux-native
+PASS: gateway: the node (wired to the native runner) is attached and sent capabilities
+PASS: project: files committed (200)
+PASS: sync: linux copy placed on the native runner (202 {"backend": "linux-native", "bytes": 26, "file_count": 1, "object": "workspace.sync", "peer_id": "1e77611c1c0e637a703452e1b1f00df53ac22b86", "project_id": "900bcf593a495b75f8fddfd085062350", "started_)
+PASS: sync: the linux copy is ready
+PASS: tool: run_command read a.txt inside the copy (200)
+  run_command answer: {"base_version": 1, "is_error": false, "object": "workspace.tool_result", "peer": "native-node-1e7761", "peer_id": "1e77611c1c0e637a703452e1b1f00df53ac22b86", "project_id": "900bcf593a495b75f8fddfd085062350", "structured": {"duration_ms": 0, "exit_code": 0, "job_id": "tool-915bc889a3d46321", "runner
+PASS: tool: a file outside the copy cannot be read (200)
+PASS: tool: a file outside the copy cannot be written (200)
+PASS: tool: no loopback connection to the gateway (200)
+  network answer: ytes": 819, "stdout": "", "stdout_bytes": 0, "timed_out": false, "truncated": false, "workspace": {"bytes": 26, "files": 1, "manifest_sha256": "af59bd3107dd0748f1b3696f7aa8d4ef0835b18267a755db1a7ab241eb0f4516", "matches_copy_version": true, "workspace_id": "prj-900bcf593a495b75f8fddfd085062350"}}, "tool": "run_command", "toolkit": "exec-sandbox", "untrusted": true, "verification": "self_reported"}
+PASS: packs: the runner's record lists the node toolchain ([{"language": "javascript", "runtime": "node", "tools": ["node", "npm", "npx"], "version": "26.14.0"}])
+PASS: packs: node from the pack runs inside the sandbox (200)
+  node answer: {"base_version": 1, "is_error": false, "object": "workspace.tool_result", "peer": "native-node-1e7761", "peer_id": "1e77611c1c0e637a703452e1b1f00df53ac22b86", "project_id": "900bcf593a495b75f8fddfd085062350", "structured": {"duration_ms": 0, "exit_code": 0, "job_id": "tool-5c020d34b5a22138", "runner
+PASS: packs: a step cannot write into the packs folder (200)
+PASS: copies: the linux copy names backend linux-native
+  copies answer: {"data": [{"backend": "linux-native", "behind_main": false, "bytes": 26, "file_count": 1, "files_fetched": 1, "files_reused": 0, "finished_at": 1796628538, "kind": "default", "object": "project.copy", "peer_id": "1e77611c1c0e637a703452e1b1f00df53ac22b86", "project_id": "900bcf593a495b75f8fddfd085062350", "runner_os": "linux", "started_at": 1796628538, "state": "ready", "version": 1, "workspace_id"
+summary: 14 passed, 0 failed

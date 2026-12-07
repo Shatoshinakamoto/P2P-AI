@@ -1,0 +1,23 @@
+== go: lanfind
+--- PASS: TestQueryFindsTheGateway (0.50s)
+--- PASS: TestServeRefusesBadInfo (0.00s)
+--- PASS: TestOnlyTheServiceQuestionIsAnswered (0.00s)
+--- PASS: TestHostileAnswersAreDropped (0.00s)
+--- PASS: TestLocalSource (0.00s)
+--- PASS: TestAnswersAreRateLimited (0.40s)
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/lanfind	0.907s
+== go: node package
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	52.416s
+--- PASS: TestLANDiscoveryFindsAndJoinsAGatewayOnTheLAN (1.52s)
+--- PASS: TestLANDiscoveryRefusesForgedAnswers (6.02s)
+    --- PASS: TestLANDiscoveryRefusesForgedAnswers/pin_of_another_certificate (1.50s)
+    --- PASS: TestLANDiscoveryRefusesForgedAnswers/no_pin (1.50s)
+    --- PASS: TestLANDiscoveryRefusesForgedAnswers/answer_names_another_gateway (1.51s)
+    --- PASS: TestLANDiscoveryRefusesForgedAnswers/tampered_advert (1.50s)
+--- PASS: TestLANDiscoveryConfig (0.00s)
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	7.546s
+== go: gateway package
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	137.603s
+--- PASS: TestLANDiscoveryConfig (0.01s)
+--- PASS: TestLANDiscoveryServesTheAdvertAndAnswers (0.51s)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.551s

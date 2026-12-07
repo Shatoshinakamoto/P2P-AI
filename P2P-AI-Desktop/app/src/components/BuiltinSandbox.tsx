@@ -9,6 +9,7 @@
  * Trust boundary: the panel sends the join file's path and the typed settings; Rust reads the file itself and checks
  * every value (builtin.rs, join.rs), so nothing here becomes a path the node trusts (CWE-20, CWE-73). Everything shown
  * is React text, never HTML (CWE-79).
+ * Toolchains (NB5): "Install toolchains" downloads the pinned packs through p2psandbox, which checks their SHA-256.
  * Security: the token never passes through the webview; the runner refuses to start when its sandbox check fails,
  * and the panel then says so instead of running anything unconfined (fail closed).
  * Dependencies: react, the app's ui components, ipc.ts.
@@ -30,6 +31,8 @@ export function BuiltinSandbox({ dir }: { dir: string }) {
   const [models, setModels] = useState("");
   const [role, setRole] = useState<"both" | "tools">("both");
   const [ollama, setOllama] = useState("http://127.0.0.1:11434");
+  // Web tools (ADR-057 NB7). Only Linux has the brokered runner so far; elsewhere the choice is fixed to "off".
+  const [web, setWeb] = useState<"brokered" | "off" | "unsandboxed">("brokered");
   const load = async () => {
     const r = await ipc.builtinStatus(dir);
     if (r.ok) setSt(r.value);
@@ -39,7 +42,7 @@ export function BuiltinSandbox({ dir }: { dir: string }) {
   const join = async () => {
     setNote("Checking the join file...");
     const list = models.split(",").map((m) => m.trim()).filter((m) => m !== "");
-    const r = await ipc.builtinJoin(dir, { path: path.trim(), name: name.trim(), models: list, role, ollama_url: ollama.trim() });
+    const r = await ipc.builtinJoin(dir, { path: path.trim(), name: name.trim(), models: list, role, ollama_url: ollama.trim(), web: st?.backend === "linux-native" ? web : "off" });
     setNote(r.ok ? "Joined. Start the built-in sandbox to take work; you can delete the join file you received." : r.error);
     void load();
   };
@@ -47,6 +50,12 @@ export function BuiltinSandbox({ dir }: { dir: string }) {
     setNote(start ? "Starting: the runner checks its sandbox first (up to a minute)..." : "Stopping...");
     const r = start ? await ipc.builtinStart(dir) : await ipc.builtinStop();
     setNote(r.ok ? (start ? "Running. The node joins the gateway and takes jobs." : "Stopped.") : r.error);
+    void load();
+  };
+  const installPacks = async () => {
+    setNote("Downloading the toolchains (Node.js; Python on Windows) and checking their SHA-256...");
+    const r = await ipc.builtinInstallPacks(dir);
+    setNote(r.ok ? `Installed: ${r.value.join("; ")}. Jobs can run them after the next Start.` : r.error);
     void load();
   };
   if (!st) return null;
@@ -61,6 +70,11 @@ export function BuiltinSandbox({ dir }: { dir: string }) {
             Programs in native-bin
             {st.programs_found ? <Badge tone="ok">Found</Badge> : <Badge tone="warn">Missing</Badge>}
             {!st.programs_found && <span className="text-muted">Put p2pnode, p2psandbox and p2p-nativebox in the setup folder's native-bin.</span>}
+          </li>
+          <li className="flex items-center gap-2">
+            Toolchains for jobs
+            {st.packs ? <Badge tone="ok">Installed</Badge> : <Badge tone="warn">Not installed</Badge>}
+            {!st.packs && <span className="text-muted">Optional: Node.js (and Python on Windows), pinned and checked, without using your own installed programs.</span>}
           </li>
           <li className="flex items-center gap-2">Gateway {st.prepared ? <Badge tone="ok">Joined</Badge> : <Badge tone="warn">Not joined</Badge>}</li>
           <li className="flex items-center gap-2">Node and runner {st.running ? <Badge tone="ok">Running</Badge> : <Badge tone="warn">Stopped</Badge>}</li>
@@ -81,6 +95,26 @@ export function BuiltinSandbox({ dir }: { dir: string }) {
           <input id="nb-models" className={field} value={models} disabled={role === "tools"} placeholder="qwen2.5:0.5b, llama3.2:1b" onChange={(e) => setModels(e.target.value)} />
           <label htmlFor="nb-ollama">Ollama</label>
           <input id="nb-ollama" className={field} value={ollama} disabled={role === "tools"} onChange={(e) => setOllama(e.target.value)} />
+          <label htmlFor="nb-web">Web tools</label>
+          <select
+            id="nb-web"
+            className={field}
+            value={st.backend === "linux-native" ? web : "off"}
+            disabled={st.backend !== "linux-native"}
+            title={st.backend === "linux-native" ? "Lets jobs fetch web pages through a filtered proxy" : "Web tools on this system are not available yet"}
+            onChange={(e) => setWeb(e.target.value === "off" ? "off" : e.target.value === "unsandboxed" ? "unsandboxed" : "brokered")}
+          >
+            <option value="brokered">Sandboxed (recommended)</option>
+            <option value="off">Off</option>
+            <option value="unsandboxed">Without sandbox (not safe)</option>
+          </select>
+          {st.backend === "linux-native" && web === "unsandboxed" && (
+            // SECURITY: the INSECURE choice is spelled out next to the control (CISA Secure by Design, no silent opt-in).
+            <p className="col-span-2 text-sm text-red-600" role="alert">
+              Not safe: the web runner then runs as you, with your files and your network. Use it only on a machine
+              with nothing private on it. The gateway must also allow it (GATEWAY_NET_ACCEPT_UNCONFINED).
+            </p>
+          )}
         </div>
       )}
       {st.backend && (
@@ -89,6 +123,7 @@ export function BuiltinSandbox({ dir }: { dir: string }) {
           {st.running
             ? <Button onClick={() => void run(false)}>Stop</Button>
             : <Button variant="primary" onClick={() => void run(true)} disabled={!st.programs_found || !st.prepared}>Start</Button>}
+          <Button onClick={() => void installPacks()} disabled={st.running || !st.programs_found}>{st.packs ? "Update toolchains" : "Install toolchains"}</Button>
           <Button onClick={() => void load()}>Check again</Button>
         </div>
       )}

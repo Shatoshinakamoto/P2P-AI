@@ -144,7 +144,7 @@ In a container of your own (Go node image), set `P2P_NODE_MODEL_ENGINE`, `P2P_NO
 
 | Key | Type | Default | Allowed | Required | Description and security impact |
 |---|---|---|---|---|---|
-| `model_engine` | string | `auto` | `auto`, `ollama`, `nexus-proxy` | no | Where inference goes. `nexus-runtime` is refused (ADR-038 X1). Recommended: `auto`. |
+| `model_engine` | string | `auto` | `auto`, `ollama`, `nexus-proxy` | no | Where inference goes. `nexus-runtime` is refused: the native runtime is a separate lane with its own `nexus/` models ([nexus-native-lane.md](nexus-native-lane.md), NR-8). Recommended: `auto`. |
 | `nexus_url` | string | `http://127.0.0.1:11435` | `http(s)://host[:port]` under NODE-SPEC 10.1 | no | The Nexus proxy. Keep it local; a remote one needs `ollama_allow_remote` and https. |
 | `nexus_token_file` | path | none | readable file with 32-4096 visible ASCII characters | yes for `nexus-proxy` | The profile's bearer token. Must be owner-only; without it `auto` stays on Ollama. |
 | `nexus_parity_list` | path | none | the parity pass-list file (format: [../files/nexus-parity-pass-list.md](../files/nexus-parity-pass-list.md)) | no | ADR-038 E3. While Nexus is in use, the node lists its parity-passed models in `nexus.parity_models`. Informational: the gateway re-checks against its own list. A bad file stops the node. |

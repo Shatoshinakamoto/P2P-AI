@@ -1,0 +1,15 @@
+{
+ "note": "RS-6 shared vector (test keys only). Made by P2P-AI-Private master/registry/tests/master_owner_vector.test.ts; checked by P2P-AI master_owner_test.go.",
+ "owner_seed_hex": "7171717171717171717171717171717171717171717171717171717171717171",
+ "master_grant_key": "5b6489c9c7fd0dcf50545e7c164886ef40491ec06c7f1b123041797e8117535e",
+ "gateway_id": "gw-vector",
+ "api_url": "https://gw-vector.example.org",
+ "scopes": [
+  "observe",
+  "propose"
+ ],
+ "issued_at": 1765000000,
+ "expires_at": 1772776000,
+ "optin": "{\"v\":1,\"kind\":\"master_optin\",\"discovery_id\":\"b41fd894f96ec8adca19a85feb4f33462fc2eb7d\",\"public_key\":\"4v4qObcyZkKCfW2C1JdiLNbCl/54Jw6qQ2sB8Ia288s=\",\"gateway\":\"gw-vector\",\"api_url\":\"https://gw-vector.example.org\",\"master_grant_key\":\"5b6489c9c7fd0dcf50545e7c164886ef40491ec06c7f1b123041797e8117535e\",\"scopes\":[\"observe\",\"propose\"],\"issued_at\":1765000000,\"expires_at\":1772776000,\"sig\":\"X2prOHz3w5rteb5+eMHhT4gX30RSbN+jbLr82/6qpMvDV0p5MOTqJFFG08/Nh1RR/4n+FX2+6lqk8yeypvoOBw==\"}",
+ "released": "{\"v\":1,\"kind\":\"master_approved_profile\",\"gateway\":\"gw-vector\",\"proposal\":\"p-00112233445566aa\",\"profile_hash\":\"1a4d8cc3a9e98ffaf46accad2f8d4fe8504cb6442a5bd9de53d439b454738e94\",\"before_hash\":\"none\",\"author\":\"alice\",\"approver\":\"bob\",\"applier\":\"alice\",\"issued_at\":1765000060,\"profile\":{\"routing_profile\":{\"route\":\"climb-up\",\"max_tier\":3},\"licence\":{\"accepted\":[\"mit\",\"apache-2.0\"],\"unknown\":\"stop\"}},\"sig\":\"db5e0de88d69b2b22c48336a6d87403ebb732938da8fdb0aa9b906d721c9fe975bdd89c31522a41e541ef09840a0d90d2408005e5a846e53dc42c009cba7ae01\"}"
+}
