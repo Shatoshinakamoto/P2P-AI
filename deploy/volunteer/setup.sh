@@ -106,6 +106,8 @@ readonly split_at_re='^(auto|[1-9][0-9]{0,3})$'
 readonly gpu_pair_re='^[0-9]{1,2},[0-9]{1,2}$'
 # ADR-039 M4: --slots, 1-8 comma separated POOL=N entries (each pool and N re-checked in section 1b).
 readonly slots_re='^[a-z-]{4,16}=[0-9]{1,3}(,[a-z-]{4,16}=[0-9]{1,3}){0,7}$'
+# The master's root public keys (--master-root-keys): one or two canonical base64 Ed25519 keys (ADR-039 follow-up).
+readonly root_keys_re='^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=(,[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=)?$'
 # The public STUN servers used when the person names none (--stun public, the default since ADR-037 / 2026-11-30):
 # the same four TandemForge asks (tandemforge/rooms/stun.py). Their operators see this computer's public address.
 readonly public_stun="stun.l.google.com:19302,stun.cloudflare.com:3478,stun1.l.google.com:19302,stun.nextcloud.com:3478"
@@ -127,7 +129,7 @@ node_role="both" gateway_sandbox="off" tool_host="any" serve_public=0
 join="file" directories="" advertise_to="" dir_flag="--directories" want_sandbox=0 open_enrollment=0 pin_only=0 open_join=0
 # ADR-039 M1c: extra upstreams for this node (--also-join, repeatable: a join file or auto), how the node shares its
 # slots between them (--upstream-mode) and the owner's opt-in for Dev-Orchestrators (--help-dev-orchestrators).
-also_joins=() upstream_mode="main-first" help_dev="off"
+also_joins=() upstream_mode="main-first" help_dev="off" master_root_keys=""
 # ADR-039 M4: --role dev-orchestrator (orch=1, then handled as role gateway plus the Dev-Orchestrator settings) and its
 # lower-only slot caps (--slots).
 orch=0 orch_flag=0 slots=""
@@ -282,6 +284,9 @@ More gateways for the same node (role node, ADR-039, EXPERIMENTAL):
                        it is quiet; parallel: all share the slots evenly
   --help-dev-orchestrators off|ask|auto  help Dev-Orchestrators as extra upstreams (default off): ask = only those
                        whose join file you give, auto = also ones found with --also-join auto-orch
+  --master-root-keys K[,K]  the P2P-AI master's root public keys (base64, one or two): --also-join auto-orch then
+                       trusts only the master-signed verified-hub list, and the desktop checks the
+                       P2P-AI-Stuns list with them (written as P2P_MASTER_ROOT_KEYS)
 Remote gateway (role node, instead of the own gateway):
   --gateway-url URL    the gateway's https node address, e.g. https://gw.example.org:8090
   --gateway-id ID      the gateway's id, from its operator
@@ -355,6 +360,7 @@ while [ $# -gt 0 ]; do
         --also-join) need "$@"; also_joins+=("$2"); shift 2 ;;
         --upstream-mode) need "$@"; upstream_mode="$2"; shift 2 ;;
         --help-dev-orchestrators) need "$@"; help_dev="$2"; shift 2 ;;
+        --master-root-keys) need "$@"; master_root_keys="$2"; shift 2 ;;
         --slots) need "$@"; slots="$2"; shift 2 ;;
         --dev-orchestrator) orch_flag=1; shift ;;
         --advertise-to) need "$@"; advertise_to="$2"; shift 2 ;;
@@ -760,6 +766,9 @@ fi
 # locked to an exact list of gateways, so roles both and gateway cannot use it yet (NIST SC-7).
 case "$upstream_mode" in main-first|parallel) ;; *) die 2 "--upstream-mode: main-first or parallel" ;; esac
 case "$help_dev" in off|ask|auto) ;; *) die 2 "--help-dev-orchestrators: off, ask or auto" ;; esac
+# SECURITY: one or two canonical base64 Ed25519 public keys, nothing else (CWE-20); the value goes into JSON and .env.
+[ -z "$master_root_keys" ] || match "$master_root_keys" "$root_keys_re" \
+    || die 2 "--master-root-keys: one or two base64 public keys (44 characters each), separated by a comma"
 if [ "${#also_joins[@]}" -gt 0 ]; then
     [ "${#also_joins[@]}" -le 7 ] || die 2 "--also-join: at most 7 more gateways"
     [ "$role" = node ] || die 1 "--also-join is for --role node (a node for a remote gateway) for now"
@@ -1298,21 +1307,20 @@ fi
 # to the exact list of gateways, and setup writes gateway/upstreams.json (no secret) plus one token file per upstream.
 # SECURITY: join files are untrusted (CWE-20) and only parsed by the checker; every printed value is re-checked here
 # before it reaches a file (CWE-93); a token is captured from the checker's stdout and written only to an owner-only
-# secret file, never printed (CWE-532); no gateway twice, so none gets two shares (CWE-770); gateways behind NAT are
-# refused as extra upstreams for now, because the relay serves one relayed gateway only (fail closed).
-up_n=0 up_json="" up_ids=" $gateway_id " up_urls=" ${gateway_url%/} " up_adverts=" ${pk_advert:-} "
+# secret file, never printed (CWE-532); no gateway twice, so none gets two shares (CWE-770). A gateway or
+# Dev-Orchestrator behind NAT (ADR-039 follow-up, 2026-12-07) is reached through its own relays or rendezvous: the
+# gateway relay gets one P2P_RELAY_REACH_EXTRA entry per such upstream (id|relays|rendezvous), so one hub's relays are
+# never used for another (CWE-441), and the URLs are re-checked here like --gateway-relays (CWE-20, CWE-918).
+up_n=0 up_json="" up_ids=" $gateway_id " up_urls=" ${gateway_url%/} " up_adverts=" ${pk_advert:-} " reach_extra=""
 declare -a up_tokens=()
 if [ "${#also_joins[@]}" -gt 0 ]; then
-    # The relay serves one gateway behind NAT at most (P2P_RELAY_REACH_RELAYS), so a relayed main gateway cannot be
-    # combined with more gateways yet (fail closed).
-    [ -z "$gateway_relays" ] || die 1 "--also-join does not work yet when the main gateway is behind NAT (--gateway-relays)"
     if need_build p2p-ai/node:go; then
         ${ctr_cmd} build -q -t p2p-ai/node:go -f "$(hostpath "$here/../Dockerfile.node.go")" "$(hostpath "$here/../..")" >/dev/null \
             || die 4 "building the node image (p2p-ai/node:go) failed"
     fi
     for aj in "${also_joins[@]}"; do
         up_n=$((up_n + 1))
-        u_url="" u_id="" u_key="" u_pins="" u_ca="" u_token="" u_pin_only=false u_kind="gateway"
+        u_url="" u_id="" u_key="" u_pins="" u_ca="" u_token="" u_pin_only=false u_kind="gateway" u_relays="" u_rv=""
         if [ "$aj" = auto ] || [ "$aj" = auto-orch ]; then
             deny_json=""
             for a in $up_adverts; do deny_json="${deny_json:+$deny_json, }\"$a\""; done
@@ -1322,17 +1330,22 @@ if [ "${#also_joins[@]}" -gt 0 ]; then
             if [ "$aj" = auto-orch ]; then
                 # ADR-039 M5: a Dev-Orchestrator with a free place for this node's role, published by a signed-in person.
                 pick_cfg="${pick_cfg%\}}, \"role\": \"$node_role\", \"help_dev_orchestrators\": \"auto\"}"
+                # ADR-039 follow-up: with the master's root keys only the master-signed verified list counts.
+                if [ -n "$master_root_keys" ]; then
+                    pick_cfg="${pick_cfg%\}}, \"master_root_keys\": [\"${master_root_keys//,/\",\"}\"]}"
+                fi
                 pick_flag="--join-pick-orch" pick_what="Dev-Orchestrator with a free place"
             fi
+            # A pick reached by hole punching only needs STUN servers on the gateway relay; without them it is skipped.
+            pick_punch=""; [ -n "$stun_servers" ] && pick_punch="--join-pick-punch"
             echo "setup: looking for a $pick_what (upstream $((up_n + 1))) in $directories (this takes up to a minute)"
             pick_out="$(printf '%s\n' "$pick_cfg" | ${ctr_cmd} run --rm -i --read-only --cap-drop ALL --security-opt no-new-privileges \
-                p2p-ai/node:go --config /dev/stdin "$pick_flag")" || die 6 "--also-join $aj: no other $pick_what qualified in $directories"
+                p2p-ai/node:go --config /dev/stdin "$pick_flag" ${pick_punch:+"$pick_punch"})" || die 6 "--also-join $aj: no other $pick_what qualified in $directories"
             pk_a="" pk_m=""
             while IFS='=' read -r k v; do
                 case "$k" in
                     attach) u_url="$v" ;; gateway_id) u_id="$v" ;; public_key) u_key="$v" ;; tls_pin) u_pins="$v" ;;
-                    relays) [ -z "$v" ] || die 6 "--also-join auto picked a gateway behind NAT; extra upstreams need a reachable gateway for now" ;;
-                    rendezvous) [ -z "$v" ] || die 6 "--also-join auto picked a gateway behind NAT; extra upstreams need a reachable gateway for now" ;;
+                    relays) u_relays="$v" ;; rendezvous) u_rv="$v" ;;
                     advert_id) pk_a="$v" ;; median_ms) pk_m="$v" ;;
                     # Only the Dev-Orchestrator pick prints a role, and only this one value (CWE-20).
                     role) [ "$aj" = auto-orch ] && [ "$v" = dev-orchestrator ] || die 6 "the gateway pick printed an unexpected role"
@@ -1355,7 +1368,7 @@ if [ "${#also_joins[@]}" -gt 0 ]; then
                     gateway_url) u_url="$v" ;; gateway_id) u_id="$v" ;; public_key) u_key="$v" ;; tls_pins) u_pins="$v" ;;
                     ca_pem_b64) u_ca="$v" ;; enroll_token) u_token="$v" ;; expires) ;;
                     role) case "$v" in gateway|dev-orchestrator) u_kind="$v" ;; *) die 2 "--also-join: the join file check printed an unexpected role" ;; esac ;;
-                    relays|rendezvous) [ -z "$v" ] || die 2 "--also-join: a gateway behind NAT cannot be an extra upstream yet" ;;
+                    relays) u_relays="$v" ;; rendezvous) u_rv="$v" ;;
                     *) die 2 "the join file check printed an unexpected line" ;;
                 esac
             done <<< "$jc_out"
@@ -1380,7 +1393,22 @@ if [ "${#also_joins[@]}" -gt 0 ]; then
         u_host="${u_url#https://}"
         case "$u_host" in *:*) u_target="$u_host" ;; *) u_target="$u_host:443" ;; esac
         u_name="${u_target%:*}"
-        match "$u_name" "$reach_name_re" && die 2 "--also-join: a gateway behind NAT cannot be an extra upstream yet"
+        if match "$u_name" "$reach_name_re"; then
+            # Behind NAT: reached through its own relays, or by hole punching through its rendezvous services.
+            [ -n "$u_relays$u_rv" ] || die 2 "--also-join: gateway $((up_n + 1)) is behind NAT but names no relay or rendezvous service"
+            [ -z "$u_relays" ] || match "$u_relays" "$relay_list_re" || die 2 "--also-join: gateway $((up_n + 1)) has relays in an unexpected form"
+            [ -z "$u_rv" ] || match "$u_rv" "$https_list_re" || die 2 "--also-join: gateway $((up_n + 1)) has rendezvous services in an unexpected form"
+            for r in ${u_relays//,/ }; do
+                match "$r" "$relay_url_re" || die 2 "--also-join: gateway $((up_n + 1)) has a relay in an unexpected form"
+                r_host="${r#https://}"; r_host="${r_host%%/*}"
+                match "${r_host%:*}" "$reach_name_re" && die 2 "--also-join: a relay cannot be a relay name"
+            done
+            # SECURITY: without a relay the relay container learns its public address only from STUN (fail closed).
+            [ -n "$u_relays" ] || [ -n "$stun_servers" ] \
+                || die 1 "--also-join: gateway $((up_n + 1)) is reachable only by rendezvous; it needs STUN servers (--stun public or --stun-servers)"
+            [ "$gateway_on_lan" = 0 ] || die 1 "--gateway-on-lan does not apply to a gateway reached through relays"
+            reach_extra="${reach_extra:+$reach_extra;}${u_name%%.*}|$u_relays|$u_rv"
+        fi
         if match "$u_name" '^(127\.|169\.254\.|0\.)' || [ "$u_name" = localhost ]; then
             die 2 "--also-join: a loopback or link-local gateway cannot be reached from the stack"
         fi
@@ -1669,7 +1697,9 @@ P2P_RELAY_ALLOW_PRIVATE=$gateway_on_lan
 # A gateway behind NAT (setup.sh --gateway-relays, ADR-026): its relays; empty = off.
 P2P_RELAY_REACH_RELAYS=$gateway_relays
 # Its rendezvous services (setup.sh --gateway-rendezvous, phase 3b): a fallback for the punch signaling; empty = off.
-P2P_RELAY_REACH_RENDEZVOUS=$gateway_rendezvous"
+P2P_RELAY_REACH_RENDEZVOUS=$gateway_rendezvous
+# Extra upstreams behind NAT (setup.sh --also-join, ADR-039 follow-up): ID|RELAYS|RENDEZVOUS per gateway, ';' between.
+P2P_RELAY_REACH_EXTRA=$reach_extra"
 fi
 
 # A gateway behind NAT (setup.sh --relay, or --rendezvous alone, ADR-026): the connectivity agent's own key, in its own named volume. The
@@ -1835,6 +1865,9 @@ P2P_NODE_MODELS=$models
 # serve_master. Off = nothing sent to the master, not auto-discoverable, may need port forwarding or a relay.
 P2P_MASTER=$master
 P2P_MASTER_NODE=$( [ "$master" = on ] && echo 1 || echo 0 )
+# The master's root public keys (setup.sh --master-root-keys; empty = the release's built-in keys): the desktop checks
+# the signed P2P-AI-Stuns list with them. Public keys, not secrets.
+P2P_MASTER_ROOT_KEYS=$master_root_keys
 # Universal account sign-in (setup.sh --accounts-homes, ADR-030 A3): the account services this gateway trusts, each
 # pinned to its key. Empty = off; compose.accounts.yml reads it only when listed in COMPOSE_FILE.
 P2P_ACCOUNTS_HOMES=$accounts_homes

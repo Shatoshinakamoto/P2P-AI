@@ -141,6 +141,10 @@ func validateUpstreams(c *Config) error {
 	if c.HelpDevAllowUnverified && c.HelpDevOrchestrators != HelpDevAuto {
 		return cfgErr("help_dev_allow_unverified needs help_dev_orchestrators auto")
 	}
+	// SECURITY: a malformed root key stops the start, never a silent fall-back to the unsigned list (CWE-636).
+	if _, err := parseMasterRootKeys(c.MasterRootKeys); err != nil {
+		return cfgErr("%s", err.Error())
+	}
 	if c.MainWeight < 1 || c.MainWeight > MaxUpstreamWeight {
 		return cfgErr("main_weight must be 1 to %d", MaxUpstreamWeight)
 	}

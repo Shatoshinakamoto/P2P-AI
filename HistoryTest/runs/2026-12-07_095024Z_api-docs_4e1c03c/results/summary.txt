@@ -1,0 +1,11 @@
+id: 2026-12-07_095024Z_api-docs_4e1c03c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.3
+commit: 4e1c03cffd9e84971e5497f2951fd107fadf6ed7
+machine: cloud

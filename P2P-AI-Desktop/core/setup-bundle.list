@@ -126,6 +126,11 @@
 644 P2P-AI-Gateways/Go/internal/gateway/compose_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/config.go
 644 P2P-AI-Gateways/Go/internal/gateway/config_secretfile_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/connector_oauth.go
+644 P2P-AI-Gateways/Go/internal/gateway/connector_store.go
+644 P2P-AI-Gateways/Go/internal/gateway/connectors.go
+644 P2P-AI-Gateways/Go/internal/gateway/connectors_api.go
+644 P2P-AI-Gateways/Go/internal/gateway/connectors_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/context_deps_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/context_pool.go
 644 P2P-AI-Gateways/Go/internal/gateway/context_pool_auto.go
@@ -285,6 +290,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/nexus_fabric_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/nexus_parity.go
 644 P2P-AI-Gateways/Go/internal/gateway/nexus_parity_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/nexus_sweep.go
+644 P2P-AI-Gateways/Go/internal/gateway/nexus_sweep_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/nexus_tool_loop_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_approval.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_approval_test.go
@@ -600,6 +607,8 @@
 644 P2P-AI-Nodes/Go/internal/node/lifecycle.go
 644 P2P-AI-Nodes/Go/internal/node/lifecycle_test.go
 644 P2P-AI-Nodes/Go/internal/node/limits_caps_test.go
+644 P2P-AI-Nodes/Go/internal/node/master_list.go
+644 P2P-AI-Nodes/Go/internal/node/master_list_test.go
 644 P2P-AI-Nodes/Go/internal/node/master_origin_test.go
 644 P2P-AI-Nodes/Go/internal/node/mem.go
 644 P2P-AI-Nodes/Go/internal/node/mem_test.go
@@ -657,6 +666,7 @@
 644 P2P-AI-Nodes/Go/internal/node/sys_other.go
 644 P2P-AI-Nodes/Go/internal/node/sys_windows.go
 644 P2P-AI-Nodes/Go/internal/node/testdata/fit/nexus-fit-qwen2.5-0.5b.json
+644 P2P-AI-Nodes/Go/internal/node/testdata/verified-list-vector.json
 644 P2P-AI-Nodes/Go/internal/node/toolhost.go
 644 P2P-AI-Nodes/Go/internal/node/toolhost_documents_test.go
 644 P2P-AI-Nodes/Go/internal/node/toolhost_linux.go

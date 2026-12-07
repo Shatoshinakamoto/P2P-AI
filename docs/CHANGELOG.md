@@ -15,6 +15,55 @@
 
 ### Evidence
 - [`2026-12-07_095725Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_095725Z_gateway-connectors_7e7595e/RUN.md) connector, approval, missions and schema tests, 33/33 pass; [`2026-12-07_095746Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_095746Z_gateway-connectors_7e7595e/RUN.md) Go gateway module, 8/8 packages ok; [`2026-12-07_100029Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_100029Z_gateway-connectors_7e7595e/RUN.md) check_api_docs, 0 missing.
+## 2026-12-07 - Gateways and Dev-Orchestrators behind NAT as extra upstreams (ADR-039 follow-up)
+
+### Added
+- `p2pegress` (mode gateway): `P2P_EGRESS_REACH_EXTRA`, one reach dialer (relays, rendezvous) per extra gateway behind
+  NAT, chosen by the gateway id in the relay name; shared CA, STUN and punch settings.
+- Volunteer setup: `--also-join FILE|auto|auto-orch` accepts relay-name gateways and hubs with their relays and
+  rendezvous (written as `P2P_RELAY_REACH_EXTRA`, passed by `compose.remote-gateway.yml`); a main gateway behind NAT
+  can be combined with extra upstreams; picks get `--join-pick-punch` when STUN servers are set.
+- `p2pnode --join-pick-orch` prints hubs behind NAT (relays and rendezvous); `--join-pick-punch` also applies to it.
+- Docs: `--master-root-keys` row in `commands/volunteer-setup.md` (missing from the earlier change).
+
+### Changed
+- `DiscoverOrchestrators` entries carry the hub's rendezvous services and STUN servers.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_095909Z_node-go_347a3a9` (Go node and p2pegress: gofmt, vet, all tests pass), `HistoryTest/runs/2026-12-07_100004Z_volunteer_347a3a9` (setup upstreams 10/10 incl. `test_nat_upstreams`, options, API docs), `HistoryTest/runs/2026-12-07_100021Z_volunteer_347a3a9` (all 12 volunteer setup suites pass).
+
+## 2026-12-07 - Master-signed verified Dev-Orchestrator list (ADR-039 follow-up)
+
+### Added
+- Go node: `master_root_keys` (0-2 base64 root public keys). With it, `p2pnode --join-pick-orch` trusts only the
+  master-signed `GET /v1/adverts/verified` list (`master_list.go`, the same two-level key format as `/v1/stuns`) and
+  ignores the directory's unsigned `operator_verified` field. Discovery entries gain `master_signed`.
+- Volunteer setup: `--master-root-keys K[,K]` (pick config and `.env` `P2P_MASTER_ROOT_KEYS`); options catalogue
+  entry `master-root-keys`, pattern `root_keys`.
+- The master registry side (P2P-AI-Private) signs the list; see its CHANGELOG.
+
+### Fixed
+- `P2P-AI-Nodes/Go/internal/node/nexus_backend.go`: gofmt (comment alignment from main).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_094550Z_node-go_4c4af4f` (Go node vet + all packages pass, `master_list_test.go`), `HistoryTest/runs/2026-12-07_094654Z_volunteer_4c4af4f` and `HistoryTest/runs/2026-12-07_094714Z_volunteer_4096583` (fail: only the options catalogue rule, the root-keys regex was inline instead of `root_keys_re`), `HistoryTest/runs/2026-12-07_094735Z_volunteer_1ea7925` (setup upstreams 9/9, options 20/20 and the catalogue check pass), `HistoryTest/runs/2026-12-07_095024Z_api-docs_4e1c03c` (API docs 0 missing; `2026-12-07_094936Z_api-docs_1ea7925` is marked invalid, it ran before the checker change was committed); master registry in P2P-AI-Private `HistoryTest/runs/2026-12-07_095002Z_registry_7d585a4` (85/85). After main (cf1debdc) was merged in: `HistoryTest/runs/2026-12-07_095048Z_node-go_2273c03` (Go node, gofmt + vet + tests pass) and `HistoryTest/runs/2026-12-07_095142Z_volunteer_2273c03` (setup, options and API docs pass).
+
+## 2026-12-07 - Network sweep jobs (ADR-038 E9a)
+
+### Added
+- Go gateway: `POST /v1/nexus/sweep` behind `GATEWAY_NEXUS_SWEEP=on` (default off). Answers a question over a large
+  `text` or `documents` list by cutting it into slices, ranking them with BM25 and asking nodes about them in
+  parallel through the normal chat path, until an answer is grounded: its evidence appears verbatim in the slice and
+  contains the answer's words. Modes `until_answered` and `full`; per-slice records, token usage, question and corpus
+  digests; answers marked untrusted ([features/nexus-sweep-jobs.md](features/nexus-sweep-jobs.md)). Same prompt,
+  reply format and stop rule as NEXUS `sweep_exec`, plus the answer-in-evidence check found by the live run.
+
+### Evidence
+- Live, real gateway + real nexus-runtime (qwen2.5 0.5B q8_0):
+  [`2026-12-07_093601Z_nexus-sweep-live_4e8d90c`](../HistoryTest/runs/2026-12-07_093601Z_nexus-sweep-live_4e8d90c/RUN.md) pass
+  (no false answer; injected answer refused), [`093342Z`](../HistoryTest/runs/2026-12-07_093342Z_nexus-sweep-live_4e8d90c/RUN.md)
+  (previous build), [`093256Z`](../HistoryTest/runs/2026-12-07_093256Z_nexus-sweep-live_4e8d90c/RUN.md) **invalid** (old binary).
+  Gateway Go suite: [`2026-12-07_093906Z_gateway_4e8d90c`](../HistoryTest/runs/2026-12-07_093906Z_gateway_4e8d90c/RUN.md) pass.
 
 ## 2026-12-07 - Remote connectors CN1: OAuth 2.1 sign-in and sealed token store (ADR-058)
 

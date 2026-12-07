@@ -96,6 +96,7 @@ cd deploy/volunteer
 | Also serve another gateway | `--also-join` | none | file | **Experimental.** A join file from one more gateway's operator (up to 7; setup.sh also takes auto to pick one from the directories). The node keeps one connection per gateway and shares its job slots between them. **Opens:** This node also takes work from the gateways in these join files, through the same gateway relay, which reaches only those addresses. Roles: node. |
 | How gateways share this node | `--upstream-mode` | `main-first` | `main-first`, `parallel` | **Experimental.** Main first (the default): the other gateways only get work while the main gateway leaves the node idle. Parallel: every gateway gets a share of the job slots by its weight. Roles: node. |
 | Help Dev-Orchestrators | `--help-dev-orchestrators` | `off` | `off`, `ask`, `auto` | **Experimental.** Whether this node may also serve a Dev-Orchestrator (a person's own coding orchestrator). Off (the default) never; ask lets the owner approve each one; auto serves those listed. Roles: node. |
+| Master root keys | `--master-root-keys` | none | text | **Experimental.** The P2P-AI master's root public keys (one, or two during a key change). With them, automatic Dev-Orchestrator picks trust only the master-signed list of account-verified hubs. Take them only from the project. |
 
 ## Work environments
 

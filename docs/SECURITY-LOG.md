@@ -15,6 +15,57 @@
   public volunteer nodes.
 - **Verification:** [`2026-12-07_095725Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_095725Z_gateway-connectors_7e7595e/RUN.md) connector, approval, missions and schema tests, 33/33 pass; [`2026-12-07_095746Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_095746Z_gateway-connectors_7e7595e/RUN.md) Go gateway module, 8/8 packages ok; [`2026-12-07_100029Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_100029Z_gateway-connectors_7e7595e/RUN.md) check_api_docs, 0 missing.
 
+## 2026-12-07 — Extra upstreams behind NAT: one reach dialer per gateway
+
+- **Type:** hardening (new capability with its controls)
+- **CVE / CWE / advisory:** none; CWE-441, CWE-918, CWE-20, CWE-770, CWE-636
+- **Severity:** no CVSS (feature; replaces a fail-closed refusal)
+- **Affected:** `P2P-AI-Nodes/Go/cmd/p2pegress/main.go`, `P2P-AI-Nodes/Go/cmd/p2pnode/main.go`, `P2P-AI-Nodes/Go/internal/node/discovery.go`, `deploy/volunteer/{setup.sh,compose.remote-gateway.yml}`
+- **What changed:** the gateway relay can carry several gateways behind NAT, each through its own relays and rendezvous services; setup and the Dev-Orchestrator pick accept such hubs.
+- **Why it is secure now:** each relayed gateway gets its own dialer keyed by its 40-hex id, so one hub's relays never
+  carry another's traffic and a relay name without an entry is refused (CWE-441); the exact target allow-list still
+  applies; URLs are https, public unless private addresses are allowed, at most 4 each and at most 7 hubs (CWE-918,
+  CWE-770); a malformed entry or repeated id stops the relay at start (fail closed, CWE-636). Setup re-checks every
+  relay and rendezvous URL from the join file or the signed advert and refuses a relay that is itself a relay name
+  (CWE-20). The node's own TLS, pin and node key still run end to end inside the relayed path.
+- **Remaining risk:** a hub reached by hole punching only has no relay fallback; a symmetric NAT on either side means no connection.
+- **Verification:** `HistoryTest/runs/2026-12-07_095909Z_node-go_347a3a9` (Go node and p2pegress: gofmt, vet, all tests pass), `HistoryTest/runs/2026-12-07_100004Z_volunteer_347a3a9` (setup upstreams 10/10 incl. `test_nat_upstreams`, options, API docs), `HistoryTest/runs/2026-12-07_100021Z_volunteer_347a3a9` (all 12 volunteer setup suites pass).
+
+## 2026-12-07 — Verified Dev-Orchestrator list signed by the master (closes the M5 accepted risk)
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-347, CWE-294, CWE-694, CWE-636
+- **Severity:** no CVSS (closes the ADR-039 M5 `TODO(security)`: the `operator_verified` list was the directory's
+  unsigned word, so a hostile directory or an intercepting middlebox could name an unverified hub)
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/{master_list.go,discovery.go,config.go,upstreams.go}`,
+  `deploy/volunteer/{setup.sh,options.json}`; registry side in P2P-AI-Private `master/registry/src/{signed.ts,server.ts}`
+- **What changed:** the master registry signs the verified ids (`GET /v1/adverts/verified`, kind
+  `verified_adverts_list`); a Go node with `master_root_keys` trusts only that signed list.
+- **Why it is secure now:** two Ed25519 signatures with domain prefixes over canonical JSON (root key → online key
+  certificate of at most 120 days → list of at most one hour), the kind inside the signed bytes, strict parsing
+  (duplicate keys, floats, extra fields, non-canonical base64 refused) and 40-hex ids only; any failure verifies nobody
+  (fail closed, CWE-636; NIST SP 800-57 two-level keys, NIST SC-8/SC-13 integrity). A malformed `master_root_keys`
+  stops the node at start. A shared test vector made by the registry's TypeScript signer is checked by the Go verifier.
+- **Remaining risk:** nodes without `master_root_keys` (no release ships a root key until the master is live) keep
+  the M5 behaviour; a verified mark can outlive its operator record by up to the list's one hour.
+- **Verification:** `HistoryTest/runs/2026-12-07_094550Z_node-go_4c4af4f` (Go node vet + all packages pass, `master_list_test.go`), `HistoryTest/runs/2026-12-07_094654Z_volunteer_4c4af4f` and `HistoryTest/runs/2026-12-07_094714Z_volunteer_4096583` (fail: only the options catalogue rule, the root-keys regex was inline instead of `root_keys_re`), `HistoryTest/runs/2026-12-07_094735Z_volunteer_1ea7925` (setup upstreams 9/9, options 20/20 and the catalogue check pass), `HistoryTest/runs/2026-12-07_095024Z_api-docs_4e1c03c` (API docs 0 missing; `2026-12-07_094936Z_api-docs_1ea7925` is marked invalid, it ran before the checker change was committed); master registry in P2P-AI-Private `HistoryTest/runs/2026-12-07_095002Z_registry_7d585a4` (85/85).
+
+## 2026-12-07 — Sweep jobs only accept grounded answers (ADR-038 E9a)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-400, CWE-770, CWE-639, CWE-613, CWE-117, CWE-532, CWE-209 addressed by design
+- **Severity:** n/a (new opt-in feature; no CVSS, no dependency added, KEV not applicable)
+- **Affected:** Go gateway `nexus_sweep.go`, `nexus_fabric_config.go` (`GATEWAY_NEXUS_SWEEP`), `server.go` (route)
+- **What changed:** new opt-in route `POST /v1/nexus/sweep`. Off by default (404). Body capped at 24 MiB, text at
+  8 MiB, 4096 slices, 16 parallel calls, 512 answer tokens, 15 minutes. Every model call re-reads the key and checks
+  its rate limit and quota; calls carry no tools; the key's allow-list and trust level decide which nodes see the text.
+  An answer ends the sweep only when its evidence appears verbatim in the slice and contains the answer's words. The
+  live run showed a 0.5B model inventing "Blue" with an unrelated real quote, which the verbatim rule alone accepted;
+  the answer-in-evidence check closes that. Answers are returned marked untrusted.
+- **Why it is secure now:** least functionality (NIST CM-7), resource limits (SC-5, CWE-770), access checks on every
+  call (AC-3, AC-4, CWE-639, CWE-613), grounding of model output (CWE-345, OWASP LLM01/LLM05/LLM06), counts-only logs
+  (AU-3, CWE-532).
+- **Verification:** `HistoryTest/runs/2026-12-07_093601Z_nexus-sweep-live_4e8d90c` (pass), unit/route tests in
+  `nexus_sweep_test.go`, gateway suite `HistoryTest/runs/2026-12-07_093906Z_gateway_4e8d90c` (pass).
 ## 2026-12-07 — Remote connectors CN1: OAuth tokens sealed in the gateway, PKCE, resource-bound tokens (ADR-058)
 - **Type:** hardening (new opt-in feature)
 - **CVE / CWE / advisory:** none; CWE-311, CWE-312, CWE-352, CWE-532, CWE-598, CWE-636, CWE-639, CWE-918

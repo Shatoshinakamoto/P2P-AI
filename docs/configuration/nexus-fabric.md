@@ -39,6 +39,7 @@ these is a secret). Read once at start-up; change them by restarting the gateway
 | `GATEWAY_FOREMAN` | off\|on | off | off, on | no | NR-10: run grants for tools nodes that run agent loops themselves ([foreman run grants](../features/foreman-run-grants.md)) | Grants are bound to one node, budgeted and revocable; calls use the owner's trust and quota (NIST AC-4, AC-6) |
 | `GATEWAY_COORD_QUEUES` | off\|on | off | off, on | no | CWF-11: shared-resource queues (PC, GPU) with leases and long-poll waits; foreman grants may be tied to a held ticket ([coordinator queues](../features/coordinator-queues.md)) | Admin-only resources, owner-only tickets, bounded state, in memory (NIST AC-3, CWE-639, CWE-770); secure default off |
 | `GATEWAY_COORD_QUEUES_FILE` | path | empty | absolute path | no | CWF-16: keep coordinator resources and live tickets across restarts ([coordinator queues](../features/coordinator-queues.md)) | Owner-only atomic writes; key ids only, never secrets; fail closed (503, file untouched) on any bad value, a link or >4 MiB (CWE-636, CWE-59, CWE-312). Put it on a private directory |
+| `GATEWAY_NEXUS_SWEEP` | off\|on | off | off, on | no | ADR-038 E9a: `POST /v1/nexus/sweep` sweep jobs over large texts ([sweep jobs](../features/nexus-sweep-jobs.md)) | Off = route 404 (NIST CM-7). On: any key may sweep models it is allowed to use, at its trust level; every call is rate-limited, metered and quota-checked (OWASP API4, CWE-770) |
 
 Size settings are validated only when `GATEWAY_AUTO_CLUSTERS` is not `off`.
 
