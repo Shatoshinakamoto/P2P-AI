@@ -1867,3 +1867,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_112621Z_nexus-swarm-live_ca138bc,2026-12-07T11:26:21Z,nexus-swarm-live,ca138bc,claude/project-thread-hkmdqq,cloud container,partial,,,,"E10 live: Go gateway + 2 Go nodes + 2 nexus-runtimes, swarm grants"
 2026-12-07_112736Z_gateway-schedules_be721d2,2026-12-07T11:27:36Z,gateway-schedules,be721d2,,cloud container,pass,8,0,0,Post-merge (after PR 702): Go gateway full suite + API docs check
 2026-12-07_115400Z_gateway_8f647b7,2026-12-07T11:54:00Z,gateway,8f647b7,claude/project-thread-3srx2a,cloud container,pass,8,0,0,"Go gateway: vet, full test suite, API docs (ADR-060 BW1+BW2)"
+2026-12-07_120130Z_gateway_98ab348,2026-12-07T12:01:30Z,gateway,98ab348,claude/project-thread-3srx2a,cloud container,pass,8,0,3,Go gateway: run.child_waiting
