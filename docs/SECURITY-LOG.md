@@ -1,3 +1,18 @@
+## 2026-12-07 — Dual-engine nodes never promise two memory budgets (NR-7)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770, CWE-20, CWE-191 addressed by design
+- **Severity:** n/a (new feature)
+- **Affected:** Go node `slot_split.go`, `node.go`, `config.go`, `native_lane.go`, `nexus_backend.go`; Go gateway
+  `engine_ledger.go`, `scheduler.go`, `core.go`, `node_attach.go`
+- **What changed:** a node running Ollama and the native NEXUS runtime splits its parallel slots between them under
+  one memory budget and enforces the split itself; the gateway caps per-engine in-flight requests by the node's claim
+  (only narrowing) and sends back two rounded demand shares.
+- **Why it is secure now:** resource limits on both sides (NIST SC-5, CWE-770), `max_concurrent_jobs` remains the hard
+  cap (AC-6), strict parsing of the gateway's shares and of the config (CWE-20, CWE-1287), bounded enumeration
+  (CWE-400), counters that cannot underflow (CWE-191).
+- **Verification:** `HistoryTest/runs/2026-12-07_090852Z_gateway_9fc70df`, `HistoryTest/runs/2026-12-07_091125Z_node-go_9fc70df`
+  (both pass).
+
 ## 2026-12-07 — Native NEXUS lane serves only parity-pinned containers (NR-8)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-436, CWE-807, CWE-918, CWE-798, CWE-20, CWE-863 addressed by design
