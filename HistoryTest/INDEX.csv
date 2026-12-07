@@ -1786,3 +1786,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_085704Z_nexus-native-live_42967e2,2026-12-07T08:57:04Z,nexus-native-live,42967e2,claude/project-thread-hkmdqq,cloud container,pass,1,0,0,NR-8 live: Go node native lane against a real nexus-runtime (qwen2.5 0.5B q8_0 .nexus)
 2026-12-07_085713Z_nexus-parity_42967e2,2026-12-07T08:57:13Z,nexus-parity,42967e2,claude/project-thread-hkmdqq,cloud container,pass,26,0,0,NR-8 parity gate script: native pin (runtime_model + runtime_digest)
 2026-12-07_090059Z_desktop-ui-smoke_0cea859,2026-12-07T09:00:59Z,desktop-ui-smoke,0cea859,claude/project-thread-hkmdqq,cloud container,pass,,,,Desktop UI smoke on main + NR-8 (re-check of the E5 Split page Engine tile)
+2026-12-07_093040Z_gateway-connectors_60fd358,2026-12-07T09:30:40Z,gateway-connectors,60fd358,,cloud container,pass,8,0,3,CN1 connectors: Go gateway full suite
+2026-12-07_093650Z_gateway-connectors_60fd358,2026-12-07T09:36:50Z,gateway-connectors,60fd358,,cloud container,pass,7,0,0,"CN1 connector tests, verbose"
+2026-12-07_093653Z_gateway-connectors_60fd358,2026-12-07T09:36:53Z,gateway-connectors,60fd358,,cloud container,fail,,,,CN1 API docs check

@@ -1,3 +1,18 @@
+## 2026-12-07 - Remote connectors CN1: OAuth 2.1 sign-in and sealed token store (ADR-058)
+
+### Added
+- Go gateway: `GATEWAY_CONNECTORS` (off by default), `GATEWAY_CONNECTORS_FILE`, `GATEWAY_CONNECTOR_KEY_FILE`,
+  `GATEWAY_CONNECTOR_STORE_FILE`, `GATEWAY_CONNECTOR_CALLBACK_URL` (admin settings schema rows added).
+- Routes `GET /v1/connectors`, `GET|DELETE /v1/connectors/{id}`, `POST /v1/connectors/{id}/connect`,
+  `GET /v1/connectors/oauth/callback` ([features/chat-connectors.md](features/chat-connectors.md),
+  [files/connectors.md](files/connectors.md)).
+- OAuth 2.1 client per the MCP authorization spec: RFC 9728 and RFC 8414 discovery, PKCE S256, RFC 8707 resource,
+  RFC 9207 issuer check, refresh with rotation, RFC 7009 revoke. Tokens sealed with AES-256-GCM in an owner-only store.
+
+### Evidence
+- [`2026-12-07_093040Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093040Z_gateway-connectors_60fd358/RUN.md) Go gateway module, 8/8 packages ok;
+  [`2026-12-07_093650Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093650Z_gateway-connectors_60fd358/RUN.md) the 6 connector tests and the config schema test, 7/7 pass;
+  [`2026-12-07_093653Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093653Z_gateway-connectors_60fd358/RUN.md) check_api_docs: connector routes documented (exit 1 only for 3 node routes already missing on main).
 ## 2026-12-07 - Remote connectors and GitHub design (ADR-058, accepted)
 
 ### Added

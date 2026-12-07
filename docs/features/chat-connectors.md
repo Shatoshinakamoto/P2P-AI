@@ -109,4 +109,6 @@ None added: Go standard library only (`crypto/aes`, `crypto/cipher`, `crypto/ran
 
 ## 8. Test evidence
 
-See the CN1 runs listed in [CHANGELOG.md](../CHANGELOG.md) (gateway Go suite and the connector tests).
+- [`2026-12-07_093040Z_gateway-connectors_60fd358`](../../HistoryTest/runs/2026-12-07_093040Z_gateway-connectors_60fd358/RUN.md) Go gateway module, 8/8 packages ok;
+- [`2026-12-07_093650Z_gateway-connectors_60fd358`](../../HistoryTest/runs/2026-12-07_093650Z_gateway-connectors_60fd358/RUN.md) the 6 connector tests and the config schema test, 7/7 pass;
+- [`2026-12-07_093653Z_gateway-connectors_60fd358`](../../HistoryTest/runs/2026-12-07_093653Z_gateway-connectors_60fd358/RUN.md) check_api_docs: connector routes documented (exit 1 only for 3 node routes already missing on main).

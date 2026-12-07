@@ -1,0 +1,11 @@
+id: 2026-12-07_093650Z_gateway-connectors_60fd358
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 7
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 2.7
+commit: 60fd358d
+machine: cloud
