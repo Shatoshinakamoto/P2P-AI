@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "767343bbaf0f021fd0bc771a4b7b24ac624e3945ae716eb3aef9bcc7182f4bac",
+   "size": 1991
+  },
+  "command.txt": {
+   "sha256": "b7d4d43aad4edb1f2aaa1bcd9a5245d010b894d6aa9183533f9e9b4cec67edb2",
+   "size": 217
+  },
+  "environment.md": {
+   "sha256": "84183afac536b52c8b9ac6b586ca9d1977a2051c2d5f03a7fe82d53d3762a9bb",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "fb1161ecce3d2215cf564d0b46aef2b6943e8762a56cae995301f2598276ed3c",
+   "size": 147
+  },
+  "results/summary.txt": {
+   "sha256": "6ab194a7d649b23a862d4888144e8353cbb1273ae7c94311f4d0192ead2ef0a7",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dfc0ab87158b591f414c078a75d65201fbc5f445ed616a74e1248c89837f9836",
+  "run_id": "2026-12-07_034819Z_gateway_5670c1a"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2c5422377461c06f442c8e076eb65f0d887ff031",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T03:59:50Z",
+  "dirty": true,
+  "duration_s": 144.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_035950Z_gateway_2c54223",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-15: fit-card routing (opt-in) and the fit policy in engine-replay",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

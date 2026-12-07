@@ -47,6 +47,20 @@ type FabricConfig struct {
 	Boards string
 	// BoardsFile (GATEWAY_FABRIC_BOARDS_FILE, optional): where boards are kept across restarts (mode 0600).
 	BoardsFile string
+	// ShadowFile (GATEWAY_ENGINE_SHADOW_FILE, optional): with GATEWAY_ENGINE_ROUTING=shadow, a JSONL trace of
+	// request features and the engine pool auto would pick (engine_shadow.go; counts only, mode 0600, 64 MiB cap).
+	ShadowFile string
+	// FitRouting (off|on, default off; GATEWAY_FIT_ROUTING): NR-15 order each tier by predicted completion time
+	// from fit cards and the gateway's own per-model measurements (fit_routing.go).
+	FitRouting string
+	// RoutingProfiles (off|on, default off; GATEWAY_ROUTING_PROFILES): NR-13 RS-2d admin routes that check and store
+	// routing studio presets (routing_presets.go). RoutingProfilesFile (GATEWAY_ROUTING_PROFILES_FILE, optional)
+	// keeps them across restarts (mode 0600).
+	RoutingProfiles     string
+	RoutingProfilesFile string
+	// AdminScopes (off|on, default off; GATEWAY_ADMIN_SCOPES): NR-13 RS-2a lets keys with role admin_observe or
+	// admin_propose use their read-only / dry-run admin routes (admin_scopes.go). Off: such keys are refused.
+	AdminScopes string
 }
 
 // defaultFabric returns the documented defaults (all features off). SizeMixed equals SizeNexus, as when read from the
@@ -92,6 +106,11 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.Foreman = strings.ToLower(strings.TrimSpace(g("FOREMAN", "off")))
 	f.Boards = strings.ToLower(strings.TrimSpace(g("FABRIC_BOARDS", "off")))
 	f.BoardsFile = strings.TrimSpace(g("FABRIC_BOARDS_FILE", ""))
+	f.ShadowFile = strings.TrimSpace(g("ENGINE_SHADOW_FILE", ""))
+	f.FitRouting = strings.ToLower(strings.TrimSpace(g("FIT_ROUTING", "off")))
+	f.RoutingProfiles = strings.ToLower(strings.TrimSpace(g("ROUTING_PROFILES", "off")))
+	f.RoutingProfilesFile = strings.TrimSpace(g("ROUTING_PROFILES_FILE", ""))
+	f.AdminScopes = strings.ToLower(strings.TrimSpace(g("ADMIN_SCOPES", "off")))
 	return f, firstErr
 }
 
@@ -99,9 +118,9 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 // DefaultConfig do) is valid and means off.
 func (f FabricConfig) validate() error {
 	switch f.EngineRouting {
-	case "", "off", "auto":
+	case "", "off", "auto", "shadow": // shadow: NR-14, route as off and record what auto would do
 	default:
-		return errors.New("GATEWAY_ENGINE_ROUTING must be off or auto")
+		return errors.New("GATEWAY_ENGINE_ROUTING must be off, auto or shadow")
 	}
 	switch f.InventorySync {
 	case "", "off", "on":
@@ -112,6 +131,21 @@ func (f FabricConfig) validate() error {
 	case "", "off", "on":
 	default:
 		return errors.New("GATEWAY_FOREMAN must be off or on")
+	}
+	switch f.FitRouting {
+	case "", "off", "on":
+	default:
+		return errors.New("GATEWAY_FIT_ROUTING must be off or on")
+	}
+	switch f.RoutingProfiles {
+	case "", "off", "on":
+	default:
+		return errors.New("GATEWAY_ROUTING_PROFILES must be off or on")
+	}
+	switch f.AdminScopes {
+	case "", "off", "on":
+	default:
+		return errors.New("GATEWAY_ADMIN_SCOPES must be off or on")
 	}
 	switch f.Boards {
 	case "", "off", "local", "shared":

@@ -1,0 +1,11 @@
+id: 2026-12-07_035950Z_gateway_2c54223
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 144.1
+commit: 2c5422377461c06f442c8e076eb65f0d887ff031
+machine: cloud

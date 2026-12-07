@@ -9,6 +9,102 @@
 - **Dependencies:** none added.
 - **Verification:** core `cargo test` (all pass, 9 new), `cargo clippy` on the core lib (new code clean) and the shell, `npm test` 39/39, `tsc`, `volunteer_options.py check`, `setup_bundle.py check`. HistoryTest runs: `HistoryTest/runs/2026-12-06_111351Z_desktop_ef0e716` (cloud, pass), `2026-12-06_111628Z_desktop_010dcc5` (PC probe, pass), `2026-12-06_114346Z_desktop_304fc6c` (PC click-through 6/6, pass).
 
+## 2026-12-07 — Scoped admin keys (NR-13, RS-2a)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-269, CWE-862, CWE-22
+- **Severity:** n/a. This reduces the blast radius of keys given to dashboards and the studio.
+- **Affected:** gateway `admin_scopes.go`, `server.go` (auth), `key_issuer.go` (`validRole`); off by default
+- **What changed:** two roles below full admin, checked in auth against an explicit method and path allow-list
+  before any handler runs. They are refused everywhere while `GATEWAY_ADMIN_SCOPES` is off. This narrows the
+  routing-presets accepted risk logged earlier today: with scopes on, a propose key can check presets but cannot
+  store or delete them.
+- **Why it is secure now:** least privilege (NIST AC-6) and deny by default (AC-3, CWE-862). Handlers that test for
+  full admin still refuse scoped keys (CWE-269).
+- **Verification:** `HistoryTest/runs/2026-12-07_044156Z_gateway_47026a9`.
+
+## 2026-12-07 — Routing presets endpoint (NR-13, RS-2d)
+- **Type:** hardening (new opt-in admin feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-78, CWE-93, CWE-113, CWE-209, CWE-732, CWE-770
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** gateway `routing_presets.go` and hooks; off by default
+- **What changed:** admin routes check presets with the gateway's own parsers and store them. Each preset has a
+  closed shape, allow-listed headers and setting keys, and no control characters. Errors use fixed text. The store
+  holds at most 32 presets of 16 KiB each, in a 0600 atomic file, and an unreadable file fails closed.
+- **Why it is secure now:** a stored preset grants and changes nothing (NIST AC-6, CM-3). Input is closed and
+  bounded (CWE-20, CWE-770). Admin writes are audited (NIST AU-2). **Accepted risk until RS-2a:** there are no
+  admin scopes, so any admin key may store or delete presets.
+- **Verification:** `HistoryTest/runs/2026-12-07_043532Z_gateway_b9478a1`.
+
+## 2026-12-07 — Project memory copy: redaction and integrity checks
+- **Type:** hardening (new published content)
+- **CVE / CWE / advisory:** none; controls for CWE-200, CWE-359, CWE-20, CWE-22, CWE-59, CWE-400
+- **Severity:** n/a
+- **Affected:** `docs/project-memory/`, `scripts/sync_project_memory.py`, `scripts/test_sync_project_memory.py`
+- **What changed:** project memory and settings are now copied into the repo. Public copy: machine and display names (hashed deny list), Windows paths and drive letters, internal thread/session ids, e-mail addresses, UUID-shaped references and hosting deployment ids are replaced by placeholders. Inputs are allow-listed and size-capped, symlinks refused, writes kept inside the destination.
+- **Why it is secure now:** `check` recomputes SHA-256 of every file and fails on any text still matching a redaction rule (NIST SI-7, AC-22); gitleaks runs on the folder before commit. Accepted risk: deny-list words are stored as SHA-256 and can be guessed by dictionary.
+- **Verification:** `python3 -I scripts/test_sync_project_memory.py` (7 passed), `sync_project_memory.py check` ok, `gitleaks detect --no-git --source docs/project-memory` no leaks (HistoryTest run linked in the changelog).
+
+## 2026-12-07 — Shared boards past the eighth never synced (NR-11)
+- **Type:** patch
+- **CVE / CWE / advisory:** none (availability defect: boards silently left out of sync)
+- **Severity:** low. The feature is opt-in and no data is exposed. Stale boards could let two orchestrators claim
+  the same task.
+- **Affected:** gateway `federation_boards.go` (`GATEWAY_FABRIC_BOARDS=shared`), since NR-11 step 2 (2026-12-07)
+- **What changed:** a rotating window of 8 replaces "first 8 by name", so every shared board syncs within ceil(n/8) calls.
+- **Why it is secure now:** the per-call cap of 8 boards is unchanged (CWE-770). The answer check still accepts only
+  boards that this call sent (CWE-345).
+- **Verification:** the new test fails without the fix and passes with it. The full gateway suite passes:
+  `HistoryTest/runs/2026-12-07_041736Z_gateway_fa54edc`.
+
+## 2026-12-07 — Go node fit card (NR-15 follow-up)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-200, CWE-400
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** Go node `fit_card.go`, the config and the caps hook; off unless `fit_report` is set
+- **What changed:** the node reads an operator-made nexus-fit report once at start. Reads are bounded (1 MiB,
+  256 rows), names and tags are allow-listed, and speeds must be in (0, 100000]. Anything bad stops the start. Only
+  served, installed tags and one number per model are sent, never paths or host details. A bare roofline (no
+  `--eta`) is refused so the claim is not several times too high.
+- **Why it is secure now:** NIST CM-6 (fail closed on bad configuration), CWE-200 (no private models disclosed),
+  NIST AC-6 (the gateway still measures and discounts every claim).
+- **Verification:** `go vet` and the full node suite: `HistoryTest/runs/2026-12-07_041341Z_node-go_4708935`.
+
+## 2026-12-07 — Fit-card routing (NR-15)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-345, CWE-400, CWE-532
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** gateway `fit_routing.go` and hooks; off by default
+- **What changed:** node fit cards are bounded claims that reorder nodes only inside a tier, after every trust and
+  licence filter. The gateway's own timing replaces cards after three jobs and discounts an overstated card at once.
+  The admin view never shows a predicted rate as measured.
+- **Why it is secure now:** NIST AC-4 and AC-6 (a card grants nothing), and SI-10 / CWE-20 (strict parsing).
+- **Verification:** `go vet`, plus the full gateway and syncfabric suites, pass: `HistoryTest/runs/2026-12-07_035950Z_gateway_2c54223`.
+
+## 2026-12-07 — Engine routing shadow mode and replay (NR-14)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-532, CWE-359, CWE-400, CWE-20
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** gateway `engine_shadow.go`, `engine_replay.go`, `cmd/engine-replay`; off by default
+- **What changed:**
+  * Shadow mode never changes routing.
+  * Its trace holds counts and labels only, is 0600 and append-only, and stops at 64 MiB.
+  * Replay inputs are closed and bounded.
+  * Threshold proposals must win on a held-out tail and are never applied automatically.
+- **Why it is secure now:** NIST AC-4 (routing unchanged), AU-9 and data minimisation (no text or ids in the trace),
+  and the EV-1 guardrail (ADR-022 review).
+- **Verification:** `go vet`, plus the full gateway and syncfabric suites, pass: `HistoryTest/runs/2026-12-07_034819Z_gateway_5670c1a`.
+
+## 2026-12-07 — Foreman grants on board tasks (NR-11 step 3)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for NIST AC-3/AC-4 and OWASP LLM01
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** gateway `foreman_boards.go`, `foreman.go` hooks; off unless both GATEWAY_FOREMAN and GATEWAY_FABRIC_BOARDS are on
+- **What changed:** board tasks for grants need an admin key and an unclaimed task; only the node's fixed status word
+  reaches the board (never the model-written summary, which would spread prompt injection to every gateway sharing it).
+- **Why it is secure now:** deny by default and no takeover of other holders' work (AC-3, AC-4); untrusted model
+  text kept off shared state (LLM01).
+- **Verification:** `go vet` + full gateway and syncfabric suites pass: `HistoryTest/runs/2026-12-07_033759Z_gateway_cb67e5b`.
+
 ## 2026-12-07 — Shared task boards over the federation link (NR-11 step 2)
 - **Type:** hardening (new opt-in feature with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-294, CWE-20, CWE-400, CWE-770, CWE-359

@@ -130,11 +130,18 @@ Go standard library only (`crypto/ed25519`, `crypto/sha256`). No new module.
 ## 6. Limitations and next steps
 
 * Wired so far: L1 inventory digests gateway <-> federation hub (root only), and L3 shared boards through the hub
-  (star, not gossip). Next: tools nodes claiming board tasks under a foreman grant, bucket-level anti-entropy for
-  larger inventories (gateway <-> master), and a desktop/admin page for boards.
+  (star, not gossip). Foreman grants claim and release board
+  tasks (NR-11 step 3, [foreman run grants](foreman-run-grants.md)). Next: a desktop/admin page for boards.
+* Bucket-level anti-entropy for the member <-> hub/master inventory link was measured on 2026-12-07
+  (`HistoryTest/runs/2026-12-07_042011Z_gateway_fa54edc`) and is **not built**. Inventories are capped at 256 models. Below about 100 models a
+  full resend is smaller than the 256-bucket table alone (17,408 bytes in hex). At the cap, gzip makes the full
+  record (about 11.7 KB) about the same size as the table (about 10 KB), and the table costs an extra round trip.
+  Revisit only if the cap rises above about 1,000 entries.
 * Shared boards are keyed by name across the federation: every trusted member that shares `roadmap` works on the
   same board. Per-board member lists are not built yet; keep secret work on unshared boards.
-* The hub keeps at most 64 boards; a member syncs its first 8 shared boards (by name) per call.
+* The hub keeps at most 64 boards. A member sends at most 8 shared boards per call, in a window that rotates through
+  its boards sorted by name, so every board syncs within ceil(n/8) calls (fixed 2026-12-07; before then boards past
+  the eighth never synced). Evidence: `HistoryTest/runs/2026-12-07_041736Z_gateway_fa54edc`.
 * Board text is returned as plain JSON strings; any page that shows it must encode it (CWE-79).
 * The inventory digest needs no envelope signature: the federation link is already authenticated (Ed25519
   challenge, session token, TLS 1.2+).

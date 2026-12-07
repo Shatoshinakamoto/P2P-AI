@@ -1643,4 +1643,13 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_003903Z_local-ci_8eb89d2,2026-12-07T00:39:03Z,local-ci,8eb89d2,PR 664,user PC (Windows),pass,4,0,,PC local-ci on PR 664 after merging main: 4/4 pass
 2026-12-07_025514Z_desktop_7ef24c0,2026-12-07T02:55:14Z,desktop,7ef24c0,PR 661,cloud container,pass,46,0,0,PR 661 after merging main: desktop unit tests + ui-smoke
 2026-12-07_033202Z_gateway_11f298d,2026-12-07T03:32:02Z,gateway,11f298d,,cloud container,pass,2,0,0,NR-11 step 2: shared CRDT task boards over the federation link
+2026-12-07_033759Z_gateway_cb67e5b,2026-12-07T03:37:59Z,gateway,cb67e5b,,cloud container,pass,2,0,0,NR-11 step 3: foreman grants claim and release board tasks
 2026-12-07_034157Z_desktop_890900b,2026-12-07T03:41:57Z,desktop,890900b,PR 661,cloud container,pass,,,,PR 661 after merging main cb67e5bd: setup bundle check + core cargo test
+2026-12-07_034819Z_gateway_5670c1a,2026-12-07T03:48:19Z,gateway,5670c1a,,cloud container,pass,2,0,0,NR-14: engine routing shadow mode and offline replay
+2026-12-07_035950Z_gateway_2c54223,2026-12-07T03:59:50Z,gateway,2c54223,,cloud container,pass,2,0,0,NR-15: fit-card routing (opt-in) and the fit policy in engine-replay
+2026-12-07_041341Z_node-go_4708935,2026-12-07T04:13:41Z,node-go,4708935,,cloud container,pass,6,0,0,"NR-15 follow-up: Go node fit card from a real nexus-fit report, plus full node suite"
+2026-12-07_041736Z_gateway_fa54edc,2026-12-07T04:17:36Z,gateway,fa54edc,,cloud container,pass,4,0,0,"NR-11: shared boards past the eighth now sync (rotating window), full gateway suite"
+2026-12-07_042011Z_gateway_fa54edc,2026-12-07T04:20:11Z,gateway,fa54edc,,cloud container,pass,,,,NR-11: is bucket-level Merkle anti-entropy worth it for member to hub/master inventories?
+2026-12-07_043532Z_gateway_b9478a1,2026-12-07T04:35:32Z,gateway,b9478a1,,cloud container,pass,5,0,0,"NR-13 RS-2d: gateway checks and stores routing studio presets (GATEWAY_ROUTING_PROFILES=on), full gateway suite"
+2026-12-07_043754Z_project-memory_cbc3ad1,2026-12-07T04:37:54Z,project-memory,cbc3ad1,,cloud container,pass,9,0,0,"Project memory snapshot: sync tool security tests, check, gitleaks"
+2026-12-07_044156Z_gateway_47026a9,2026-12-07T04:41:56Z,gateway,47026a9,,cloud container,pass,3,0,0,"NR-13 RS-2a: scoped admin keys admin_observe / admin_propose (GATEWAY_ADMIN_SCOPES=on), full gateway suite"

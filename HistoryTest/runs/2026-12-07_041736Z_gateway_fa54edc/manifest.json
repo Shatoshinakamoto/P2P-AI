@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ccd66235b20cb7ceb958ba82f117208366f06825022cfca0b7a1048fea024b02",
+   "size": 1802
+  },
+  "command.txt": {
+   "sha256": "7dd646024db964ecae65d41dbd268357032f9f6552450ce22646f7ca3a9b4c67",
+   "size": 241
+  },
+  "environment.md": {
+   "sha256": "6403b009b071b28874d42144b26072d44c6d1cb97779d4bce33e70fd2d87623c",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "01f70c7d48426861f1a3a16a2c2b4d6a96beb221d99d178b301f2f02badb0cfd",
+   "size": 1085
+  },
+  "results/summary.txt": {
+   "sha256": "ccbe5e2ea648b502eb78e4a193309cf6a045d1aae477ad4d6686c252001cf583",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9d62ee67aae2d5421ccfeb2f6597e6f6cecdc9fc204c37f1cfd2b5c8a480befb",
+  "run_id": "2026-12-07_041341Z_node-go_4708935"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fa54edc4d485c046c92ba57fded95a9376fa6424",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T04:17:36Z",
+  "dirty": true,
+  "duration_s": 145.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_041736Z_gateway_fa54edc",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-11: shared boards past the eighth now sync (rotating window), full gateway suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

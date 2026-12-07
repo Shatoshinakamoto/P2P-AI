@@ -1187,6 +1187,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	// pick the automatic-cluster pool (engine_lanes.go; NIST AC-6: they grant nothing).
 	n.Lanes, n.Role = engineLanesOf(caps, n.ModelEngine), nodeRole(caps)
 	n.NexusFeatures = nexusFeaturesOf(caps) // ADR-054 C3: allow-listed; narrows tool routing only
+	n.Fit = parseFitCard(caps["fit_card"])  // NR-15: bounded claim; reorders inside a tier only (fit_routing.go)
 	// SECURITY: a parity claim counts only when the gateway's own pass list confirms it (nexus_parity.go, AC-6).
 	n.NexusParity = nexusParityOf(caps, n.NexusVersion, models, a.g.parity, time.Now())
 	// SECURITY: the level is the approval's (when approval is on and the admin gave one) or

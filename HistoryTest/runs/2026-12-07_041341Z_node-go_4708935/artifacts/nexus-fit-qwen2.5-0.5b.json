@@ -1,0 +1,45 @@
+{
+  "bandwidth_by_threads_gbs": [
+    {
+      "gbs": 7.07,
+      "threads": 1
+    },
+    {
+      "gbs": 15.55,
+      "threads": 2
+    },
+    {
+      "gbs": 23.15,
+      "threads": 4
+    }
+  ],
+  "cores": 4,
+  "eta": 0.2,
+  "experimental": "RTM-1..3 fit predictor; predictions are roofline estimates unless --eta is given",
+  "floor_tok_s": 8.0,
+  "layout": "nexus",
+  "models": [
+    {
+      "active_bytes_per_token": 525120952,
+      "arch": "qwen2",
+      "bytes_read_per_token": 550286776,
+      "ctx": 2048,
+      "file_tensor_bytes": 485452288,
+      "fits": true,
+      "kv_bytes_per_token": 24576,
+      "model": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+      "moe_used_of_total": null,
+      "params": 630167424,
+      "predicted_tok_s": 8.41,
+      "ram_needed_bytes": 1055506483,
+      "resident_bytes": 669763072,
+      "roofline_tok_s": 42.07,
+      "verdict": "recommended"
+    }
+  ],
+  "ram_available_bytes": 16255070208,
+  "ram_total_bytes": 16868786176,
+  "read_bandwidth_gbs": 23.15,
+  "recommended": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+  "thread_knee": 4
+}
