@@ -1,3 +1,13 @@
+## 2026-12-07 - Foreman grants claim and release board tasks (NR-11 step 3)
+
+### Added
+- `P2P-AI-Gateways/Go/internal/gateway/foreman_boards.go`: `POST /v1/foreman/grants` takes an optional
+  `board_task {board, task}` (admin keys, boards on). The grant claims the task. The node's report writes only its
+  status word; failed, stopped, budget and revoke release the task. A held task is refused with 409 `task_claimed`.
+- Hooks in `foreman.go`: the allowed field, the parse, the claim after issue, the release on revoke and on report,
+  and `board_task` in the grant view.
+- Docs: `docs/features/foreman-run-grants.md`, `sync-fabric.md`, NR-11 row. Evidence: `HistoryTest/runs/2026-12-07_033759Z_gateway_cb67e5b`.
+
 ## 2026-12-07 - Shared CRDT task boards over the federation link (NR-11 step 2)
 
 ### Added

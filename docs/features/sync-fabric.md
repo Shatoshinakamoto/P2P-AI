@@ -130,7 +130,8 @@ Go standard library only (`crypto/ed25519`, `crypto/sha256`). No new module.
 ## 6. Limitations and next steps
 
 * Wired so far: L1 inventory digests gateway <-> federation hub (root only), and L3 shared boards through the hub
-  (star, not gossip). Next: tools nodes claiming board tasks under a foreman grant, bucket-level anti-entropy for
+  (star, not gossip). Foreman grants claim and release board
+  tasks (NR-11 step 3, [foreman run grants](foreman-run-grants.md)). Next: bucket-level anti-entropy for
   larger inventories (gateway <-> master), and a desktop/admin page for boards.
 * Shared boards are keyed by name across the federation: every trusted member that shares `roadmap` works on the
   same board. Per-board member lists are not built yet; keep secret work on unshared boards.

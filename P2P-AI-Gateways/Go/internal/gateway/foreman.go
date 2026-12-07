@@ -68,6 +68,8 @@ type foremanGrant struct {
 	// Part 2: the goal (kept only to send it; never shown again or logged), the project copy and the node's report.
 	Goal, ProjectID, WorkspaceID string
 	Report                       Map // nil until the node reports; untrusted text (the model's summary)
+	// BoardTask is the board task the grant claimed (NR-11 step 3, foreman_boards.go); nil for most grants.
+	BoardTask *boardTaskRef
 }
 
 func (fg *foremanGrant) view(now time.Time) Map {
@@ -80,10 +82,14 @@ func (fg *foremanGrant) view(now time.Time) Map {
 	case !now.Before(fg.Expires):
 		state = "expired"
 	}
-	return Map{"object": "foreman.grant", "id": fg.ID, "model": fg.Model, "node": fg.NodeName, "trust": fg.Need.String(),
+	v := Map{"object": "foreman.grant", "id": fg.ID, "model": fg.Model, "node": fg.NodeName, "trust": fg.Need.String(),
 		"max_calls": fg.MaxCalls, "max_tokens": fg.MaxTokens, "width": fg.Width, "calls": fg.Calls, "tokens": fg.Tokens,
 		"in_flight": fg.InFlight, "created_at": fg.Created.Unix(), "expires_at": fg.Expires.Unix(), "state": state,
 		"project_id": fg.ProjectID, "report": fg.Report}
+	if fg.BoardTask != nil {
+		v["board_task"] = fg.BoardTask
+	}
+	return v
 }
 
 // foremanBook holds the live grants.
@@ -145,10 +151,14 @@ func (g *Gateway) handleForeman(w http.ResponseWriter, r *http.Request, ip strin
 		foremen.mu.Unlock()
 		return ok(w, v)
 	case http.MethodDelete:
+		release := !fg.Revoked && fg.Report == nil
 		fg.Revoked = true
 		v := fg.view(now)
 		peer := fg.PeerID
 		foremen.mu.Unlock()
+		if release {
+			g.foremanBoardResult(fg, "revoked") // NR-11 step 3: a revoked grant frees its board task
+		}
 		g.attach.mu.Lock()
 		if pp := g.attach.peers[peer]; pp != nil {
 			// Best effort: the node stops its loop; the gateway refuses the grant's calls either way.
@@ -169,7 +179,7 @@ func (g *Gateway) createForemanGrant(w http.ResponseWriter, r *http.Request, k *
 	}
 	for key := range b {
 		switch key {
-		case "model", "max_calls", "max_tokens", "width", "ttl_s", "trust", "goal", "project_id":
+		case "model", "max_calls", "max_tokens", "width", "ttl_s", "trust", "goal", "project_id", "board_task":
 		default:
 			return newErr(400, "unknown field", "invalid_request") // SECURITY: strict allow-list (CWE-20)
 		}
@@ -207,6 +217,10 @@ func (g *Gateway) createForemanGrant(w http.ResponseWriter, r *http.Request, k *
 	goal, _ := b["goal"].(string)
 	if strings.TrimSpace(goal) == "" || len(goal) > foremanMaxGoal {
 		return newErr(400, "goal is required (at most 16384 bytes)", "invalid_request")
+	}
+	bt, e := g.foremanBoardTask(b, k) // NR-11 step 3: optional board task (foreman_boards.go)
+	if e != nil {
+		return e
 	}
 	copyPeer, wsID, pid := "", "", ""
 	if v, has := b["project_id"]; has {
@@ -268,7 +282,7 @@ func (g *Gateway) createForemanGrant(w http.ResponseWriter, r *http.Request, k *
 	}
 	fg := &foremanGrant{ID: "fg_" + randHex(12), OwnerKey: k.ID, PeerID: best.peerID, NodeName: best.node.Name, Model: model,
 		Need: need, MaxCalls: calls, MaxTokens: tokens, Width: width, Created: now, Expires: now.Add(time.Duration(ttl) * time.Second),
-		Goal: goal, ProjectID: pid, WorkspaceID: wsID}
+		Goal: goal, ProjectID: pid, WorkspaceID: wsID, BoardTask: bt}
 	body := Map{"grant_id": fg.ID, "model": model, "max_calls": calls, "max_tokens": tokens, "width": width,
 		"expires_at": fg.Expires.Unix(), "goal": goal}
 	if wsID != "" {
@@ -285,6 +299,7 @@ func (g *Gateway) createForemanGrant(w http.ResponseWriter, r *http.Request, k *
 	foremen.grants[fg.ID] = fg
 	v := fg.view(now)
 	foremen.mu.Unlock()
+	g.foremanBoardClaim(fg) // NR-11 step 3 (foreman_boards.go); no-op without a board task
 	send(w, http.StatusCreated, v, nil)
 	return nil
 }
@@ -421,6 +436,8 @@ func (a *nodeAttach) foremanReport(w http.ResponseWriter, r *http.Request, ip st
 	}
 	fg.Report = Map{"status": status, "steps": int(steps), "summary": summary, "untrusted": true, "at": time.Now().Unix()}
 	fg.Goal = "" // data minimisation: the goal is not needed once the loop ended (NIST SI-12)
+	// NR-11 step 3: status word only, never the summary (foreman_boards.go)
+	a.g.foremanBoardResult(fg, status)
 	log.Printf("foreman: grant %s reported %s after %d steps", gid, status, int(steps))
 	return ok(w, Map{"ok": true})
 }

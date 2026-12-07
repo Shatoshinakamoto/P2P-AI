@@ -1,3 +1,14 @@
+## 2026-12-07 — Foreman grants on board tasks (NR-11 step 3)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for NIST AC-3/AC-4 and OWASP LLM01
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** gateway `foreman_boards.go`, `foreman.go` hooks; off unless both GATEWAY_FOREMAN and GATEWAY_FABRIC_BOARDS are on
+- **What changed:** board tasks for grants need an admin key and an unclaimed task; only the node's fixed status word
+  reaches the board (never the model-written summary, which would spread prompt injection to every gateway sharing it).
+- **Why it is secure now:** deny by default and no takeover of other holders' work (AC-3, AC-4); untrusted model
+  text kept off shared state (LLM01).
+- **Verification:** `go vet` + full gateway and syncfabric suites pass: `HistoryTest/runs/2026-12-07_033759Z_gateway_cb67e5b`.
+
 ## 2026-12-07 — Shared task boards over the federation link (NR-11 step 2)
 - **Type:** hardening (new opt-in feature with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-294, CWE-20, CWE-400, CWE-770, CWE-359
