@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2bfa866d5610a8fcbd945596b3e735fb7014fc59f668dfb0ea742b8eeacab42d",
+   "size": 1924
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "12bca331d6290c415a60df92098ae8553004eef331ddb4edb6c7d9d1857c50d1",
+   "size": 128
+  },
+  "logs/pc-log-extract.txt": {
+   "sha256": "6948d8036f7f5a16f0f347a872abb69a8a5c151514c7bd46f588ccb5d880993f",
+   "size": 1842
+  },
+  "results/summary.json": {
+   "sha256": "21f3b3c5aab9a568e66c334e55bf1e7802fb8eaa440e40c7bbf03d4578083c28",
+   "size": 808
+  },
+  "results/summary.txt": {
+   "sha256": "8f7d7da321e7252ee52f5cd8175fc59a4439db3b7e5c6d2d2d87da9a72bb56a3",
+   "size": 281
+  }
+ },
+ "previous": {
+  "manifest_sha256": "67ce26cc2322db6ed257cf695e4bc72258e859f4ef3b0805da7d6fac537b6a94",
+  "run_id": "2026-12-06_112415Z_gateway_1d4cc42"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "PR 662",
+  "collected_utc": "2026-12-06T20:06:27Z",
+  "commit": "4272f384ca4385c7a4980f7370e1393752e793c6",
+  "count_unit": "",
+  "date_utc": "2026-12-06T14:58:43Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_145843Z_gateway_4272f38",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci 4/4 on PR 662 (agent-run affinity, heaviness fix)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

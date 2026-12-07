@@ -1,0 +1,11 @@
+id: 2026-12-06_145843Z_gateway_4272f38
+verdict: pass
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4272f384ca4385c7a4980f7370e1393752e793c6
+machine: pc

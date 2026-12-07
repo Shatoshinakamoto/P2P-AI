@@ -84,6 +84,7 @@ type Gateway struct {
 	acctHomes       []acctHome       // trusted account services (accounts_accept.go); empty unless GATEWAY_ACCOUNTS_ACCEPT=on
 	acct            acctLive         // the hub-announced home and revocations (accounts_accept.go, phase A2b)
 	rv              *reachRendezvous // /v1/reach/* (reach_rendezvous.go); nil unless GATEWAY_REACH_RENDEZVOUS=on
+	shares          *settingsShares  // /v1/settings-shares/* (settings_shares.go); nil unless GATEWAY_SETTINGS_SHARES is open or keys
 	audit           auditLog         // admin changes and refused admin requests (admin_observe.go)
 	adminLogAt      atomic.Int64     // last Redis admin-history log line (shared_admin.go)
 	usageHist       *usageHistory    // hourly token totals for the admin charts (admin_observe.go)
@@ -452,6 +453,11 @@ func New(cfg Config) *Gateway {
 			g.hub = h
 			log.Printf("federation hub on (hub_id=%s hub_public_key_hex=%s)", h.hubID, hex.EncodeToString(h.pub))
 		}
+	}
+	if cfg.SettingsShares == "open" || cfg.SettingsShares == "keys" {
+		// NEXUS settings share codes: end-to-end encrypted blobs only, in memory, capped (settings_shares.go).
+		g.shares = newSettingsShares(cfg.SettingsSharesMax)
+		log.Printf("settings shares relay on (mode %s)", cfg.SettingsShares)
 	}
 	if cfg.ReachRendezvous == "on" {
 		// ADR-026 phase 3b: hole-punch signaling for gateways behind NAT; logs carry ids, never addresses (CWE-532).
@@ -939,7 +945,13 @@ func (g *Gateway) handle(rw http.ResponseWriter, r *http.Request) {
 		g.rv.ServeHTTP(w, r)
 		return
 	}
-	e := g.route(w, r, ip)
+	var e *apiErr
+	if strings.HasPrefix(r.URL.Path, settingsSharePath) {
+		// After the lock-out and per-IP limiter above (NIST SC-5); off = 404.
+		e = g.settingsShareRoute(w, r, ip)
+	} else {
+		e = g.route(w, r, ip)
+	}
 	if e != nil {
 		fail(e)
 	}
@@ -1221,6 +1233,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleEngineShadow(w, r) // NR-14 (engine_shadow.go); adminGuard already checked the key
 	case p == "/v1/admin/fabric/boards" || strings.HasPrefix(p, "/v1/admin/fabric/boards/"):
 		return g.handleFabricBoards(w, r) // NR-11 boards (fabric_boards.go); adminGuard already checked the key
+	case isCoordRoute(p):
+		return g.handleCoord(w, r, ip) // CWF-11 shared-resource queues (coord_queues.go); GATEWAY_COORD_QUEUES=on only
 	case p == "/v1/foreman/grants" || strings.HasPrefix(p, "/v1/foreman/grants/"):
 		return g.handleForeman(w, r, ip) // NR-10 run grants for tools nodes (foreman.go); GATEWAY_FOREMAN=on only
 	case isAdminDataRoute(p):
@@ -2760,6 +2774,7 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 		g.Reg.Release(l, genStats(out))
 		g.observeNodeStats(n, out)
 		g.served(j, l)
+		noteRunNode(ctx, n, out)                                      // agent-run node affinity (run_affinity.go, P11-2)
 		g.afterPublicAnswer(ctx, n, body, out)                        // canary and duplicate checks (rank 9b)
 		g.creditServed(n, body, out, ctx.Value(noChecksKey{}) != nil) // contributor credits (rank 9c)
 		return out, nil

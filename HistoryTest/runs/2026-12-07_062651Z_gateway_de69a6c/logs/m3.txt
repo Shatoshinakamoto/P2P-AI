@@ -1,0 +1,1 @@
+go vet ./... clean; go test ./internal/gateway/ ok 130.927s; setup_bundle list current

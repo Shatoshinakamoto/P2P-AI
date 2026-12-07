@@ -86,6 +86,12 @@ repository use the node port instead ([node-port.md](node-port.md)).
 | `PUT` | `/v1/uploads/{id}/parts/{n}` | the session's key | Upload part `n` (raw body, `X-Content-SHA256`) | |
 | `POST` | `/v1/uploads/{id}/complete` | the session's key | Verify size, SHA-256 and type; create the file record | |
 | `DELETE` | `/v1/uploads/{id}` | the session's key | Abort and reclaim staged data | |
+| `PUT` | `/v1/settings-shares/{id}` | none (`open`) or key (`keys`) | Store a NEXUS settings-share envelope (ciphertext, <= 256 KiB) with expiry, use limit and revoke hash | `SETTINGS_SHARES` (off by default); [settings-shares-relay.md](../features/settings-shares-relay.md) |
+| `GET` | `/v1/settings-shares/{id}` | none (`open`) or key (`keys`) | Fetch the envelope (counts one use) | |
+| `DELETE` | `/v1/settings-shares/{id}` | revoke token (+ key in `keys`) | Revoke a share (`X-Share-Revoke-Token`) | |
+| `POST` | `/v1/admin/coord/resources` | admin | Create a shared resource `{name, capacity?, lease_s?, order?}`; `GET` lists, `DELETE .../{id}` removes | `COORD_QUEUES` (off by default); [coordinator-queues.md](../features/coordinator-queues.md) |
+| `POST` | `/v1/coord/resources/{id}/join` | user | Join the queue `{units?, note?}` -> ticket (`GET /v1/coord/resources` lists counts) | |
+| `GET` | `/v1/coord/tickets/{id}/wait` | owner | Long poll (`timeout_s` 0..50) until the ticket is granted or ends; `GET`, `POST .../renew`, `DELETE` (release) | |
 | `GET` | `/v1/artifacts` | key | The key's artifacts (run outputs, exports), `?job_id=` filter | [artifacts-and-exports.md](../features/artifacts-and-exports.md) |
 | `GET` | `/v1/artifacts/{id}` | the artifact's key | Metadata | |
 | `GET` · `HEAD` | `/v1/artifacts/{id}/download` | the artifact's key | Content (Range, ETag), same safe headers as files | |

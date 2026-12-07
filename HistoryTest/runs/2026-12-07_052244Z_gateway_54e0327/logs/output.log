@@ -1,0 +1,24 @@
+=== RUN   TestOperateScope
+--- PASS: TestOperateScope (0.01s)
+=== RUN   TestOperatorVector
+--- PASS: TestOperatorVector (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	0.017s
+=== RUN   TestDiscoveryOperatorSettings
+--- PASS: TestDiscoveryOperatorSettings (0.00s)
+=== RUN   TestDiscoveryOperatorTokenRidesWithTheAdvert
+2026/12/07 05:23:06 master gateway sharing on but dormant: no master address is published yet
+--- PASS: TestDiscoveryOperatorTokenRidesWithTheAdvert (0.01s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.051s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/engine-replay	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.051s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/p2p-accounts	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	0.915s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.190s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	0.018s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	133.239s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	0.005s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	0.731s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.117s

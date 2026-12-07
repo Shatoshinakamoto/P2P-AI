@@ -45,6 +45,8 @@ GATEWAY_DISCOVERY_PUBLIC_URL=https://gateway.example.org
 GATEWAY_DISCOVERY_ATTACH_URL=https://gateway.example.org:8090
 GATEWAY_DISCOVERY_ENROLLMENT=closed   # or approval, or open (see open-enrollment.md)
 GATEWAY_DISCOVERY_TLS_PIN=auto        # own-CA certificate: advertise its fingerprint (ADR-037 P4)
+# NR-18: directories with DIRECTORY_OPERATOR=on need the operator identity, see operator-identity-and-limits.md
+# GATEWAY_DISCOVERY_OPERATOR=on  GATEWAY_DISCOVERY_OPERATOR_ISSUER=https://accounts.example.org ...
 # Behind NAT with no port forwarding (ADR-026): leave the two public URLs empty and list relays instead.
 # GATEWAY_DISCOVERY_REACH_RELAYS=https://relay.example.org/
 # GATEWAY_DISCOVERY_REACH_RENDEZVOUS=https://hub.example.org/

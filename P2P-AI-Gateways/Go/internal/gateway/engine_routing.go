@@ -39,8 +39,9 @@ const (
 
 	// Classifier thresholds (brainstorm/04 NX-2). Between them is a hysteresis band: the order is left alone, so
 	// a run does not bounce between engines from step to step. Starting points; EV-1 tunes them on traces.
-	heavyAt = 0.45
-	lightAt = 0.30
+	heavyAt  = 0.45
+	classEps = 1e-9
+	lightAt  = 0.30
 
 	classHeavy   = "heavy"
 	classLight   = "light"
@@ -81,7 +82,10 @@ func heaviness(f requestFeatures) float64 {
 	if f.NeedsSteering {
 		h += 0.10
 	}
-	if f.LongContext || f.ContextTokens >= longContextTokens {
+	// A prompt that is itself past longContextTokens needs a window that large, whatever num_ctx was asked for.
+	// Before P11-1 only the requested window counted, so a 100k-token document with the default num_ctx scored at
+	// most 0.35 and could never be classed heavy (arena-nexus-engine P2P-AI chapter 09, finding F1).
+	if f.LongContext || f.ContextTokens >= longContextTokens || f.PromptTokens >= longContextTokens {
 		h += 0.10
 	}
 	return math.Min(1, h)
@@ -90,9 +94,11 @@ func heaviness(f requestFeatures) float64 {
 // classify maps a heaviness score to a class.
 func classify(h float64) string {
 	switch {
-	case h >= heavyAt:
+	// classEps absorbs float rounding: 0.35 + 0.10 is 0.44999999999999996 in binary64, which put a saturated prompt
+	// term plus the long-context term just under heavyAt (P11-1). The epsilon is far below any real score step.
+	case h >= heavyAt-classEps:
 		return classHeavy
-	case h <= lightAt:
+	case h <= lightAt+classEps:
 		return classLight
 	}
 	return classNeutral

@@ -1,0 +1,1 @@
+after merge: go vet + go test ./internal/gateway ok 128s

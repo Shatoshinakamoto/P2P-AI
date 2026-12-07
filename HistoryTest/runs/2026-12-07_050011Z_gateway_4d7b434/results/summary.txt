@@ -1,0 +1,11 @@
+id: 2026-12-07_050011Z_gateway_4d7b434
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 142.5
+commit: 4d7b434981e15d86f08ad06bed4008204870d08f
+machine: cloud

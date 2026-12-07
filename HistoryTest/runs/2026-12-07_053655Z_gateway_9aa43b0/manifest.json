@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8977f0271f43833c99720e75552884dc642c623d384a294288320badb606aa11",
+   "size": 1551
+  },
+  "command.txt": {
+   "sha256": "2384488a87e6ff284107170a1ac24c3f28647a7d9daa46e67b2ab7e526e1b4dc",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "b6db8abf15022ff1d1d5165c1858ea7e41022dfc22083a1a86552cc81ef26a48",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "83c2f8eba0c378f66f637f1fbd73472ccfca95431be762aadf094ce831f159ef",
+   "size": 823
+  },
+  "results/summary.txt": {
+   "sha256": "38f2b733f2703e25ad5b753b9701a82edd2277021cd7f8e4cecfe6f5903f58bd",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "579683debb6ee44c0b9ba96bce7930f4cf593f6f573b8ec667dad8fe41ebb555",
+  "run_id": "2026-12-07_052244Z_gateway_54e0327"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9aa43b0b145c42999a94568ac9d7faedb26c2619",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T05:36:55Z",
+  "dirty": true,
+  "duration_s": 147.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_053655Z_gateway_9aa43b0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add project settings export and share codes",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway suite with the settings-share relay",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

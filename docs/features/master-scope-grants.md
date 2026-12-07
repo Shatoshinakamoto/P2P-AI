@@ -105,3 +105,8 @@ Go standard library only (`crypto/ed25519`, `crypto/sha256`).
 * off by default, and 6 bad settings are refused.
 
 Run: `HistoryTest/runs/2026-12-07_045127Z_gateway_4067a45` (the new tests and the full gateway suite pass).
+
+Cross-check with the master side: P2P-AI-Private `master/registry/src/master_grants.ts` (Private `fe672eb`)
+wrote `testdata/master-grants/vector.json` (fixed test seeds, no real keys). `TestMasterGrantVectorFromTheMasterSide`
+accepts that grant and request as `admin_propose`, and refuses a replay, a changed body and an expired time.
+Run: `HistoryTest/runs/2026-12-07_050011Z_gateway_4d7b434` (go vet, the 4 master grant tests and the full gateway suite pass).
