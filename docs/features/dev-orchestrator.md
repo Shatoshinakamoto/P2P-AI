@@ -150,7 +150,7 @@ keys. It is `404` on a plain gateway. The desktop slot board (M4) reads it.
   desktop app never imports a Dev-Orchestrator file as a node's main gateway; a node adds it with
   `setup.sh --also-join FILE --help-dev-orchestrators ask|auto` (kind `dev-orchestrator` in `upstreams.json`).
 - **Desktop app.** Gateway view, Nodes page: a *Slot invitation (no token)* box next to *Write join file*, and the
-  read-only **Dev-Orchestrator slots** panel (pools used of cap, tools places per OS, every slot node with state,
+  **Dev-Orchestrator slots** panel (pools used of cap, tools places per OS, every slot node with state,
   place, claimed and measured size, recent refusals, blocked keys). Node view, Models page: an **Upstreams** panel
   (each gateway or Dev-Orchestrator the node serves, online, running, queued, free, standby, and the mode), read
   from the node's loopback `/status` (`upstream_mode`, `upstreams`).
@@ -175,6 +175,23 @@ keys. It is `404` on a plain gateway. The desktop slot board (M4) reads it.
   hub as an extra upstream of kind `dev-orchestrator`, with no token (a slot node). Setup refuses `auto-orch` without
   `--help-dev-orchestrators auto`, a pick that does not name the role, and a plain `auto` pick that does.
 
+### 2.8 Blocks that outlive a restart; unblock and release (follow-up, 2026-12-07)
+
+- **Kept blocks.** With `GATEWAY_ORCH_BLOCKS_FILE` (the volunteer setup sets `/data/orchestrator-blocks.json`) the
+  hub writes its live blocks to an owner-only file after every change (temp file, fsync, rename) and reads them at
+  start. An over-claim block now lasts until the owner lifts it; a cool-down still ends after 10 minutes. A malformed
+  file stops the start, so blocks are never silently forgotten. Empty setting = memory only, as before.
+- **Unblock.** `POST /v1/admin/orchestrator/slots/unblock {"peer_id": "<40 hex>"}` lifts a block (404 when the key
+  is not blocked). The board's new `blocked` list shows each blocked key (newest first, at most 100) with its reason
+  and `until` (empty = until unblocked).
+- **Release.** `POST /v1/admin/orchestrator/slots/release {"peer_id": ...}` frees a slot node's place for a waiting
+  node, ends its session and holds the key back for the 10-minute cool-down so it does not take the place straight
+  back (404 when the node is not on the board).
+- Both need the full admin key (scoped observe/propose keys are refused), are logged with the peer id and appear on
+  the board under `recent` ("unblocked by the owner", "released by the owner").
+- **Desktop app.** The slot board panel has **Release** (asks once more) on each slot node and **Unblock** on each
+  blocked key.
+
 ## 3. How it is secure
 
 | Threat | Control | Standard |
@@ -187,6 +204,8 @@ keys. It is `404` on a plain gateway. The desktop slot board (M4) reads it.
 | Idle nodes hog places | 2-minute heartbeat lease, 30-minute idle release while others wait | CWE-400 |
 | The advert or board reveals who is connected | `open_slots` holds counts only; the board needs the admin key | CWE-200 |
 | Node text in logs | Refusal reasons are fixed texts built by the gateway | CWE-117 |
+| A blocked node returns after a restart (2.8) | Blocks kept in an owner-only file, re-checked on load (shape, size, count, no control characters); a bad file stops the start | CWE-636, CWE-20, CWE-732, CWE-117 |
+| Someone else lifts blocks or evicts helpers (2.8) | Unblock and release need the full admin key; scoped keys refused; every use logged | NIST AC-3, AC-6, AU-2 |
 | Anonymous or mass-listed Dev-Orchestrators (M5) | Listing needs a signed-in operator; one Dev-Orchestrator per person; nodes pick only ids the directory verified | NIST IA-2, SC-5, CWE-770 |
 | A node helps a hub its owner never chose (M5) | The discovery pick runs only with `help_dev_orchestrators: auto`; no token is sent to a picked hub; the hub sees a public-trust slot node | NIST AC-6, CWE-522 |
 | The verified list exposes who runs a hub (M5) | It holds advert ids only, never the operator's pairwise id | CWE-359 |
@@ -244,6 +263,7 @@ A helper whose node already serves a gateway adds the hub with the slot invitati
 | `GATEWAY_ORCH_SLOTS_SMALL_OLLAMA` | integer | `20` | 0-20 | no | Ollama nodes with models under 30B. |
 | `GATEWAY_ORCH_SLOTS_TOOLS` | integer | `12` | 0-12 | no | Tools (sandbox) places in total. |
 | `GATEWAY_ORCH_SLOTS_TOOLS_PER_OS` | integer | `3` | 0-3, not above `TOOLS` | no | Places for each sandbox OS (Linux, Windows, macOS, universal). |
+| `GATEWAY_ORCH_BLOCKS_FILE` | path | empty | a file path the gateway can write (its folder too) | no | Keeps blocked node keys across restarts (section 2.8). Owner-only (0600), rewritten atomically; a malformed file stops the start (CWE-636). Empty = memory only, and a restart lifts over-claim blocks. |
 
 Each pool's standby list holds up to the pool's cap. A cap of 0 closes the pool: such nodes are refused. The lease
 times (2 minutes, 30 minutes), the check prompt's limit (120 seconds), the cool-down (10 minutes) and the 4
@@ -260,7 +280,8 @@ None added: Go standard library only.
 - **Measurement proves size and speed, not identity.** The check prompt shows the model answers in time; a node can
   still serve a smaller model under a bigger model's name and digest, held back only by the memory check (Ollama) and
   the answer time. The class is a routing aid, not a guarantee. Mitigation: pin digests in the operator catalog.
-- **Blocks live in memory** and end when the gateway restarts. `TODO(security):` keep them in the state folder.
+- **Blocks are kept only with `GATEWAY_ORCH_BLOCKS_FILE`** (set by the volunteer setup); without it they end at a
+  restart. A node with a new key is a new node: blocks are per key, not per person.
 - **Swarm entry places and sliced big Nexus nodes** (`nexus.swarm`, `stage_engines`) are not detected yet: `swarm_*`
   places always show free and Nexus nodes are classed by their own model until ADR-038 E4/E10.
 - **A model without a reported size or a size in its name** (an older node) counts as small until measured; a bigger
@@ -279,8 +300,9 @@ None added: Go standard library only.
   could name an unverified hub; the hub still has to sign its advert and answer the probe, and the node joins as a
   public-trust slot node. `TODO(security):` let the master sign `operator_verified` with its online key.
 - **The master lists no Dev-Orchestrator until `MASTER_OPERATOR=on`** (the account service's issuer and keys set).
-- **The slot board is read-only** in the app: no manual release or unblock yet (restart the gateway to clear
-  over-claim blocks).
+- **Release ends the helper's session without warning it**; the node waits 10 minutes, then may take a free place
+  again. A node that keeps coming back can only be kept out by its key being blocked (an over-claim) or the pool
+  closed (cap 0).
 
 ## 7. Troubleshooting
 
@@ -291,7 +313,8 @@ None added: Go standard library only.
 | `GATEWAY_ORCH_SLOTS_<POOL> must be a whole number from 0 to N (caps can only be lowered)` | Use a whole number no larger than the default. |
 | `GATEWAY_ORCH_SLOTS_TOOLS_PER_OS must not exceed GATEWAY_ORCH_SLOTS_TOOLS` | Lower the per-OS value or raise the total (up to 12). |
 | Node log: `503 no free slot for this node's class` | That pool and its standby list are full, or the pool is closed (cap 0). The node retries after 300 s. |
-| Node log: `403 node key blocked by this Dev-Orchestrator` | The node over-claimed its class or memory (until restart) or failed a measurement (10 minutes). The reason is on the slot board under `recent`. |
+| Node log: `403 node key blocked by this Dev-Orchestrator` | The node over-claimed its class or memory (until you unblock it), failed a measurement (10 minutes) or was released (10 minutes). The reason is on the slot board under `blocked`. |
+| Gateway does not start: `Dev-Orchestrator blocks (GATEWAY_ORCH_BLOCKS_FILE): ...` | The blocks file was edited or damaged. Fix it, or move it away to start with no blocks (every block is then lifted). |
 | Node stays `measuring` | It does not list `model_info_v1`, or is not approved yet; see the board and the gateway log. |
 | Directory answers 401 `operator_required` to a Dev-Orchestrator | Turn on the operator sign-in (`GATEWAY_DISCOVERY_OPERATOR=on`, [operator-identity-and-limits.md](operator-identity-and-limits.md)). |
 | `p2pnode --join-pick-orch` says `not account-verified` | The hub's directory did not see an operator token for it; ask its owner to sign it in. |

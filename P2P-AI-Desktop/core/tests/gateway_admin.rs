@@ -100,5 +100,17 @@ fn setup_folder_checks_and_no_key_in_output() {
         matches!(admin.revoke("x"), Err(AdminError::Invalid(_))),
         "checked before any request"
     );
+    // ADR-039 follow-up: the slot board actions check the peer id before any request too.
+    use p2p_desktop_core::orch::SlotAction;
+    for act in [SlotAction::Unblock, SlotAction::Release] {
+        assert!(matches!(
+            admin.slot_action(act, "../keys"),
+            Err(AdminError::Invalid(_))
+        ));
+        assert_eq!(
+            admin.slot_action(act, &"a".repeat(40)).unwrap_err(),
+            AdminError::Unreachable
+        );
+    }
     let _ = fs::remove_dir_all(&d);
 }

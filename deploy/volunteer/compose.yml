@@ -233,6 +233,9 @@ services:
       GATEWAY_ORCH_SLOTS_SMALL_OLLAMA: ${GATEWAY_ORCH_SLOTS_SMALL_OLLAMA:-}
       GATEWAY_ORCH_SLOTS_TOOLS: ${GATEWAY_ORCH_SLOTS_TOOLS:-}
       GATEWAY_ORCH_SLOTS_TOOLS_PER_OS: ${GATEWAY_ORCH_SLOTS_TOOLS_PER_OS:-}
+      # Blocked node keys (an over-claimed model size) outlive a restart; the owner lifts them from the slot board.
+      # Owner-only file in the gateway's own data volume; read only by a Dev-Orchestrator (orchestrator_blocks.go).
+      GATEWAY_ORCH_BLOCKS_FILE: /data/orchestrator-blocks.json
       # ADR-037 P3: where tools run (setup.sh --tool-host: any, gateway or tools-node) and the gateway's own tools node
       # by peer id (setup.sh --gateway-sandbox tools-node; routed at trust private). Never below a call's trust level.
       GATEWAY_TOOL_HOST: ${GATEWAY_TOOL_HOST:-any}

@@ -52,6 +52,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -83,7 +84,8 @@ const (
 	slotStandby = "standby"
 )
 
-// orchBlockForever is the "until" of a block that lasts until the gateway restarts.
+// orchBlockForever is the "until" of a block that lasts until the owner lifts it (POST
+// /v1/admin/orchestrator/slots/unblock); without GATEWAY_ORCH_BLOCKS_FILE a restart also lifts it.
 var orchBlockForever = time.Unix(1<<62, 0)
 
 // orchClaim is what a node's capabilities say it brings: its model pool (by the claimed class of its biggest catalog
@@ -133,6 +135,10 @@ type orchBoard struct {
 	entries map[string]*orchEntry
 	blocked map[string]orchBlock
 	refused []Map // newest last, at most orchRefusedMax
+	// file is GATEWAY_ORCH_BLOCKS_FILE ("" = blocks in memory only); saveMu orders its writers
+	// (orchestrator_blocks.go). saveMu is never taken while nodeAttach.mu is held.
+	file   string
+	saveMu sync.Mutex
 }
 
 func newOrchBoard(caps OrchSlots) *orchBoard {
@@ -859,6 +865,7 @@ func (a *nodeAttach) slotVerdict(id, model, digest string, v orchVerdict) {
 		log.Printf("node attach: peer %s slot measurement: %s", id, v.fail)
 		a.endSlotSession(id)
 		a.slotApply(changed)
+		a.saveSlotBlocks() // the block outlives a restart when GATEWAY_ORCH_BLOCKS_FILE is set
 		return
 	}
 	e.measured, e.measuredB = true, v.paramsB
@@ -914,5 +921,5 @@ func (a *nodeAttach) slotBoard() Map {
 		}
 	}
 	return Map{"caps": caps, "used": used, "open_slots": openSlots(a.slots.caps, used), "nodes": nodes,
-		"recent": append([]Map{}, a.slots.refused...), "blocked_keys": blocked}
+		"recent": append([]Map{}, a.slots.refused...), "blocked_keys": blocked, "blocked": a.slots.blockedViewLocked(now)}
 }

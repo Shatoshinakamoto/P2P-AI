@@ -696,6 +696,9 @@ type Config struct {
 	// lower-only); a plain gateway ignores them.
 	Role      string
 	OrchSlots OrchSlots
+	// OrchBlocksFile (GATEWAY_ORCH_BLOCKS_FILE, "" = memory only) keeps a Dev-Orchestrator's key blocks across
+	// restarts (orchestrator_blocks.go). Owner-only file, rewritten atomically; a malformed file stops the start.
+	OrchBlocksFile string
 	// Fabric holds the NEXUS-node restructure settings: engine routing and automatic clusters
 	// (nexus_fabric_config.go). The zero value is "all off".
 	Fabric FabricConfig
@@ -1377,6 +1380,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	// ADR-039 M3a (orchestrator.go): the role is checked in validateOrchestrator; the slot caps are parsed here so a
 	// bad cap stops the start (CWE-20).
 	c.Role = strings.ToLower(strings.TrimSpace(g("ROLE", roleGateway)))
+	c.OrchBlocksFile = strings.TrimSpace(g("ORCH_BLOCKS_FILE", ""))
 	orchRaw := map[string]string{
 		"ORCH_SLOTS_BIG_NEXUS": g("ORCH_SLOTS_BIG_NEXUS", ""), "ORCH_SLOTS_BIG_OLLAMA": g("ORCH_SLOTS_BIG_OLLAMA", ""),
 		"ORCH_SLOTS_MEDIUM_NEXUS": g("ORCH_SLOTS_MEDIUM_NEXUS", ""), "ORCH_SLOTS_MEDIUM_OLLAMA": g("ORCH_SLOTS_MEDIUM_OLLAMA", ""),
