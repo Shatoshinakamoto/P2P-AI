@@ -70,7 +70,8 @@
     "accounts_homes": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._-]{1,64}){0,4}/?[|][A-Za-z0-9_-]{43}(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._-]{1,64}){0,4}/?[|][A-Za-z0-9_-]{43}){0,7}$",
     "split_at": "^(auto|[1-9][0-9]{0,3})$",
     "gpu_pair": "^[0-9]{1,2},[0-9]{1,2}$",
-    "directories": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,7}$"
+    "directories": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,7}$",
+    "slots": "^[a-z-]{4,16}=[0-9]{1,3}(,[a-z-]{4,16}=[0-9]{1,3}){0,7}$"
   },
   "options": [
     {
@@ -577,6 +578,45 @@
       "opens": "Port 8090 on every network this computer is on (TLS, approval required).",
       "profiles": [],
       "needs": []
+    },
+    {
+      "id": "dev-orchestrator",
+      "flag": "--dev-orchestrator",
+      "type": "bool",
+      "group": "gateway",
+      "default": false,
+      "label": "Dev-Orchestrator mode",
+      "hint": "Make this gateway your private hub for your IDE and agents. Helpers' nodes join with a slot invitation (no token) at trust public, in capped slots by model class, each measured before it gets work. Open enrollment, the master gateway, the website and account services are refused.",
+      "roles": [
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "Nodes with your slot invitation attach on port 8090 without approval, at trust public, up to the slot caps; each is measured first and an over-claim blocks its key.",
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "slots",
+      "flag": "--slots",
+      "type": "text",
+      "group": "gateway",
+      "default": "",
+      "label": "Slot caps",
+      "hint": "Lower the slot caps, comma separated POOL=N: big-nexus (10), big-ollama (5), medium-nexus (20), medium-ollama (10), small-nexus (40), small-ollama (20), tools (12), tools-per-os (3). The defaults are also the most allowed. Empty: the defaults.",
+      "pattern": "slots",
+      "roles": [
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "dev-orchestrator",
+          "is": true
+        }
+      ]
     },
     {
       "id": "open-enrollment",

@@ -366,6 +366,35 @@ func (s *Scheduler) Load(up string) UpstreamLoad {
 	return UpstreamLoad{Available: max(0, free), Queued: len(s.queues[up]), Standby: standby}
 }
 
+// UpstreamState is one upstream's line in the node's loopback status (ADR-039 M4, the desktop app's Upstreams list):
+// its scheduler id, whether its session is connected, and its running, waiting and free slots.
+type UpstreamState struct {
+	Name      string `json:"name"`
+	Online    bool   `json:"online"`
+	Running   int    `json:"running"`
+	Queued    int    `json:"queued"`
+	Available int    `json:"available"`
+	Standby   bool   `json:"standby"`
+}
+
+// States lists every upstream in scheduler order (main first). Counts only: no job id, prompt or address (CWE-200).
+func (s *Scheduler) States() []UpstreamState {
+	s.mu.Lock()
+	order := append([]string{}, s.order...)
+	online, running := map[string]bool{}, map[string]int{}
+	for _, u := range order {
+		online[u], running[u] = s.online[u], s.running[u]
+	}
+	s.mu.Unlock()
+	out := make([]UpstreamState, 0, len(order))
+	for _, u := range order {
+		ld := s.Load(u)
+		out = append(out, UpstreamState{Name: u, Online: online[u], Running: running[u], Queued: ld.Queued,
+			Available: ld.Available, Standby: ld.Standby})
+	}
+	return out
+}
+
 // setCap changes max_concurrent_jobs (tests only; the config is fixed at start).
 func (s *Scheduler) setCap(n int) {
 	s.mu.Lock()

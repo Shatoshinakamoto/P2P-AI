@@ -682,7 +682,9 @@ node's host, so they say nothing useful about a remote Ollama (`ollama_allow_rem
 `status_listen` (default `127.0.0.1:8081`; empty disables; non-loopback refused): `GET /healthz`, `GET /status`
 (JSON: `peer_id`, `mode`, `registered`, `version`, `loaded` (model names), `hardware` {`cpu_cores`, `ram_gb`,
 `gpus`: a list of objects with at least `vendor`, `model`, `vram_gb`}, `counters`, `active_jobs`). Every language
-returns all of these keys. No mutation endpoints; never secrets (no key, token or config file contents).
+returns all of these keys. The Go node also returns (ADR-039 M4, 2026-12-07) `upstream_mode` (`main-first` or
+`parallel`) and `upstreams`: one object per upstream, main first, with `name`, `kind` (`gateway` or
+`dev-orchestrator`), `gateway_id`, `online`, `running`, `queued`, `available` and `standby` (no token, URL or pin). No mutation endpoints; never secrets (no key, token or config file contents).
 
 ### 9.1 Activity list (`GET /activity`, added 2026-11-17; Go node first)
 `GET /activity?limit=N` (N 1 to 500; missing or out of range means 100) answers `{"object":"list","data":[...],"total":T}`:
@@ -785,7 +787,8 @@ holding the `upstreams` array instead (at most 64 KiB, exactly one array, unknow
 `upstreams`; relative paths inside it resolve against its own folder). Setting both `upstreams` and `upstreams_file`
 is a config error. `p2pnode --join-check` reads a gateway join file (`p2p-join/1`, the rules of the desktop app's
 join reader) on stdin and prints `gateway_url`, `gateway_id`, `public_key`, `tls_pins`, `ca_pem_b64`, `relays`,
-`rendezvous`, `expires` and `enroll_token` as `key=value` lines (exit 0), or names the refused field on stderr without
+`rendezvous`, `expires`, `role` (`gateway` or `dev-orchestrator`; added ADR-039 M4) and `enroll_token` (empty in a
+Dev-Orchestrator's slot invitation, the only file that may leave it out) as `key=value` lines (exit 0), or names the refused field on stderr without
 its value (exit 2). It reads no config and opens no connection.
 
 `workspace_root` on the **Python node** (string, default empty = project copies off; added 2026-11-17 for ADR-028

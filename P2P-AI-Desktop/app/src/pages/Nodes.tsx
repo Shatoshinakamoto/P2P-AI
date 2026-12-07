@@ -11,6 +11,9 @@
  * through the gateway's POST /api/pull. Each node still decides: it pulls only when its own operator allows it and
  * keeps the result only when the content has the signed digest (ADR-005, CWE-494). The operator confirms first
  * (NIST AC-3); the name, digest and peer ids are checked again in Rust (CWE-20); results are React text (CWE-79).
+ * Dev-Orchestrator (ADR-039 M4): such a setup can also write slot invitations, join files without the enrollment
+ * token. A node joining with one is measured and capped by the hub instead of trusted, so the file is not a secret;
+ * owner files still carry the token. The slot board panel is read-only (components/SlotBoard.tsx).
  * Dependencies: react 19.3.1, the app's ui components, ipc.ts.
  */
 import { useState } from "react";
@@ -19,6 +22,7 @@ import { useApp } from "../state.tsx";
 import { nodeState } from "../view.ts";
 import { Badge, Button, Checkbox, Field, Panel, Select, TextInput } from "../components/ui/index.tsx";
 import { useConfirm } from "../components/ui/confirm.tsx";
+import { SlotBoardPanel } from "../components/SlotBoard.tsx";
 
 const TRUST_HINT = "private: your own machines; trusted: people you know; public: anyone. Empty uses the gateway's default.";
 
@@ -41,6 +45,9 @@ export function NodesPage() {
   const [issuePath, setIssuePath] = useState("");
   const [hours, setHours] = useState("24");
   const [trust, setTrust] = useState("");
+  const [slot, setSlot] = useState(false);
+  // The Dev-Orchestrator switch as this setup was made (read back from .env) or is being set up.
+  const orch = app.values["dev-orchestrator"] === true;
   const [nodes, setNodes] = useState<ipc.NodeList | null>(null);
   const [pullName, setPullName] = useState("");
   const [pullDigest, setPullDigest] = useState("");
@@ -50,11 +57,14 @@ export function NodesPage() {
   const [pulled, setPulled] = useState<ipc.Pulled | null>(null);
 
   const writeJoin = async () => {
-    const got = await ipc.issueJoin(dir, Number(hours), issuePath.trim());
+    const asSlot = orch && slot;
+    const got = await ipc.issueJoin(dir, Number(hours), issuePath.trim(), asSlot);
     if (!got.ok) return app.fail(got.error);
     const j = got.value;
     app.say(`Join file written: ${j.path}\nGateway ${j.gateway_id} at ${j.gateway_url}, valid until ${j.expires} (UTC).\n` +
-      "It holds your enrollment token: send it privately (not in a public chat), and delete your copy once it is sent.");
+      (asSlot
+        ? "It is a slot invitation without your token: the helper's node is measured and gets a capped place, never your own trust."
+        : "It holds your enrollment token: send it privately (not in a public chat), and delete your copy once it is sent."));
   };
 
   /** Reads the node list; returns false on an error (already shown). */
@@ -130,7 +140,13 @@ export function NodesPage() {
           </Field>
           <Button variant="primary" onClick={() => void writeJoin()}>Write join file</Button>
         </div>
+        {orch && (
+          <Checkbox label="Slot invitation (no token)" checked={slot} onChange={setSlot}
+            hint="For a helper's node: the file holds no enrollment token, and the node gets a capped, measured slot. Leave it off for your own machines." />
+        )}
       </Panel>
+
+      {orch && <SlotBoardPanel dir={dir} fail={app.fail} />}
 
       <Panel title="Nodes" note="A new node gets no work until you approve it. Approving lets it receive your users' prompts, with the hardware it claims now as its limits. Revoke stops it at once.">
         <div className="flex flex-wrap items-end gap-2">
