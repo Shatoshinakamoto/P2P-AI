@@ -21,6 +21,13 @@
 - See SECURITY-LOG 2026-12-07 (rendezvous-only gateways in the volunteer setup). Evidence: `HistoryTest/runs/2026-12-07_090844Z_reach-c-setup_0517f1a` (pass: setup tests
   68/68, Go node package, desktop core and clippy, UI smoke 80/80).
 
+## 2026-12-07 - Remote connectors and GitHub design (ADR-058, accepted)
+
+### Added
+- Design page [features/chat-connectors-design.md](features/chat-connectors-design.md) and ADR-058 (accepted):
+  operator-listed remote MCP connectors, the gateway as OAuth 2.1 client with tokens encrypted at rest and never
+  leaving the gateway, a `connector` toolkit kind with approved calls in agent runs, GitHub read-only first. Docs
+  only; choices C1-C5 answered by the maintainer the same day.
 ## 2026-12-07 - Native NEXUS lane in the Go node (NR-8)
 
 ### Added
