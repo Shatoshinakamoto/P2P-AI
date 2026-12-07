@@ -1,3 +1,12 @@
+## 2026-12-07 - Main verification fixes: volunteer CA check, two API doc rows
+
+### Fixed
+- `deploy/volunteer/setup.sh` (`--also-join`): the join file's CA check used the regex bound `{1,22000}`, over
+  RE_DUP_MAX 255, which breaks Git Bash and musl; it now checks the length with `${#u_ca}` and the characters with an
+  unbounded base64 class. `scripts/test_shell_regex_bounds.py` passes again.
+- API docs: `POST /v1/member/coord` (CWF-17 hub route) in `docs/api/node-port.md` and the native lane's
+  `POST /v1/embeddings` call (ADR-038 E9b) in `docs/api/node-local.md`; `scripts/check_api_docs.py` reports 0 missing.
+
 ## 2026-12-07 - Sweep jobs stop asking nodes once cancelled
 
 ### Fixed

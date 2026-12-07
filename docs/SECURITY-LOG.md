@@ -1,3 +1,15 @@
+## 2026-12-07 — Volunteer join-file CA check works on Git Bash and musl again
+- **Type:** patch
+- **CVE / CWE / advisory:** CWE-20 (input validation), CWE-400; no CVE
+- **Severity:** low (no CVSS); on Git Bash/musl the over-limit regex bound is an invalid pattern, so the CA check could
+  not run as written; KEV no
+- **Affected:** `deploy/volunteer/setup.sh` (`--also-join` join files), since 2026-12-02 (ADR-039 M1c)
+- **What changed:** length checked with `${#u_ca} -le 22000`, characters with `^[A-Za-z0-9+/=]+$`.
+- **Why it is secure now:** the same allow-list (base64 only, at most 22000 characters) is enforced on every shell the
+  script supports (OWASP ASVS V5.1).
+- **Verification:** `python3 -I scripts/test_shell_regex_bounds.py` OK, all `scripts/test_volunteer_*.py` pass;
+  HistoryTest run of the main verification pass.
+
 ## 2026-12-07 — Sweep jobs make no node calls after cancellation
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-770 (allocation of resources without limits); no CVE

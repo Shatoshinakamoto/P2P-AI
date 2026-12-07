@@ -1382,7 +1382,10 @@ if [ "${#also_joins[@]}" -gt 0 ]; then
             else
                 token_ok "$u_token" || die 2 "--also-join: the join file's token has an unexpected form"
             fi
-            [ -z "$u_ca" ] || match "$u_ca" '^[A-Za-z0-9+/=]{1,22000}$' || die 2 "--also-join: the join file's CA has an unexpected form"
+            # SECURITY: base64 characters only and at most 22000 of them (CWE-20, CWE-400). The length is checked with
+            # ${#...} because a regex bound over RE_DUP_MAX (255) breaks Git Bash and musl (test_shell_regex_bounds.py).
+            [ -z "$u_ca" ] || { [ "${#u_ca}" -le 22000 ] && match "$u_ca" '^[A-Za-z0-9+/=]+$'; } \
+                || die 2 "--also-join: the join file's CA has an unexpected form"
         fi
         u_url="${u_url%/}"
         match "$u_url" "$https_re" && match "$u_id" "$name_re" && match "$u_key" "$hex64_re" \
