@@ -6,13 +6,23 @@
 - **Affected:** `P2P-AI-Gateways/Go/internal/gateway/engine_shadow.go`, `server.go`; `.gitattributes`;
   `internal/accounts/operate_test.go`
 - **What changed:** `Gateway.Close` closes the NR-14 trace file. The shared operator token vector is checked out LF
-  on every OS so the byte-for-byte cross-verifier check holds on Windows. Three tests skip the POSIX mode check on
-  Windows only; Linux and macOS still require `0600`.
+  on every OS so the byte-for-byte cross-verifier check holds on Windows. The routing-presets test skips the POSIX mode
+  check on Windows only (PR 665 did the shadow and boards tests); Linux and macOS still require `0600`.
 - **Why it is secure now:** the OS handle is released deterministically (CWE-772); the vector stays pinned across the
   Go and TypeScript verifiers (NIST SI-7). Owner-only modes are unchanged in product code (CWE-732).
 - **Verification:** `HistoryTest/runs/2026-12-07_061845Z_gateway_b2cb323` (PC before, 4 fail) and
   `HistoryTest/runs/2026-12-07_065633Z_gateway_a6696d6` (cloud after: vet linux+windows, Windows test build,
   accounts + gateway suites pass). PC re-run comes with the later full PC pass.
+## 2026-12-07 — Dev-Orchestrator setup and tokenless slot invitations (ADR-039 M4)
+
+- **Type:** hardening (new setup role and join-file form built to the controls below); accepted risk (approval off)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-79, CWE-117, CWE-400, CWE-522, CWE-1188
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `deploy/volunteer/{setup.sh,compose.yml,options.json}`, `P2P-AI-Nodes/Go/internal/node/{joinfile.go,scheduler.go,upstreams.go,node.go}`, `P2P-AI-Desktop/core/src/{join.rs,issue.rs,current.rs,orch.rs,node_local.rs}`, `P2P-AI-Desktop/app/src-tauri/src/main.rs`, `P2P-AI-Desktop/app/src/{ipc.ts,components/SlotBoard.tsx,pages/Nodes.tsx,pages/Models.tsx}`
+- **What changed:** setup can make a Dev-Orchestrator; join files may carry a role, and only a Dev-Orchestrator file may leave out the token (a slot invitation); the app shows the slot board and the node's upstreams.
+- **Why it is secure now:** setup refuses everything that would open the hub to other people, as the gateway does at start (NIST AC-6, AC-3); caps can only be lowered and malformed `--slots` stop setup (CWE-1188, CWE-20, CWE-88). A slot invitation never reads the token file and is refused on a plain gateway, and a Dev-Orchestrator file can never become a node's main gateway, so a tokenless file cannot downgrade an ordinary join (CWE-522). The board and status answers are parsed into fixed types with allow-listed states and kinds, bounded lists and cleaned strings, and shown as React text only (CWE-20, CWE-79, CWE-117, CWE-400); the admin key stays in Rust.
+- **Accepted risk:** node approval is off on a Dev-Orchestrator, because a slot node waiting for approval would hold a place without working; measurement, caps, leases, per-address limits, public trust for slot nodes and the key block list are the gate. A slot invitation is not a secret: anyone holding it can try for a slot under those rules.
+- **Verification:** `HistoryTest/runs/2026-12-07_034812Z_node-go_25ad5a0`, `HistoryTest/runs/2026-12-07_034903Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034918Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034924Z_volunteer_25ad5a0` (all pass, cloud). PC local-ci run pending on the PR.
 
 ## 2026-12-07 — Multi-factor sign-in required for the `operate` scope
 

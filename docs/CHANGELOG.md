@@ -1,15 +1,36 @@
 ## 2026-12-07 - Go gateway tests pass on Windows again (main b2cb323 follow-up)
 
 ### Fixed
-- `engine_shadow.go` (NR-14): the shadow trace file is now closed when the gateway stops (`Gateway.Close`). Before,
+- `engine_shadow.go` (NR-14): the gateway now closes the shadow trace file when it stops (`Gateway.Close`). Before,
   the handle stayed open for the life of the process, and on Windows the file could not be deleted or rotated.
+  (PR 665 closes it in the test; this closes it in the product.)
 - `TestOperatorVector` failed on Windows because Git checked `operator-vector.json` out with CRLF
   (`core.autocrlf=true`). The vector itself did not change. `.gitattributes` now keeps
   `decentralized/directory/tests/fixtures/**` LF, and the test ignores CRLF only.
-- `TestEngineShadowRoutesAsOffAndTracesCountsOnly`, `TestBoardsLocalEditsAndShapes` and
-  `TestRoutingPresetsStoreListGetDeleteAndPersist` skip the POSIX `0600` mode check on Windows (Go reports `0666`
-  there), like the other mode checks in the package. Evidence: `HistoryTest/runs/2026-12-07_061845Z_gateway_b2cb323`
+- `TestRoutingPresetsStoreListGetDeleteAndPersist` skips the POSIX `0600` mode check on Windows (Go reports `0666`
+  there); PR 665 did the same for the shadow and boards tests. Evidence: `HistoryTest/runs/2026-12-07_061845Z_gateway_b2cb323`
   (PC, before: 4 failures) and `HistoryTest/runs/2026-12-07_065633Z_gateway_a6696d6` (cloud, after: pass).
+
+## 2026-12-07 - Dev-Orchestrator setup, slot invitations and desktop views (ADR-039 M4)
+
+### Added
+- `setup.sh --role dev-orchestrator` (and `--role gateway --dev-orchestrator`, the desktop app's switch): a
+  gateway-only private hub with `GATEWAY_ROLE`, the eight `GATEWAY_ORCH_SLOTS_*` caps, `P2P_GATEWAY_ROLE` and
+  `P2P_ORCH_SLOTS`; `--slots POOL=N,...` lowers caps. Approval is off (slot nodes are measured); open enrollment,
+  the master gateway, the website and account homes are refused. New options `dev-orchestrator` and `slots` in
+  `options.json`; compose passes the role and caps to the gateway.
+- Join files (`p2p-join/1`): optional `role` (`gateway` or `dev-orchestrator`); a Dev-Orchestrator may issue a slot
+  invitation without `enroll_token`. Go node `--join-check` prints `role`; desktop core `issue_with(.., slot)`;
+  the desktop app never imports a Dev-Orchestrator file as a main gateway.
+- `--also-join` accepts a Dev-Orchestrator file with `--help-dev-orchestrators ask|auto` (kind `dev-orchestrator`).
+- Go node loopback `/status`: `upstream_mode` and `upstreams` (`Scheduler.States`).
+- Desktop app: *Slot invitation* box and read-only **Dev-Orchestrator slots** panel (core `orch.rs`, command
+  `slot_board`) on the Nodes page; **Upstreams** panel on the Models page.
+- Tests: `scripts/test_volunteer_dev_orchestrator.py`, `core/tests/slot_board.rs`, more cases in the join, issue,
+  current-setup, node status and scheduler tests. Evidence: `HistoryTest/runs/2026-12-07_034812Z_node-go_25ad5a0`, `HistoryTest/runs/2026-12-07_034903Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034918Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034924Z_volunteer_25ad5a0`.
+
+### Changed
+- Desktop core `ollama.rs`: a plain string instead of `format!` without arguments (clippy).
 
 ## 2026-12-07 - Fit routing: one bandwidth budget per host (NR-15)
 
@@ -17,6 +38,12 @@
 - Gateway `fit_host.go`: an optional `host` id in the fit card, bound to the node's sign-in address; fit routing counts
   the jobs in flight on every node of that machine. Go node config `fit_host` (`""`, `auto`, or hex).
   Evidence: `HistoryTest/runs/2026-12-07_065451Z_gateway_311338f`.
+
+## 2026-12-07 - Plan: master grant issue route built (NR-13)
+
+### Changed
+- `docs/restructure/NEXUS-NODES-RESTRUCTURE.md` NR-13 row: the master's two-factor grant issue route is built in
+  P2P-AI-Private (`grant_issue.ts`); evidence is in that repository's HistoryTest.
 
 ## 2026-12-07 - The `operate` scope needs a multi-factor sign-in (NR-16 follow-up)
 

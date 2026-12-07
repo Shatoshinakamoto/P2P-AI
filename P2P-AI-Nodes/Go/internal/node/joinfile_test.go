@@ -45,7 +45,7 @@ func TestJoinFileValid(t *testing.T) {
 		}
 		lines[k] = v
 	}
-	if len(lines) != 9 || lines["gateway_url"] != "https://gw2.example:8090" || lines["gateway_id"] != "gw-2" ||
+	if len(lines) != 10 || lines["role"] != "gateway" || lines["gateway_url"] != "https://gw2.example:8090" || lines["gateway_id"] != "gw-2" ||
 		lines["tls_pins"] != strings.Repeat("c", 64) || lines["enroll_token"] != "tok-0123456789abcdef" ||
 		lines["expires"] != "2026-12-03T00:00:00Z" || lines["relays"] != "" {
 		t.Fatal(lines)
@@ -59,6 +59,15 @@ func TestJoinFileValid(t *testing.T) {
 	if _, err := ParseJoinFile(strings.NewReader(joinDoc(map[string]any{"gateway_url": reach,
 		"reach_relays": []any{"https://relay.example"}, "reach_rendezvous": []any{"https://rv.example"}})), joinNow); err != nil {
 		t.Fatal(err)
+	}
+	// ADR-039 M4: a Dev-Orchestrator's slot invitation has no token; an owner file for one keeps it.
+	jf, err = ParseJoinFile(strings.NewReader(joinDoc(map[string]any{"role": "dev-orchestrator", "enroll_token": nil})), joinNow)
+	if err != nil || jf.Role != "dev-orchestrator" || !strings.Contains(jf.JoinCheckLines(), "\nrole=dev-orchestrator\nenroll_token=\n") {
+		t.Fatal("slot invitation", err)
+	}
+	jf, err = ParseJoinFile(strings.NewReader(joinDoc(map[string]any{"role": "dev-orchestrator"})), joinNow)
+	if err != nil || jf.Role != "dev-orchestrator" || !strings.HasSuffix(jf.JoinCheckLines(), "enroll_token=tok-0123456789abcdef\n") {
+		t.Fatal("owner file", err)
 	}
 }
 
@@ -84,6 +93,11 @@ func TestJoinFileRefused(t *testing.T) {
 		"empty relays":      joinDoc(map[string]any{"gateway_url": reach, "reach_relays": []any{}}),
 		"rendezvous alone":  joinDoc(map[string]any{"reach_rendezvous": []any{"https://rv.example"}}),
 		"relay is reach":    joinDoc(map[string]any{"gateway_url": reach, "reach_relays": []any{reach}}),
+		"no token":          joinDoc(map[string]any{"enroll_token": nil}),
+		"gateway no token":  joinDoc(map[string]any{"role": "gateway", "enroll_token": nil}),
+		"bad role":          joinDoc(map[string]any{"role": "hub"}),
+		"role not string":   joinDoc(map[string]any{"role": 1}),
+		"empty token orch":  joinDoc(map[string]any{"role": "dev-orchestrator", "enroll_token": ""}),
 		"short token":       joinDoc(map[string]any{"enroll_token": "short"}),
 		"token space":       joinDoc(map[string]any{"enroll_token": "tok 0123456789abcdef"}),
 		"bad created":       joinDoc(map[string]any{"created": "2026-12-02 00:00:00"}),

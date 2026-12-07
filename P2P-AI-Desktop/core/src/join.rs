@@ -11,6 +11,12 @@
 //! (CWE-214, CWE-532, CWE-522); errors name the field, never its value (CWE-117); the CA must be a single PEM
 //! certificate, never a key (NIST SC-12). Checking the pin and key against the live gateway before saving is the
 //! Tauri shell's job (CWE-295), since it needs the network.
+//!
+//! ADR-039 M4: an optional `role` is `gateway` (default) or `dev-orchestrator`. Only a Dev-Orchestrator's file may leave
+//! out the token (a slot invitation: public trust, measured before work, NIST AC-6). Such a file joins a node as an
+//! extra upstream (setup.sh `--also-join`, with the owner's `--help-dev-orchestrators` opt-in), never as its main
+//! gateway, so [`JoinFile::write_and_choices`] refuses it (fail closed). The same rules as the Go checker
+//! (P2P-AI-Nodes/Go/internal/node/joinfile.go).
 
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -41,7 +47,11 @@ struct Raw {
     /// Rendezvous services of that gateway (ADR-026 phase 3b), 1 to 4 https URLs; only with `reach_relays`.
     #[serde(default)]
     reach_rendezvous: Option<Vec<String>>,
-    enroll_token: String,
+    #[serde(default)]
+    enroll_token: Option<String>,
+    /// ADR-039 M4: `gateway` (default) or `dev-orchestrator`.
+    #[serde(default)]
+    role: Option<String>,
     created: String,
     expires: String,
 }
@@ -58,6 +68,9 @@ pub struct JoinFile {
     /// Its rendezvous services, a fallback for the punch signaling; empty when none.
     pub reach_rendezvous: Vec<String>,
     pub expires_unix: i64,
+    /// `gateway` or `dev-orchestrator` (ADR-039 M4).
+    pub role: String,
+    /// Empty only for a Dev-Orchestrator's slot invitation.
     token: String,
 }
 
@@ -70,6 +83,7 @@ impl fmt::Debug for JoinFile {
             .field("tls_pins", &self.tls_pins.len())
             .field("ca_pem", &self.ca_pem.is_some())
             .field("expires_unix", &self.expires_unix)
+            .field("role", &self.role)
             .field("token", &"<redacted>")
             .finish()
     }
@@ -298,10 +312,23 @@ impl JoinFile {
                 list
             }
         };
-        // The token is opaque text from the gateway: printable ASCII without spaces, bounded.
-        if !all(&r.enroll_token, 512, |b| b.is_ascii_graphic()) || r.enroll_token.len() < 16 {
-            return Err(JoinError::Field("enrollment token"));
+        // SECURITY: the role is allow-listed, and only a Dev-Orchestrator's slot invitation may omit the token
+        // (CWE-20, NIST AC-6).
+        let role = r.role.unwrap_or_else(|| "gateway".to_string());
+        if role != "gateway" && role != "dev-orchestrator" {
+            return Err(JoinError::Field("role"));
         }
+        // The token is opaque text from the gateway: printable ASCII without spaces, bounded.
+        let token = match r.enroll_token {
+            Some(t) => {
+                if !all(&t, 512, |b| b.is_ascii_graphic()) || t.len() < 16 {
+                    return Err(JoinError::Field("enrollment token"));
+                }
+                t
+            }
+            None if role == "dev-orchestrator" => String::new(),
+            None => return Err(JoinError::Field("enrollment token")),
+        };
         let created = parse_utc(&r.created).ok_or(JoinError::Field("creation time"))?;
         let expires = parse_utc(&r.expires).ok_or(JoinError::Field("expiry"))?;
         if expires <= created || expires - created > MAX_VALIDITY_S {
@@ -319,7 +346,8 @@ impl JoinFile {
             reach_relays,
             reach_rendezvous,
             expires_unix: expires,
-            token: r.enroll_token,
+            role,
+            token,
         })
     }
 
@@ -333,6 +361,11 @@ impl JoinFile {
     pub fn write_and_choices(&self, dir: &Path) -> Result<BTreeMap<String, Value>, JoinError> {
         if !dir.is_absolute() || !dir.is_dir() {
             return Err(JoinError::Write("the setup folder"));
+        }
+        // SECURITY: a Dev-Orchestrator is never a node's main gateway; its file goes in the Upstreams list (fail
+        // closed, NIST AC-6).
+        if self.role != "gateway" {
+            return Err(JoinError::Field("role"));
         }
         let token_path = dir.join("enroll_token");
         write_private(&token_path, self.token.as_bytes())

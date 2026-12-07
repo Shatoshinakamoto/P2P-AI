@@ -74,6 +74,9 @@ flowchart LR
 - **`queued`** is shown to admins only, with the other two, in `GET /v1/status` under the node's
   `scheduler.upstream` (`{"standby", "available_slots", "queued"}`).
 - A node that sends none of the fields (older Go nodes, non-Go nodes) is routed exactly as before.
+- **On the node itself** (ADR-039 M4): the loopback `GET /status` carries `upstream_mode` and `upstreams` (name, kind,
+  gateway id, online, running, queued, available, standby; main first, no token, URL or pin). The desktop app's
+  Models page shows it as the **Upstreams** panel when the node serves more than one upstream.
 
 ```mermaid
 sequenceDiagram

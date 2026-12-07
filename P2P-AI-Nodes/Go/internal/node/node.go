@@ -1237,6 +1237,8 @@ func (n *Node) Status() map[string]any {
 	ready, blocked, minutes := n.idle.snapshot()
 	return map[string]any{"peer_id": n.Ident.PeerID, "mode": n.Cfg.Mode, "registered": n.Registered(), "version": Version, "hardware": n.HW,
 		"loaded": names, "counters": cs, "active_jobs": n.Exec.ActiveJobs(),
+		// ADR-039 M4: each upstream's state for the desktop app's Upstreams list (loopback only, counts only).
+		"upstream_mode": n.Cfg.UpstreamMode, "upstreams": n.upstreamStates(),
 		// Operator view of the idle detector (loopback only): why the node is or is not idle right now.
 		"self_training": map[string]any{"enabled": n.Cfg.SelfTraining.Enabled, "idle_ready": ready, "idle_blocked_by": blocked, "minutes_used_today": minutes}}
 }

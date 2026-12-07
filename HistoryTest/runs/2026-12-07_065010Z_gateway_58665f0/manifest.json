@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d1f7245688f7d2296463aa3886885139d8d69632c440e8f0352a17f9fec4ceed",
+   "size": 1402
+  },
+  "command.txt": {
+   "sha256": "4f6198120c199cec257c13ab6afb1e2c2d7f25193c3e96788b8813e5abcac11e",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "d89e43cf2f24993fa8fd2adc318693b337d1e56499e2c3ed9948058627d6f19e",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a9880f5e6d175a653a37d7e01ee65542ad95ae50fdf8f30b7aec03d1ec383c6f",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "73629e5f11305b52fbd5f0c7b7ba08c7e7ced17a271579be0d8ac3800cc69eac",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3b6d0f3512e856929bf86a91559da9a169d39a2d8110cb086ac3c97f2987e72e",
+  "run_id": "2026-12-07_064132Z_local-ci_6fc0ac5"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "PR 665",
+  "collected_utc": "",
+  "commit": "58665f09b4705bae47aaa60f69c9529941c3a067",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T06:50:10Z",
+  "dirty": false,
+  "duration_s": 150.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065010Z_gateway_58665f0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway vet + tests after Windows test fixes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

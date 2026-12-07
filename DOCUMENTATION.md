@@ -8167,6 +8167,8 @@ cd deploy/volunteer
 | Where the gateway runs tools | `--tool-host` | `any` | `any`, `tools-node`, `gateway` | **Experimental.** Which nodes may hold project copies and run tools, web and tests. Never below a call's trust level. **When `gateway`:** Needs Gateway's own sandbox set to Built into the gateway or Separate tools node; setup refuses it otherwise. Roles: both, gateway. |
 | Public host name | `--public-host` | none | text | A DNS name or IPv4 address added to your gateway's certificate, so apps and nodes on other machines can reach it over HTTPS. Required for a gateway-only computer. Roles: both, gateway. |
 | Let other computers' nodes join | `--serve-nodes` | off | on or off | Opens your gateway's node port 8090 on all addresses so other volunteers' nodes can attach. New nodes wait for your approval. Always on for a gateway-only computer. **Opens:** Port 8090 on every network this computer is on (TLS, approval required). Roles: both. |
+| Dev-Orchestrator mode | `--dev-orchestrator` | off | on or off | **Experimental.** Make this gateway your private hub for your IDE and agents. Helpers' nodes join with a slot invitation (no token) at trust public, in capped slots by model class, each measured before it gets work. Open enrollment, the master gateway, the website and account services are refused. **Opens:** Nodes with your slot invitation attach on port 8090 without approval, at trust public, up to the slot caps; each is measured first and an over-claim blocks its key. Roles: gateway. |
+| Slot caps | `--slots` | none | text | **Experimental.** Lower the slot caps, comma separated POOL=N: big-nexus (10), big-ollama (5), medium-nexus (20), medium-ollama (10), small-nexus (40), small-ollama (20), tools (12), tools-per-os (3). The defaults are also the most allowed. Empty: the defaults. Roles: gateway. |
 | Let nodes from the public network join | `--open-enrollment` | off | on or off | **Experimental.** Nodes from anyone can attach without your token, always at trust public, at most 20 at a time and still waiting for your approval. Needs Let other computers' nodes join and a public host name. **Opens:** Strangers' nodes can attach to your gateway (trust public, capped, approval still needed); a signed advert with its address goes to the directories. Roles: both, gateway. |
 | Discovery directories | `--advertise-to` | none | text | **Experimental.** Where your gateway publishes its signed advert so nodes can find it: 1 to 8 public https addresses separated by commas. Roles: both, gateway. |
 | Relay (no port forwarding) | `--relay` | none | text | **Experimental.** For a gateway behind a home router with no forwarded port: nodes on other computers reach it through this relay (an https address). Your gateway gets a relay name, and join files carry it. The both role also needs Let other computers' nodes join. **Opens:** An outbound connection from this computer to the relay; the relay can reach only your gateway's node port. Roles: both, gateway. |
@@ -16209,7 +16211,8 @@ It is JSON with exactly these fields; any other field is refused:
 | `ca_pem` | string, optional | exactly one PEM `CERTIFICATE` block, at most 16 KB; a key or a second block is refused |
 | `reach_relays` | list, optional (added 2026-11-16, ADR-026) | 1 to 4 https URLs, none a relay name; present exactly when `gateway_url` is a relay name `https://<40 hex>.reach.p2p-ai.invalid:PORT`. Becomes `--gateway-relays` |
 | `reach_rendezvous` | list, optional (added 2026-11-17, ADR-026 phase 3b) | 1 to 4 https URLs, none a relay name; only together with `reach_relays` (an empty list is refused). Becomes the `gateway-rendezvous` choice |
-| `enroll_token` | string, **secret** | 16 to 512 printable ASCII characters, no spaces |
+| `role` | string, optional (added 2026-12-07, ADR-039 M4) | `gateway` (default) or `dev-orchestrator`. A Dev-Orchestrator file is never imported as the node's main gateway (`write_and_choices` refuses it); a node adds it with `setup.sh --also-join` |
+| `enroll_token` | string, **secret** | 16 to 512 printable ASCII characters, no spaces. Required, except in a `dev-orchestrator` file, where leaving it out makes a **slot invitation** (the node is measured and capped, public trust) |
 | `created`, `expires` | string | `YYYY-MM-DDTHH:MM:SSZ` (UTC); `expires` after `created`, at most 30 days later, and still in the future |
 
 `write_and_choices(dir)` writes the token to `dir/enroll_token` and the CA to `dir/gateway-ca.pem` (new file, mode
@@ -16232,7 +16235,8 @@ it. It reads only public material plus the enrollment token, never the gateway's
 | `gateway_pubkey_hex` | `gateway/gateway_public_key_hex` (setup.sh copies it out of the running gateway) |
 | `tls_pins` | SHA-256 of the DER of the first certificate in `tls/server/tls.crt`, the same value as `openssl x509 -outform DER \| openssl dgst -sha256` |
 | `ca_pem` | `gateway/ca.pem` |
-| `enroll_token` | `secrets/enroll_token` |
+| `role` | `.env`, `P2P_GATEWAY_ROLE`: absent or `gateway` leaves the field out; `dev-orchestrator` writes `"role":"dev-orchestrator"`; any other value is refused (added 2026-12-07, ADR-039 M4) |
+| `enroll_token` | `secrets/enroll_token`; left out, and the token file never read, for a **slot invitation** (`issue::issue_with(dir, now, hours, true)`, refused unless the setup is a Dev-Orchestrator) |
 | `created`, `expires` | now, and now plus `hours` (1 to 720, default 24 in the app) |
 
 Each file read is capped at 64 KB and must be a regular file (not a link). The finished text is parsed back with
@@ -18116,7 +18120,8 @@ python3 -I scripts/release.py build --version v0.0.0-rc.1 --images sandbox-dev-c
 
 ADR-039 phase M3 ([plan](docs/features/multi-upstream-dev-orchestrators-plan.md), Part B and C). **M3a built 2026-12-06** (the
 mode, its lock-down, the slot caps and the advert). **M3b-M3d built 2026-12-06** (slot enrollment, class measurement,
-leases and the standby list). Setup flags and the desktop slot board come in M4. Status: **EXPERIMENTAL**.
+leases and the standby list). **M4 built 2026-12-07** (`setup.sh --role dev-orchestrator`, `--slots`, slot
+invitations, the desktop switch, slot board and Upstreams list; section 2.6). Status: **EXPERIMENTAL**.
 
 ### 1. Overview
 
@@ -18244,6 +18249,30 @@ node (peer id, the node's own name labelled as a claim, state, pool and tools pl
 measured size, since, last work), the last 32 refusals and releases with their reasons, and the number of blocked
 keys. It is `404` on a plain gateway. The desktop slot board (M4) reads it.
 
+#### 2.6 Setup, join files and the desktop app (M4)
+
+- **Setup.** `setup.sh --role dev-orchestrator` (or `--role gateway --dev-orchestrator`, which is what the desktop
+  app's *Dev-Orchestrator* switch passes) writes a gateway-only setup: no node container, `GATEWAY_ROLE`, the eight
+  `GATEWAY_ORCH_SLOTS_*` caps, `P2P_GATEWAY_ROLE` for the app, the node port open, approval off. `--slots
+  POOL=N,...` (pools `big-nexus`, `big-ollama`, `medium-nexus`, `medium-ollama`, `small-nexus`, `small-ollama`,
+  `tools`, `tools-per-os`) lowers caps; setup refuses a raised cap, an unknown or repeated pool and more than 8
+  entries. `--open-enrollment`, `--master on`, `--website` and `--accounts-homes` are refused, as the gateway refuses
+  them at start. Reach is the same as role gateway: public STUN by default (ADR-037), and `--relay` /
+  `--rendezvous` for a hub behind NAT (ADR-026).
+- **Why approval is off.** A slot node waiting for approval would hold a place without working. A Dev-Orchestrator's
+  gate is measurement, the caps, the leases and the block list instead, and slot nodes are always public trust.
+  The owner's own nodes join with an owner file that carries the token and sit outside the slots.
+- **Join files.** The join file (`p2p-join/1`) has an optional `role`: `gateway` (default) or `dev-orchestrator`.
+  A Dev-Orchestrator setup writes two kinds: an **owner file** (with the token, for the owner's own machines) and a
+  **slot invitation** (no `enroll_token`, for helpers). Only a `dev-orchestrator` file may leave the token out. The
+  desktop app never imports a Dev-Orchestrator file as a node's main gateway; a node adds it with
+  `setup.sh --also-join FILE --help-dev-orchestrators ask|auto` (kind `dev-orchestrator` in `upstreams.json`).
+- **Desktop app.** Gateway view, Nodes page: a *Slot invitation (no token)* box next to *Write join file*, and the
+  read-only **Dev-Orchestrator slots** panel (pools used of cap, tools places per OS, every slot node with state,
+  place, claimed and measured size, recent refusals, blocked keys). Node view, Models page: an **Upstreams** panel
+  (each gateway or Dev-Orchestrator the node serves, online, running, queued, free, standby, and the mode), read
+  from the node's loopback `/status` (`upstream_mode`, `upstreams`).
+
 ### 3. How it is secure
 
 | Threat | Control | Standard |
@@ -18283,7 +18312,19 @@ Watch the slots:
 curl -s -H "Authorization: Bearer $GATEWAY_ADMIN_KEY" http://127.0.0.1:8080/v1/admin/orchestrator/slots | jq '.used, .nodes'
 ```
 
-`setup.sh --role dev-orchestrator` (with p2preach reach on by default) and the desktop app's slot board come in M4.
+Or let setup write all of it (section 2.6):
+
+```bash
+./setup.sh --role dev-orchestrator --public-host orch.example.org --slots big-ollama=2,tools=4
+# Behind NAT, without port forwarding:
+./setup.sh --role dev-orchestrator --relay https://relay.example.org --rendezvous https://rv.example.org
+```
+
+A helper whose node already serves a gateway adds the hub with the slot invitation the owner sent:
+
+```bash
+./setup.sh --role node ... --also-join ~/orch-invite.p2pjoin --help-dev-orchestrators ask
+```
 
 #### Configuration keys
 
@@ -18324,7 +18365,13 @@ None added: Go standard library only.
 - With `GATEWAY_NODE_REQUIRE_APPROVAL` on, slot nodes also need approval and are measured only once approved, but
   hold their place meanwhile (until the 30-minute idle rule frees it for a waiting node).
 - Owner-only API keys are a matter of who holds the admin key and which keys the owner creates; the mode adds no
-  separate key check yet. The p2preach reach defaults of the plan are set up by `setup.sh` in M4.
+  separate key check yet.
+- **A slot invitation is not a secret, so anyone holding it can try a slot.** That is by design (the slot rules,
+  measurement and per-address limits are the gate); send owner files, which carry the token, privately.
+- **A relayed (NAT) gateway or Dev-Orchestrator cannot be an extra upstream yet** (`--also-join` refuses a relay
+  name); the hub needs a public host or port forward for helpers who already serve another gateway.
+- **The slot board is read-only** in the app: no manual release or unblock yet (restart the gateway to clear
+  over-claim blocks).
 
 ### 7. Troubleshooting
 
@@ -18351,6 +18398,9 @@ None added: Go standard library only.
 - M3b-M3d PC (PR 664): `HistoryTest/runs/2026-12-06_211704Z_local-ci_f2f2917` (3/4; four gateway timing tests outside this
   change failed under load) and `HistoryTest/runs/2026-12-06_230446Z_local-ci_f2f2917` (test-all re-run, pass; 4/4 together).
   After main was merged in: `HistoryTest/runs/2026-12-07_003903Z_local-ci_8eb89d2` (4/4 pass).
+- M4 cloud: `HistoryTest/runs/2026-12-07_034812Z_node-go_25ad5a0`, `HistoryTest/runs/2026-12-07_034903Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034918Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034924Z_volunteer_25ad5a0` (Go node, desktop core, desktop app with Tauri, setup scripts; all pass).
+  After 661-663 were merged in (merged on cloud evidence by the 2026-12-07 rule): HistoryTest/runs/2026-12-07_065311Z_gateway_2ff602f, HistoryTest/runs/2026-12-07_065554Z_node-go_2ff602f, HistoryTest/runs/2026-12-07_065648Z_desktop_2ff602f, HistoryTest/runs/2026-12-07_065936Z_volunteer_2ff602f (all pass).
+  PC: `HistoryTest/runs/2026-12-07_064132Z_local-ci_6fc0ac5` (fail: two Windows-only gateway test issues from main, fixed in this PR).
 
 
 <!-- source: docs/features/discovery-advertise.md -->
@@ -26087,7 +26137,7 @@ Writing to these standards does not by itself make a deployment compliant; forma
 | M1 | Go node: several sessions, upstream scheduler (main-first and parallel), bounded queues, model-load guard, per-upstream copies, keys and trust. Split: **M1a** scheduler, config keys, executor wiring, heartbeat `available_slots` / `queued` / `standby` (**built 2026-12-01**, [multi-upstream-nodes.md](docs/features/multi-upstream-nodes.md)); **M1b** one session per upstream (own key, pin, trust and work copies; `upstreams`, `help_dev_orchestrators`; **built 2026-12-02**); **M1c** setup flags `--also-join` (join files checked by `p2pnode --join-check`, or `auto`), `--upstream-mode`, `--help-dev-orchestrators`, `upstreams_file`, overlay `compose.upstreams.yml` (**built 2026-12-02**, EXPERIMENTAL) | P2P-AI | M0 |
 | M2 | Go gateway: reads `available_slots` / `standby`, does not count standby nodes as capacity; relay with an exact pinned list. **Built 2026-12-06** (`upstream_load.go`, [multi-upstream-nodes.md](docs/features/multi-upstream-nodes.md)); the exact pinned relay list shipped with M1c (`P2P_RELAY_TARGETS`) | P2P-AI | M1 |
 | M3 | Dev-Orchestrator mode in the Go gateway: owner-only, slot pools, class measurement, leases, standby list, advert, p2preach reach. Split: **M3a** role, lock-down, lower-only caps (`GATEWAY_ORCH_SLOTS_*`), advert `role` / `open_slots` (**built 2026-12-06**, [dev-orchestrator.md](docs/features/dev-orchestrator.md)); **M3b** slot enrollment by claimed class and engine, tools places per OS, refusals; **M3c** class measurement (`model_info`, digest, timed check prompt, key block on mismatch); **M3d** leases (2 min heartbeat, 30 min idle while others wait), standby list and promotion (**M3b-M3d built 2026-12-06**; the p2preach reach defaults move to the M4 setup) | P2P-AI | M2 |
-| M4 | Setup and desktop: `--also-join`, `--upstream-mode`, `--help-dev-orchestrators`, `--role dev-orchestrator`, Upstreams page, slot board | P2P-AI | M3 |
+| M4 | Setup and desktop: `--also-join`, `--upstream-mode`, `--help-dev-orchestrators`, `--role dev-orchestrator`, Upstreams page, slot board (**built 2026-12-07**: `--role dev-orchestrator` / `--dev-orchestrator`, `--slots`, join-file `role` and slot invitations, `--also-join` for Dev-Orchestrators, desktop switch, slot board and Upstreams panel, node status `upstreams`; reach is role gateway's: public STUN by default, `--relay` / `--rendezvous` behind NAT; [dev-orchestrator.md](docs/features/dev-orchestrator.md) section 2.6) | P2P-AI | M3 |
 | M5 | Directory and master listing of Dev-Orchestrators with account and rate limits | P2P-AI, P2P-AI-Private | M3 |
 | M6 | Big Nexus slots hold swarms (with ADR-038 E4 / E10) | P2P-AI, nexus-engine | ADR-038 E4, E10 |
 | M7 | IDE: Dev-Orchestrator switch, Go gateway sidecar, shared core crate and sandbox setup pages, "My sandboxes", slot board, Run and test "My Dev-Orchestrator" | P2P-AI-IDE, P2P-AI | M3, M4, O6, O7 (shares the core crate work of ADR-038 E6) |
@@ -26212,6 +26262,9 @@ flowchart LR
 - **`queued`** is shown to admins only, with the other two, in `GET /v1/status` under the node's
   `scheduler.upstream` (`{"standby", "available_slots", "queued"}`).
 - A node that sends none of the fields (older Go nodes, non-Go nodes) is routed exactly as before.
+- **On the node itself** (ADR-039 M4): the loopback `GET /status` carries `upstream_mode` and `upstreams` (name, kind,
+  gateway id, online, running, queued, available, standby; main first, no token, URL or pin). The desktop app's
+  Models page shows it as the **Upstreams** panel when the node serves more than one upstream.
 
 ```mermaid
 sequenceDiagram
@@ -55336,8 +55389,10 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 | `--directories` | list | none | 1-8 public `https://host[:port]` URLs, comma separated (`directories_re`) | with `--join auto` (required there): the discovery directories to read signed adverts from | private, loopback and relay-name hosts are refused (exit 2, CWE-918); exit 1 without `--join auto` |
 | `--want-sandbox` | none | off | with `--join auto` | only gateways whose signed advert says `offers.sandbox` (they run tools themselves) qualify | the field is signed, so a directory cannot add it (CWE-345) |
 | `--also-join` | file or `auto` (repeatable) | none | up to 7; a join file (`p2p-join/1`, from that gateway's operator) or `auto`; role `node` with a gateway given by `--gateway-url` or `--join auto` (not `both` or `gateway` yet); `auto` needs `--directories` | ADR-039 M1c (added 2026-12-02, EXPERIMENTAL): the node also serves these gateways, one connection each, through the same gateway relay. A file is checked by `p2pnode --join-check` in the node image; `auto` runs one more `--join-pick` with the gateways already chosen on its denylist and joins without a token, trusting the advert's pin alone. Writes `gateway/upstreams.json` (no secret), `gateway/upstream-upN-ca.pem` when the file has a CA, `secrets/upstream_token_1`..`7` (empty when unused), adds `compose.upstreams.yml` and extends `P2P_RELAY_TARGETS` with each gateway's `host:port` | the checker runs with no network, no capabilities and a read-only root, the file only on stdin; every printed value is re-checked (CWE-20, CWE-93); a token goes only to its owner-only secret file and is never printed (CWE-522, CWE-532); the same gateway twice or the main gateway again, a loopback, link-local or (without `--gateway-on-lan`) private address, and gateways behind NAT are refused (exit 2); a main gateway behind NAT (`--gateway-relays`) is refused (exit 1) |
+| `--role dev-orchestrator` / `--dev-orchestrator` | role / switch | off | `--dev-orchestrator` only with `--role gateway` (it is the desktop app's switch; both forms write the same) | ADR-039 M4 (added 2026-12-07, EXPERIMENTAL): a gateway-only setup that is one developer's private hub. Writes `GATEWAY_ROLE=dev-orchestrator`, the eight `GATEWAY_ORCH_SLOTS_*` caps, `P2P_GATEWAY_ROLE` and `P2P_ORCH_SLOTS` (for the app); turns node approval off (slot nodes are measured instead) and keeps the node port open. Reach as role gateway: public STUN by default, `--relay` / `--rendezvous` behind NAT ([features/dev-orchestrator.md](docs/features/dev-orchestrator.md)) | owner-only: `--open-enrollment`, `--master on`, `--website`, `--accounts-homes` and node options are refused (exit 1, NIST AC-6) |
+| `--slots` | `POOL=N,...` | the defaults | up to 8 entries; pools `big-nexus` (10), `big-ollama` (5), `medium-nexus` (20), `medium-ollama` (10), `small-nexus` (40), `small-ollama` (20), `tools` (12), `tools-per-os` (3); `N` 0 to 999 and not above the default; needs `--role dev-orchestrator` | lowers slot caps; 0 closes a pool | lower-only, so a typo cannot open more places (CWE-1188); an unknown pool, a repeat or a raised cap is refused (exit 2) |
 | `--upstream-mode` | mode | `main-first` | `main-first`, `parallel`; needs `--also-join` | how the gateways share the node's job slots: `main-first` gives the others work only while the main gateway leaves the node idle; `parallel` shares the slots by weight. Writes `P2P_NODE_UPSTREAM_MODE` | one job limit for all gateways, so the owner's computer is never asked for more than `max_concurrent_jobs` (CWE-770) |
-| `--help-dev-orchestrators` | choice | `off` | `off`, `ask`, `auto`; needs `--also-join` | whether the node may also serve Dev-Orchestrators (ADR-039, used from phase M3). Writes `P2P_NODE_HELP_DEV_ORCHESTRATORS` | off by default (NIST CM-7); a value outside the list is refused (exit 2) |
+| `--help-dev-orchestrators` | choice | `off` | `off`, `ask`, `auto`; needs `--also-join` | whether the node may also serve Dev-Orchestrators (ADR-039, used from phase M3). Writes `P2P_NODE_HELP_DEV_ORCHESTRATORS`. Since M4 (2026-12-07) an `--also-join` file with `role` `dev-orchestrator` is accepted only with `ask` or `auto`; its token is optional (a slot invitation has none) and `upstreams.json` records kind `dev-orchestrator` | off by default (NIST CM-7); a value outside the list is refused (exit 2) |
 | `--open-enrollment` | none | off | roles `both` and `gateway`; needs `--serve-nodes` (implied by `--role gateway`), a public `--public-host` and `--advertise-to`; not with `--relay` yet | ADR-037 P4, "Let nodes from the public network join" (EXPERIMENTAL): `GATEWAY_NODE_OPEN_ENROLLMENT=true`, `GATEWAY_DISCOVERY_ADVERTISE=on`, `GATEWAY_DISCOVERY_ENROLLMENT=open`, `GATEWAY_DISCOVERY_TLS_PIN=auto`, `GATEWAY_DISCOVERY_PUBLIC_URL` and `_ATTACH_URL` = `https://<public-host>:8090`, `P2P_OPEN_ENROLLMENT=1` | opt in; nodes that join without the token are trust `public`, capped at 20 and still need your approval ([features/open-enrollment.md](docs/features/open-enrollment.md)); the advert carries the certificate's fingerprint so nodes can check your own-CA certificate (CWE-295) |
 | `--advertise-to` | list | none | as `--directories` | with `--open-enrollment` (required there): where the gateway publishes its signed advert (`P2P_DISCOVERY_DIRECTORIES`) | a separate flag from `--directories` so one setup never gets the same flag twice; public https only (CWE-918) |
 | `--gateway-sandbox` | what | `off` | `off`, `local`, `tools-node` | the gateway runs its own sandbox (ADR-037 P3, added 2026-12-01; roles `both` and `gateway`). Both add `compose.gateway-sandbox.yml` (the Linux runner) and profile `gateway-sandbox` and write `P2P_GATEWAY_SANDBOX`. `local` (P3b): adds `compose.gateway-sandbox-local.yml`; the gateway runs a tools node inside its own process and lists its peer id itself, so setup makes no key. `tools-node` (P3a): adds `compose.gateway-sandbox-node.yml` (a second node container), makes the node's key with `p2pnode --keygen` in the named volume `p2p-gateway-tools-<8 hex>` (kept across `--force`), writes its peer id to `GATEWAY_LOCAL_TOOL_PEERS` and `P2P_GATEWAY_TOOLS_VOLUME`, and builds `p2p-ai/node:go` first when needed | the key is made with no network, no capabilities and a read-only root; only the public id is printed (NIST SC-12). Exit 1 with `--gateway-url`; exit 4 if the `tools-node` key step fails or gives no 40-hex id |
@@ -63670,7 +63725,9 @@ node's host, so they say nothing useful about a remote Ollama (`ollama_allow_rem
 `status_listen` (default `127.0.0.1:8081`; empty disables; non-loopback refused): `GET /healthz`, `GET /status`
 (JSON: `peer_id`, `mode`, `registered`, `version`, `loaded` (model names), `hardware` {`cpu_cores`, `ram_gb`,
 `gpus`: a list of objects with at least `vendor`, `model`, `vram_gb`}, `counters`, `active_jobs`). Every language
-returns all of these keys. No mutation endpoints; never secrets (no key, token or config file contents).
+returns all of these keys. The Go node also returns (ADR-039 M4, 2026-12-07) `upstream_mode` (`main-first` or
+`parallel`) and `upstreams`: one object per upstream, main first, with `name`, `kind` (`gateway` or
+`dev-orchestrator`), `gateway_id`, `online`, `running`, `queued`, `available` and `standby` (no token, URL or pin). No mutation endpoints; never secrets (no key, token or config file contents).
 
 #### 9.1 Activity list (`GET /activity`, added 2026-11-17; Go node first)
 `GET /activity?limit=N` (N 1 to 500; missing or out of range means 100) answers `{"object":"list","data":[...],"total":T}`:
@@ -63780,7 +63837,8 @@ holding the `upstreams` array instead (at most 64 KiB, exactly one array, unknow
 `upstreams`; relative paths inside it resolve against its own folder). Setting both `upstreams` and `upstreams_file`
 is a config error. `p2pnode --join-check` reads a gateway join file (`p2p-join/1`, the rules of the desktop app's
 join reader) on stdin and prints `gateway_url`, `gateway_id`, `public_key`, `tls_pins`, `ca_pem_b64`, `relays`,
-`rendezvous`, `expires` and `enroll_token` as `key=value` lines (exit 0), or names the refused field on stderr without
+`rendezvous`, `expires`, `role` (`gateway` or `dev-orchestrator`; added ADR-039 M4) and `enroll_token` (empty in a
+Dev-Orchestrator's slot invitation, the only file that may leave it out) as `key=value` lines (exit 0), or names the refused field on stderr without
 its value (exit 2). It reads no config and opens no connection.
 
 `workspace_root` on the **Python node** (string, default empty = project copies off; added 2026-11-17 for ADR-028
@@ -79020,7 +79078,7 @@ Each item lands on `main` as its own commit with tests, docs and a `HistoryTest/
 | NR-10 | Tools node as run orchestrator with a scoped run grant (TN-1): **done** (part 1 2026-12-05: gateway `foreman.go`, `GATEWAY_FOREMAN=on`; part 2 2026-12-06: goal + project copy binding, node opt-in `foreman_v1`, Go node loop with allow-listed file tools, end report; [feature page](docs/features/foreman-run-grants.md)). Follow-ups: grant-scoped test runs, shard pairing for foreman calls. 2026-12-07: a grant may name a held `coord_ticket` (CWF-11 [coordinator queues](docs/features/coordinator-queues.md), `GATEWAY_COORD_QUEUES=on`): capped at the lease, revoked with the ticket | done |
 | NR-11 | `syncfabric` package: HLC, LWW register, OR-Set, task board, Merkle digests, signed envelopes ([feature page](docs/features/sync-fabric.md)); then L1 inventory sync gateway <-> hub and shared boards | **package done 2026-12-05**; **L1 inventory digests on the federation link done 2026-12-05** (`federation_inventory.go`, opt-in); **L3 shared task boards done 2026-12-07** (`fabric_boards.go`, `federation_boards.go`, `GATEWAY_FABRIC_BOARDS=local\|shared`); **foreman grants claim board tasks done 2026-12-07** (`foreman_boards.go`); boards past the eighth now sync (rotating window, 2026-12-07); master bucket anti-entropy measured 2026-12-07 and **not built**: no gain at the 256-model inventory cap (`HistoryTest/runs/2026-12-07_042011Z_gateway_fa54edc`) | done (boards admin page left for the desktop) |
 | NR-12 | Light desktop node: barebone runner contract (page 13), Codex sandbox C2/C4, sandboxed Playwright runner, bundled installers | next (PC) |
-| NR-13 | Repository split phases (page 06) and routing-studio controls in P2P-AI-Private | **studio controls built** in P2P-AI-Private (PRV-19/20/22, 2026-12-05); its gateway mirror updated 2026-12-07 for `GATEWAY_ENGINE_ROUTING=shadow` and `GATEWAY_FIT_ROUTING`, pin at this repo's `b6950d90` (Private `3575044`, drift check + 72 unit tests + offline Chromium check pass). RS-2d built 2026-12-07: `routing_presets.go`, `GATEWAY_ROUTING_PROFILES=on`, `/v1/admin/routing/profiles[/check|/{name}]` checks studio presets with the gateway's own rules and stores them (`HistoryTest/runs/2026-12-07_043532Z_gateway_b9478a1`). RS-2a built 2026-12-07: `admin_scopes.go`, `GATEWAY_ADMIN_SCOPES=on`, roles `admin_observe` / `admin_propose` (`HistoryTest/runs/2026-12-07_044156Z_gateway_47026a9`). RS-2b built 2026-12-07: `master_grants.go`, `GATEWAY_MASTER_GRANTS=on` + pinned `GATEWAY_MASTER_GRANT_KEYS`, observe/propose only, per-request proof (`HistoryTest/runs/2026-12-07_045127Z_gateway_4067a45`). Master-side issuer built 2026-12-07 in P2P-AI-Private (`master/registry/src/master_grants.ts`, Private `fe672eb`), cross-checked here by `TestMasterGrantVectorFromTheMasterSide` (`HistoryTest/runs/2026-12-07_050011Z_gateway_4d7b434`). Next: a master route that issues grants behind MFA, and the remaining split phases (RS-5 gate) | partly done |
+| NR-13 | Repository split phases (page 06) and routing-studio controls in P2P-AI-Private | **studio controls built** in P2P-AI-Private (PRV-19/20/22, 2026-12-05); its gateway mirror updated 2026-12-07 for `GATEWAY_ENGINE_ROUTING=shadow` and `GATEWAY_FIT_ROUTING`, pin at this repo's `b6950d90` (Private `3575044`, drift check + 72 unit tests + offline Chromium check pass). RS-2d built 2026-12-07: `routing_presets.go`, `GATEWAY_ROUTING_PROFILES=on`, `/v1/admin/routing/profiles[/check|/{name}]` checks studio presets with the gateway's own rules and stores them (`HistoryTest/runs/2026-12-07_043532Z_gateway_b9478a1`). RS-2a built 2026-12-07: `admin_scopes.go`, `GATEWAY_ADMIN_SCOPES=on`, roles `admin_observe` / `admin_propose` (`HistoryTest/runs/2026-12-07_044156Z_gateway_47026a9`). RS-2b built 2026-12-07: `master_grants.go`, `GATEWAY_MASTER_GRANTS=on` + pinned `GATEWAY_MASTER_GRANT_KEYS`, observe/propose only, per-request proof (`HistoryTest/runs/2026-12-07_045127Z_gateway_4067a45`). Master-side issuer built 2026-12-07 in P2P-AI-Private (`master/registry/src/master_grants.ts`, Private `fe672eb`), cross-checked here by `TestMasterGrantVectorFromTheMasterSide` (`HistoryTest/runs/2026-12-07_050011Z_gateway_4d7b434`). Master issue route built 2026-12-07 (Private `21351f3`, `grant_issue.ts`): `POST /v1/admin/master/grants`, off by default (`MASTER_GRANTS_ISSUE=on`), loopback socket only, admin key plus single-use TOTP code on every request, lockout after 5 failures (Private `HistoryTest/runs/2026-12-07_070316Z_registry_8ac560c`, 64/64). Next: the remaining split phases (RS-5 gate) | partly done |
 | NR-14 | Shadow-test engine routing on a replayed trace (EV-1) before it becomes a default | **built 2026-12-07**: `GATEWAY_ENGINE_ROUTING=shadow` + trace file (`engine_shadow.go`), `engine-replay` with held-out threshold check (`engine_replay.go`); next: a real shadow trace from a live gateway with measured fleet speeds (PC) | mostly done |
 | NR-15 | Route on measured **fit cards** instead of engine labels (nexus-engine RTM-19, `nexus-fit --json`; arena-nexus-engine `P2P-AI/08-runtime-fit-routing-and-assembly-lines.md`): signed machine/model/measured card in the node advert, one bandwidth budget per host when Ollama and NEXUS co-run (sum B_e*r_e <= eta*BW), heavy/light by predicted completion time, power-of-two-choices inside clusters. Measured 2026-12-05: native NEXUS CPU decode reaches about 21 % of the memory-bandwidth ceiling, so lane labels alone say little about speed | **built 2026-12-07** (`fit_routing.go`, `GATEWAY_FIT_ROUTING=on`, `GET /v1/admin/fit`; `fit` policy in `engine-replay` beats labels when labels mislead); Go node card from `nexus-fit --json` built 2026-12-07 (`fit_card.go`, config `fit_report` + `fit_models`); host bandwidth budget built 2026-12-07 (`fit_host.go`, node `fit_host`, `HistoryTest/runs/2026-12-07_065451Z_gateway_311338f`); signed cards wait on nexus-engine RTM-4 (runtime-methods thread); power-of-two choices not needed while in-flight counts already spread load (revisit with the NR-14 PC trace) | mostly done |
 | NR-16 | Signed-in operator identity on public adverts: account scope `operate`, directory `DIRECTORY_OPERATOR=on` checks `X-P2P-Operator` (pinned EdDSA keys, one use per token). Built 2026-12-07 (`HistoryTest/runs/2026-12-07_052239Z_directory_54e0327`, `HistoryTest/runs/2026-12-07_052244Z_gateway_54e0327`); copied into the Private master registry (Private `01bd02b`, which also fixed the registry's client address behind the tunnel) | done |

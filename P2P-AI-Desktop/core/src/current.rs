@@ -26,7 +26,7 @@ const MAX_LINE: usize = 4096;
 /// `.env` keys read back, the option each one fills, and the roles in which it means that option. The other keys
 /// are either derived by setup (paths, group ids, probe lists) or lossy (the web mode), so the form keeps its default
 /// for them.
-const MAP: [(&str, &str); 24] = [
+const MAP: [(&str, &str); 25] = [
     ("P2P_NODE_NAME", "name"),
     ("P2P_GATEWAY_ID", "gateway-id"),
     ("P2P_PUBLIC_HOST", "public-host"),
@@ -72,6 +72,8 @@ const MAP: [(&str, &str); 24] = [
     ("P2P_JOIN", "join"),
     ("P2P_DISCOVERY_DIRECTORIES", "join-directories"),
     ("P2P_DISCOVERY_DIRECTORIES", "advert-directories"),
+    // ADR-039 M4: a Dev-Orchestrator's lowered slot caps (setup.sh --slots).
+    ("P2P_ORCH_SLOTS", "slots"),
 ];
 
 /// Whole-number `.env` keys read back into number options (the Windows VM's size).
@@ -183,6 +185,15 @@ pub fn from_env(cat: &Catalog, env: &str) -> Option<Current> {
         if o.offered_in(role) && cat.value_ok(o, &v, false) {
             values.insert(id.to_string(), v);
         }
+    }
+    // ADR-039 M4: a Dev-Orchestrator (setup.sh --role dev-orchestrator or --dev-orchestrator). SECURITY: only the
+    // exact value ticks the switch (CWE-20).
+    if p.get("P2P_GATEWAY_ROLE").copied() == Some("dev-orchestrator")
+        && cat
+            .get("dev-orchestrator")
+            .is_some_and(|o| o.offered_in(role))
+    {
+        values.insert("dev-orchestrator".to_string(), Value::Bool(true));
     }
     for (key, id) in FLAGS {
         // SECURITY: exactly "1" ticks the box; anything else keeps the default (off), never a guess (CWE-20).
