@@ -68,6 +68,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [files/setup-bundle-list.md](files/setup-bundle-list.md) | `P2P-AI-Desktop/core/setup-bundle.list`: the files the app embeds, why each is there |
 | [files/images-lock.md](files/images-lock.md) | `deploy/volunteer/images.lock`: digest-pinned images setup pulls instead of building |
 | [commands/setup-bundle.md](commands/setup-bundle.md) | `scripts/setup_bundle.py update` and `check`: keep the embedded file list current |
+| [features/hardware-gating.md](features/hardware-gating.md) | The desktop Setup page greys out Docker/Podman and options this computer lacks the minimum hardware for, and says which requirement fails and why (added 2026-12-06) |
 | [features/desktop-app.md](features/desktop-app.md) | The desktop app's Node view (phase 1): one window to set up, start and watch the volunteer Docker setup; Gateway, Node and Connectivity pages (NAT check, relays, punch state) |
 | [commands/desktop-app.md](commands/desktop-app.md) | npm scripts of the desktop app |
 | [configuration/desktop-app.md](configuration/desktop-app.md) | The desktop app's Tauri settings and capability, key by key |

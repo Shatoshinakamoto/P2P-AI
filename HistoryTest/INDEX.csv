@@ -1623,7 +1623,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_105332Z_node-go_c7e28cd,2026-12-06T10:53:32Z,node-go,c7e28cd,claude/project-thread-b9erpn,cloud container,pass,12,0,7,Go node vet + tests with self-measured model class (ADR-039 M3)
 2026-12-06_105418Z_gateway_c7e28cd,2026-12-06T10:54:18Z,gateway,c7e28cd,claude/project-thread-b9erpn,cloud container,pass,8,0,2,Go gateway vet + tests with node-reported sizes (ADR-039 M3b-M3d)
 2026-12-06_110109Z_local-ci_58215d0,2026-12-06T11:01:09Z,local-ci,58215d0,PR 660,user PC (Windows),fail,3,1,,PC local-ci on PR 660 (M3a): test-all timed out under load
+2026-12-06_111351Z_desktop_ef0e716,2026-12-06T11:13:51Z,desktop,ef0e716,claude/project-thread-hzfols,cloud container,pass,,,,Hardware gating of setup options (cloud)
+2026-12-06_111628Z_desktop_010dcc5,2026-12-06T11:16:28Z,desktop,010dcc5,PR 661,user PC (Windows),pass,,,,Hardware probe script on the Windows PC
 2026-12-06_113156Z_local-ci_58215d0,2026-12-06T11:31:56Z,local-ci,58215d0,PR 660,user PC (Windows),pass,4,0,,PC local-ci test-all re-run on PR 660 (M3a): pass
+2026-12-06_114346Z_desktop_304fc6c,2026-12-06T11:43:46Z,desktop,304fc6c,PR 661,user PC (Windows),pass,6,0,,PC click-through: hardware gating and Show anyway (PR 661)
 2026-12-06_201122Z_node-go_b172e9c,2026-12-06T20:11:22Z,node-go,b172e9c,,cloud container,pass,12,0,7,"NR-10 part 2: Go node foreman loop, full node suite and go vet"
 2026-12-06_201217Z_gateway_b172e9c,2026-12-06T20:12:17Z,gateway,b172e9c,,cloud container,pass,8,0,2,"NR-10 part 2: foreman goal, project copy and report, full gateway suite and go vet"
 2026-12-06_202011Z_licence_a640061,2026-12-06T20:20:11Z,licence,a640061,,cloud container,pass,12,0,7,"LIC-10b node: licence pool check, readiness, pass-through to NEXUS proxy, full node Go suite"
@@ -1638,8 +1641,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_234917Z_gateway_eaeeed3,2026-12-06T23:49:17Z,gateway,eaeeed3,PR 664,cloud container,pass,8,0,2,Gateway Go tests after merging main into PR 664
 2026-12-06_235152Z_node-go_eaeeed3,2026-12-06T23:51:52Z,node-go,eaeeed3,PR 664,cloud container,pass,12,0,7,Go node tests after merging main into PR 664
 2026-12-07_003903Z_local-ci_8eb89d2,2026-12-07T00:39:03Z,local-ci,8eb89d2,PR 664,user PC (Windows),pass,4,0,,PC local-ci on PR 664 after merging main: 4/4 pass
+2026-12-07_025514Z_desktop_7ef24c0,2026-12-07T02:55:14Z,desktop,7ef24c0,PR 661,cloud container,pass,46,0,0,PR 661 after merging main: desktop unit tests + ui-smoke
 2026-12-07_033202Z_gateway_11f298d,2026-12-07T03:32:02Z,gateway,11f298d,,cloud container,pass,2,0,0,NR-11 step 2: shared CRDT task boards over the federation link
 2026-12-07_033759Z_gateway_cb67e5b,2026-12-07T03:37:59Z,gateway,cb67e5b,,cloud container,pass,2,0,0,NR-11 step 3: foreman grants claim and release board tasks
+2026-12-07_034157Z_desktop_890900b,2026-12-07T03:41:57Z,desktop,890900b,PR 661,cloud container,pass,,,,PR 661 after merging main cb67e5bd: setup bundle check + core cargo test
 2026-12-07_034819Z_gateway_5670c1a,2026-12-07T03:48:19Z,gateway,5670c1a,,cloud container,pass,2,0,0,NR-14: engine routing shadow mode and offline replay
 2026-12-07_035950Z_gateway_2c54223,2026-12-07T03:59:50Z,gateway,2c54223,,cloud container,pass,2,0,0,NR-15: fit-card routing (opt-in) and the fit policy in engine-replay
 2026-12-07_041341Z_node-go_4708935,2026-12-07T04:13:41Z,node-go,4708935,,cloud container,pass,6,0,0,"NR-15 follow-up: Go node fit card from a real nexus-fit report, plus full node suite"
@@ -1648,5 +1653,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_043532Z_gateway_b9478a1,2026-12-07T04:35:32Z,gateway,b9478a1,,cloud container,pass,5,0,0,"NR-13 RS-2d: gateway checks and stores routing studio presets (GATEWAY_ROUTING_PROFILES=on), full gateway suite"
 2026-12-07_043754Z_project-memory_cbc3ad1,2026-12-07T04:37:54Z,project-memory,cbc3ad1,,cloud container,pass,9,0,0,"Project memory snapshot: sync tool security tests, check, gitleaks"
 2026-12-07_044156Z_gateway_47026a9,2026-12-07T04:41:56Z,gateway,47026a9,,cloud container,pass,3,0,0,"NR-13 RS-2a: scoped admin keys admin_observe / admin_propose (GATEWAY_ADMIN_SCOPES=on), full gateway suite"
+2026-12-07_045046Z_desktop_021248a,2026-12-07T04:50:46Z,desktop,021248a,PR 661,cloud container,pass,46,0,0,"PR 661 after merging main 4067a45c: bundle check, core cargo test, app tests + ui-smoke"
 2026-12-07_045127Z_gateway_4067a45,2026-12-07T04:51:27Z,gateway,4067a45,,cloud container,pass,6,0,0,"NR-13 RS-2b: master-signed observe/propose scope grants (GATEWAY_MASTER_GRANTS=on), full gateway suite"
 2026-12-07_050011Z_gateway_4d7b434,2026-12-07T05:00:11Z,gateway,4d7b434,,cloud container,pass,4,0,0,Master grant vector from the Private master verified by the Go gateway

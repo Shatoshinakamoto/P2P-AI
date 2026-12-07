@@ -275,6 +275,10 @@ Docker is running (and its version) and whether an Ollama answers on this comput
 a local Ollama first and otherwise gets the bundled one. The check runs `docker version` (stopped after 15 s) and asks
 `http://127.0.0.1:11434/api/version` (2 s); it changes nothing.
 
+**Minimum hardware (2026-12-06).** Below that line, "This computer" lists threads, memory, free disk, virtualization and
+GPUs. Options and choice values this computer cannot run are greyed out with the shortfall and the reason; below the
+setup's minimum the whole form, Set up and Start are greyed out. See [hardware-gating.md](hardware-gating.md).
+
 **Open an existing setup.** When the folder already has a setup (its `.env`), Open fills the form with that setup's
 role, node name, gateway id, public host, models, hardware profile and (for a node) gateway address and pin, read
 back from `.env`. Since 2026-11-17 it also reads back the **Website** box and its admin e-mail, the browser and

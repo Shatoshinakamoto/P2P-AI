@@ -154,6 +154,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-12-07 05:00:11 | gateway | `4d7b434` | pass | [Master grant vector from the Private master verified by the Go gateway](runs/2026-12-07_050011Z_gateway_4d7b434/RUN.md) |
 | 2026-12-07 04:51:27 | gateway | `4067a45` | pass | [NR-13 RS-2b: master-signed observe/propose scope grants (GATEWAY_MASTER_GRANTS=on), full gateway suite](runs/2026-12-07_045127Z_gateway_4067a45/RUN.md) |
+| 2026-12-07 04:50:46 | desktop | `021248a` | pass | [PR 661 after merging main 4067a45c: bundle check, core cargo test, app tests + ui-smoke](runs/2026-12-07_045046Z_desktop_021248a/RUN.md) |
 | 2026-12-07 04:41:56 | gateway | `47026a9` | pass | [NR-13 RS-2a: scoped admin keys admin_observe / admin_propose (GATEWAY_ADMIN_SCOPES=on), full gateway suite](runs/2026-12-07_044156Z_gateway_47026a9/RUN.md) |
 | 2026-12-07 04:37:54 | project-memory | `cbc3ad1` | pass | [Project memory snapshot: sync tool security tests, check, gitleaks](runs/2026-12-07_043754Z_project-memory_cbc3ad1/RUN.md) |
 | 2026-12-07 04:35:32 | gateway | `b9478a1` | pass | [NR-13 RS-2d: gateway checks and stores routing studio presets (GATEWAY_ROUTING_PROFILES=on), full gateway suite](runs/2026-12-07_043532Z_gateway_b9478a1/RUN.md) |
@@ -162,8 +163,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-12-07 04:13:41 | node-go | `4708935` | pass | [NR-15 follow-up: Go node fit card from a real nexus-fit report, plus full node suite](runs/2026-12-07_041341Z_node-go_4708935/RUN.md) |
 | 2026-12-07 03:59:50 | gateway | `2c54223` | pass | [NR-15: fit-card routing (opt-in) and the fit policy in engine-replay](runs/2026-12-07_035950Z_gateway_2c54223/RUN.md) |
 | 2026-12-07 03:48:19 | gateway | `5670c1a` | pass | [NR-14: engine routing shadow mode and offline replay](runs/2026-12-07_034819Z_gateway_5670c1a/RUN.md) |
+| 2026-12-07 03:41:57 | desktop | `890900b` | pass | [PR 661 after merging main cb67e5bd: setup bundle check + core cargo test](runs/2026-12-07_034157Z_desktop_890900b/RUN.md) |
 | 2026-12-07 03:37:59 | gateway | `cb67e5b` | pass | [NR-11 step 3: foreman grants claim and release board tasks](runs/2026-12-07_033759Z_gateway_cb67e5b/RUN.md) |
 | 2026-12-07 03:32:02 | gateway | `11f298d` | pass | [NR-11 step 2: shared CRDT task boards over the federation link](runs/2026-12-07_033202Z_gateway_11f298d/RUN.md) |
+| 2026-12-07 02:55:14 | desktop | `7ef24c0` | pass | [PR 661 after merging main: desktop unit tests + ui-smoke](runs/2026-12-07_025514Z_desktop_7ef24c0/RUN.md) |
 | 2026-12-07 00:39:03 | local-ci | `8eb89d2` | pass | [PC local-ci on PR 664 after merging main: 4/4 pass](runs/2026-12-07_003903Z_local-ci_8eb89d2/RUN.md) |
 | 2026-12-06 23:51:52 | node-go | `eaeeed3` | pass | [Go node tests after merging main into PR 664](runs/2026-12-06_235152Z_node-go_eaeeed3/RUN.md) |
 | 2026-12-06 23:49:17 | gateway | `eaeeed3` | pass | [Gateway Go tests after merging main into PR 664](runs/2026-12-06_234917Z_gateway_eaeeed3/RUN.md) |
@@ -178,7 +181,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-12-06 20:20:11 | licence | `a640061` | pass | [LIC-10b node: licence pool check, readiness, pass-through to NEXUS proxy, full node Go suite](runs/2026-12-06_202011Z_licence_a640061/RUN.md) |
 | 2026-12-06 20:12:17 | gateway | `b172e9c` | pass | [NR-10 part 2: foreman goal, project copy and report, full gateway suite and go vet](runs/2026-12-06_201217Z_gateway_b172e9c/RUN.md) |
 | 2026-12-06 20:11:22 | node-go | `b172e9c` | pass | [NR-10 part 2: Go node foreman loop, full node suite and go vet](runs/2026-12-06_201122Z_node-go_b172e9c/RUN.md) |
+| 2026-12-06 11:43:46 | desktop | `304fc6c` | pass | [PC click-through: hardware gating and Show anyway (PR 661)](runs/2026-12-06_114346Z_desktop_304fc6c/RUN.md) |
 | 2026-12-06 11:31:56 | local-ci | `58215d0` | pass | [PC local-ci test-all re-run on PR 660 (M3a): pass](runs/2026-12-06_113156Z_local-ci_58215d0/RUN.md) |
+| 2026-12-06 11:16:28 | desktop | `010dcc5` | pass | [Hardware probe script on the Windows PC](runs/2026-12-06_111628Z_desktop_010dcc5/RUN.md) |
+| 2026-12-06 11:13:51 | desktop | `ef0e716` | pass | [Hardware gating of setup options (cloud)](runs/2026-12-06_111351Z_desktop_ef0e716/RUN.md) |
 | 2026-12-06 11:01:09 | local-ci | `58215d0` | fail | [PC local-ci on PR 660 (M3a): test-all timed out under load](runs/2026-12-06_110109Z_local-ci_58215d0/RUN.md) |
 | 2026-12-06 10:54:18 | gateway | `c7e28cd` | pass | [Go gateway vet + tests with node-reported sizes (ADR-039 M3b-M3d)](runs/2026-12-06_105418Z_gateway_c7e28cd/RUN.md) |
 | 2026-12-06 10:53:32 | node-go | `c7e28cd` | pass | [Go node vet + tests with self-measured model class (ADR-039 M3)](runs/2026-12-06_105332Z_node-go_c7e28cd/RUN.md) |
