@@ -176,6 +176,9 @@ new third-party module; `govulncheck` was run with the build (see test evidence)
   the schedule, rating and config-schema tests (all pass), `FuzzParseCron` 20 s (137,069 runs, pass), and the API
   docs check. Recorded as fail only because the docs check also reports two routes that were already missing on
   main (see the run's note); all 14 new routes are documented.
+* [2026-12-07_112338Z_gateway-schedules_9ee13aa](../../HistoryTest/runs/2026-12-07_112338Z_gateway-schedules_9ee13aa/RUN.md):
+  after merging main: `go vet`, full Go gateway module 8 of 8 packages pass, API docs check 430 routes, 0 missing.
+  Verdict pass.
 * [2026-12-07_112135Z_gateway-schedules_63bde32](../../HistoryTest/runs/2026-12-07_112135Z_gateway-schedules_63bde32/RUN.md):
   govulncheck, **invalid**: the installed govulncheck was built with Go 1.26 and cannot load this Go 1.27 module.
   No new third-party module was added; re-run with a Go 1.27 build of govulncheck on the PC.

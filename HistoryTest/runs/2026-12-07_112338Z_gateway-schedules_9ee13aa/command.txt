@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Gateways/Go`, as an argument list (no shell)
+bash -c set -o pipefail; go vet ./... && go test -count=1 -timeout 1400s ./... 2>&1 | grep -E "^(ok|FAIL|---|panic)" && cd ../.. && python3 scripts/check_api_docs.py 2>&1 | tail -8

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8308ae1ac99c304c558ff448e2aa82a2945083e2e278c7110d0a7b7d739df1bd",
+   "size": 1603
+  },
+  "command.txt": {
+   "sha256": "4699bbf321a73f04d7aaae68df87019117f9bee2788491b482ec8f65f54f6be8",
+   "size": 261
+  },
+  "environment.md": {
+   "sha256": "996dd66ce90d227ff2b03e19ffc54931ca1731923629b80d09ded9546cccca66",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "309d6d79d83d6573a534bd6b21df1e343300199e0660b9472a41f60bd1ded412",
+   "size": 986
+  },
+  "results/summary.txt": {
+   "sha256": "14857933bf0eae60adc53b40c20839335c0df19421538af5e0cf9cef6e907fee",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bddf715e7815b081a9b75aea5a44443fd62981fe59a2a5a191a75a93c6e24d30",
+  "run_id": "2026-12-07_112135Z_gateway-schedules_63bde32"
+ },
+ "run": {
+  "area": "gateway-schedules",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9ee13aa10c55a81a0824fb14442420ad7c85c0e9",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T11:23:38Z",
+  "dirty": false,
+  "duration_s": 169.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_112338Z_gateway-schedules_9ee13aa",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Post-merge: Go gateway full suite + API docs check (schedules + ratings on top of main 124d7419)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
