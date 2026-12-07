@@ -73,12 +73,19 @@ type job struct {
 	// node is the serving node's name, kept in memory only for the opt-in rating feed (feedback.go). Never
 	// shown to the job's owner (CWE-200).
 	node string
+	// Nexus is what a NEXUS node reported about the answer (nexus_receipts.go, ADR-061 NI1): {original, packed,
+	// saved, receipt}, validated; nil for other nodes. Shown to the job's own key only.
+	Nexus Map
 }
 
 func (j *job) pub() Map {
-	return Map{"id": j.ID, "state": j.State, "stage": j.Stage, "progress": math.Round(j.Progress*1000) / 1000,
+	m := Map{"id": j.ID, "state": j.State, "stage": j.Stage, "progress": math.Round(j.Progress*1000) / 1000,
 		"eta_s": math.Round(j.EtaS*100) / 100, "tier": j.Tier, "model": j.Model, "bytes_raw": j.BytesRaw, "bytes_sent": j.BytesSent,
 		"trust": j.Trust, "engine": j.ModelEngine} // engine: the kind only ("nexus-proxy", "ollama" or ""), never a node (CWE-200)
+	if j.Nexus != nil {
+		m["nexus"] = copyNexusMap(j.Nexus) // ADR-061 NI1: the answer's NEXUS receipt (no node identity)
+	}
+	return m
 }
 
 // Gateway is the server.
@@ -106,8 +113,10 @@ type Gateway struct {
 	signKey         []byte
 	mu              sync.Mutex
 	jobs            map[string]*job
-	scheds          *scheduleStore // scheduled prompts (schedules.go); nil unless GATEWAY_SCHEDULES
-	feedback        *feedbackStore // shared ratings (feedback.go); nil unless GATEWAY_FEEDBACK
+	scheds          *scheduleStore         // scheduled prompts (schedules.go); nil unless GATEWAY_SCHEDULES
+	feedback        *feedbackStore         // shared ratings (feedback.go); nil unless GATEWAY_FEEDBACK
+	nexusSaved      map[string]*nexusMonth // per-key NEXUS tokens saved this month (nexus_receipts.go), under mu
+	memory          *chatMemoryStore       // sealed per-key chat memories (chat_memory.go); nil unless GATEWAY_CHAT_MEMORY
 	jobOrder        []string
 	// jobPauseUntil (unix nanoseconds) skips shared job-status writes for a few seconds
 	// after one fails, so a Redis outage costs one timeout per window, not three per request.
@@ -260,6 +269,9 @@ func New(cfg Config) *Gateway {
 		} else if err := g.initSchedules(); err != nil {
 			// SECURITY: fail closed on a damaged schedule file or a key that does not open it (CWE-636).
 			g.initErr = fmt.Errorf("schedules: %w", err)
+		} else if err := g.initChatMemory(); err != nil {
+			// SECURITY: fail closed on a chat-memory key that cannot be read (CWE-636).
+			g.initErr = fmt.Errorf("chat memory: %w", err)
 		}
 		if cfg.MCPEndpoint {
 			g.mcp = newMCPStore() // sessions live in memory only (mcp_endpoint.go)
@@ -1209,6 +1221,19 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 	if handled, e := g.feedbackRoute(w, r, ip); handled {
 		return e
 	}
+	// Optional sealed chat memories (chat_memory.go, ADR-061 C3 B) and the admin NEXUS receipts list (C1 B).
+	if handled, e := g.memoryRoute(w, r, ip); handled {
+		return e
+	}
+	if r.URL.Path == "/v1/admin/nexus/receipts" {
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		if r.Method != http.MethodGet {
+			return newErr(405, "method not allowed", "method_not_allowed")
+		}
+		return g.nexusReceiptsAdmin(w)
+	}
 	switch {
 	case m == "GET" && p == "/metrics":
 		return g.serveMetrics(w, r, ip)
@@ -1775,6 +1800,7 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		r := g.Keys.Report(k.ID)
+		g.nexusUsage(k.ID, r) // ADR-061 NI1: this key's NEXUS savings this month
 		// SECURITY: a key sees only its own credits (CWE-359).
 		if c := g.creditsView(k.ID); c != nil {
 			r["credits"] = c
@@ -2964,6 +2990,7 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 		g.Reg.Release(l, genStats(out))
 		g.observeNodeStats(n, out)
 		g.served(j, l)
+		g.noteNexus(j, n, body, out)                                             // ADR-061 NI1: the answer's NEXUS receipt
 		noteRunNode(ctx, n, out)                                                 // agent-run node affinity (run_affinity.go, P11-2)
 		g.afterPublicAnswer(ctx, n, body, out)                                   // canary and duplicate checks (rank 9b)
 		g.creditServed(n, body, out, ctx.Value(noChecksKey{}) != nil)            // contributor credits (rank 9c)
@@ -3072,6 +3099,7 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 			o.StartSeconds = firstChunk // measured here, so the scheduler can rank nodes by how soon they start
 			g.Reg.Release(l, o)
 			g.observeNodeStats(n, final)
+			g.noteNexus(j, n, body, final)                                  // ADR-061 NI1: the answer's NEXUS receipt
 			g.afterPublicAnswer(ctx, n, body, nil)                          // canary check (rank 9b); streams are not duplicated
 			g.creditServed(n, body, final, ctx.Value(noChecksKey{}) != nil) // contributor credits (rank 9c)
 			return nil
@@ -3629,7 +3657,11 @@ func (s *streamOut) oai(delta Map, fr any) string {
 
 func (s *streamOut) status() string {
 	s.g.mu.Lock()
-	b, _ := json.Marshal(Map{"job": s.j.ID, "stage": s.j.Stage, "progress": math.Round(s.j.Progress*1000) / 1000, "eta_s": math.Round(s.j.EtaS*100) / 100})
+	st := Map{"job": s.j.ID, "stage": s.j.Stage, "progress": math.Round(s.j.Progress*1000) / 1000, "eta_s": math.Round(s.j.EtaS*100) / 100}
+	if s.j.Nexus != nil {
+		st["nexus"] = copyNexusMap(s.j.Nexus) // ADR-061 NI1; the stream belongs to the job's own key
+	}
+	b, _ := json.Marshal(st)
 	s.g.mu.Unlock()
 	return ": p2p " + string(b) + "\n\n"
 }

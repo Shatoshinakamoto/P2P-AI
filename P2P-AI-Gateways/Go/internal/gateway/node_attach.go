@@ -1702,6 +1702,9 @@ func chatChunk(model, text string, calls []any, thinking string, done bool, fina
 			if t := nexusTokensOf(final[nexusTokensField]); t != nil {
 				o[nexusTokensField] = t // ADR-054 C2, for observeNodeStats only; never sent to clients
 			}
+			if rec := nexusReceiptOf(final[nexusReceiptField]); rec != nil {
+				o[nexusReceiptField] = rec // ADR-061 NI1, for the job record (noteNexus); never sent in the answer body
+			}
 		}
 	}
 	return o

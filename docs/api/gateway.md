@@ -58,9 +58,12 @@ both.
 
 | Method | Path | Auth | What it does | Needs / more |
 |---|---|---|---|---|
-| `GET` | `/v1/jobs/{id}` | the job's key or admin | Job progress: state, stage, progress, ETA, tier, bytes. Admins also see the scheduler's score breakdown | |
+| `GET` | `/v1/jobs/{id}` | the job's key or admin | Job progress: state, stage, progress, ETA, tier, bytes; `nexus {original, packed, saved, receipt}` when a NEXUS node answered (ADR-061). Admins also see the scheduler's score breakdown | [nexus-receipts-chat-memory.md](../features/nexus-receipts-chat-memory.md) |
 | `GET` | `/v1/jobs/{id}/files` | the job's key | The caller's artifacts of one job | [artifacts-and-exports.md](../features/artifacts-and-exports.md) |
-| `GET` | `/v1/usage` | key | The key's own usage, cap and what is left this month | |
+| `GET` | `/v1/usage` | key | The key's own usage, cap and what is left this month; `nexus_tokens_saved` / `nexus_tokens_original` when NEXUS nodes answered this month | |
+| `GET` | `/v1/memory` | key | This key's chat memories `{entries: [{id, text, created_at, updated_at}], max_entries, max_text_bytes}` | `CHAT_MEMORY`; [nexus-receipts-chat-memory.md](../features/nexus-receipts-chat-memory.md) |
+| `PUT` | `/v1/memory` | key | Replace this key's memories `{entries: [{id, text, created_at?, updated_at?}]}` (at most 200, text 1-1024 bytes), sealed at rest | `CHAT_MEMORY` |
+| `DELETE` | `/v1/memory` | key | Delete all of this key's memories | `CHAT_MEMORY` |
 
 ## Node registration over HTTP (older gateway contract)
 
@@ -288,6 +291,7 @@ also limit them to listed networks. Every change is written to the audit log.
 | `GET` | `/v1/admin/usage/history` | admin | Hourly token and request buckets, top keys, and (Go gateway, 2026-11-17) `top_models`, `?hours=1..168` | [gateway-admin-gui.md](../features/gateway-admin-gui.md) |
 | `GET` | `/v1/admin/audit` | admin | Audit events, newest first: changes and denials with key id and IP, no bodies | |
 | `GET` | `/v1/admin/jobs` | admin | Newest 100 jobs across replicas | |
+| `GET` | `/v1/admin/nexus/receipts` | admin | Recent NEXUS answer receipts (job, model, tier, engine, time, receipt) and totals; never prompt or answer text or the owner key | `NEXUS_RECEIPTS_ADMIN`; [nexus-receipts-chat-memory.md](../features/nexus-receipts-chat-memory.md) |
 | `GET` | `/v1/admin/config/schema` | admin | Every `GATEWAY_*` setting with type, default, range and help, plus presets | [gateway-presets.md](../features/gateway-presets.md) |
 | `POST` | `/v1/admin/config/validate` | admin | Check a proposed `{env:{...}}` with the start-up rules; never echoes values. **Go gateway, 2026-11-17:** with `"overlay": true` the proposal is laid over the gateway's own running environment (secret files resolved as at start-up), so one change is judged against the real configuration; a proposed key wins even when empty (a removal); a base that cannot be read answers `valid: false` | |
 | `POST` | `/v1/admin/scheduler/explain` | admin | Dry-run a placement `{model, context_tokens?, trust?}`: every candidate's score and every excluded node with the reason | [gateway-scheduler.md](../features/gateway-scheduler.md) |

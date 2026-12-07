@@ -1,3 +1,18 @@
+## 2026-12-07 — NEXUS receipts and sealed chat memories (ADR-061 NI1, C1 B, C3 B)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-20, CWE-345, CWE-639, CWE-311, CWE-22, CWE-636)
+- **Severity:** n/a (new, mostly opt-in features)
+- **Affected:** P2P-AI-Nodes/Go/internal/node/nexus_receipt.go, nexus_backend.go, native_lane.go, executor.go;
+  P2P-AI-Gateways/Go/internal/gateway/nexus_receipts.go, chat_memory.go, node_attach.go, server.go, config.go, admin_ui.go
+- **What changed:** NEXUS receipts pass an allow-list on the node and again on the gateway and are recorded only for
+  NEXUS nodes, on owner-only job records, without node identity; the admin list is off by default and holds no text
+  or owner key. Chat memories, when the operator turns the store on, are sealed with AES-256-GCM under their own key
+  file with the key id as associated data, in one owner-only file per key named by a hash.
+- **Why it is secure now:** input validation and provenance (CWE-20, CWE-345), owner-only access (NIST AC-3,
+  CWE-639), encryption at rest (NIST SC-28, SC-13), fail closed on a key that does not open (CWE-636), no text in logs
+  (NIST AU-2, CWE-532).
+- **Verification:** go vet + Go gateway 8/8 packages (../HistoryTest/runs/2026-12-07_122257Z_gateway_59cb2b7/RUN.md), Go node 16/16 (../HistoryTest/runs/2026-12-07_122535Z_node_59cb2b7/RUN.md); API docs 0 missing
+
 ## 2026-12-07 — Head-only swarm runs are opt-in and limited to public trust (ADR-039 M6 option B)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-269, CWE-20

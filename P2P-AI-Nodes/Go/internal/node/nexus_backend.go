@@ -423,10 +423,12 @@ func nexusTelemetry(h http.Header) map[string]any {
 	return map[string]any{"original": orig, "packed": packed, "saved": saved}
 }
 
-// withoutNexusTokens wraps fn so a backend chunk can never carry its own nexus_tokens field (only the node sets it).
+// withoutNexusTokens wraps fn so a backend chunk can never carry its own nexus_tokens or nexus_receipt field (only
+// the node sets them).
 func withoutNexusTokens(fn func(map[string]any) bool) func(map[string]any) bool {
 	return func(m map[string]any) bool {
 		delete(m, nexusTokensKey)
+		delete(m, nexusReceiptKey)
 		return fn(m)
 	}
 }
@@ -545,13 +547,19 @@ func (o *Ollama) inferStream(ctx context.Context, path string, body map[string]a
 		return o.c.streamH(ctx, "POST", path, body, nil, withoutNexusTokens(fn)) // over a profile limit: Ollama
 	}
 	started := false
-	var tel map[string]any
-	err = x.c.streamHdr(ctx, "POST", path, raw, x.auth, func(h http.Header) { tel = nexusTelemetry(h) },
+	var tel, rec map[string]any
+	err = x.c.streamHdr(ctx, "POST", path, raw, x.auth, func(h http.Header) { tel, rec = nexusTelemetry(h), nexusReceipt(h) },
 		func(m map[string]any) bool {
 			started = true
 			delete(m, nexusTokensKey)
-			if done, _ := m["done"].(bool); done && tel != nil {
-				m[nexusTokensKey] = tel
+			delete(m, nexusReceiptKey) // ADR-061 NI1: only the validated headers fill the receipt (CWE-345)
+			if done, _ := m["done"].(bool); done {
+				if tel != nil {
+					m[nexusTokensKey] = tel
+				}
+				if rec != nil {
+					m[nexusReceiptKey] = rec
+				}
 			}
 			return fn(m)
 		})

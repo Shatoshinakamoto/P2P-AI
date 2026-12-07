@@ -430,6 +430,12 @@ func addBackendTimings(ev, final map[string]any) {
 			ev[nexusTokensKey] = map[string]any{"original": o, "packed": p, "saved": sv}
 		}
 	}
+	// ADR-061 NI1: the NEXUS answer receipt, set only by the node's Nexus paths and checked again here (CWE-20).
+	if r, ok := final[nexusReceiptKey].(map[string]any); ok {
+		if c := checkNexusReceipt(r); c != nil {
+			ev[nexusReceiptKey] = c
+		}
+	}
 }
 
 // Run executes an admitted job; it always releases the slot.

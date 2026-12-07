@@ -1787,6 +1787,9 @@ NEXUS answers carry `x-nexus-*` receipts, but only three token counts reach the 
 
 * People see per-answer savings and receipts without node identities leaking.
 * Docs: [features/chat-nexus-inspector-design.md](features/chat-nexus-inspector-design.md).
+* Built 2026-12-07: NI1 (node receipt allow-list, job `nexus` field, stream comment, monthly savings), the C1 B admin
+  receipts list (`GATEWAY_NEXUS_RECEIPTS_ADMIN`) and the C3 B sealed memory store (`GATEWAY_CHAT_MEMORY`):
+  [features/nexus-receipts-chat-memory.md](features/nexus-receipts-chat-memory.md).
 
 ## ADR-062 — Media Generation Jobs on NEXUS Nodes with Gateway Safeguards (Accepted)
 

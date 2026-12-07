@@ -540,6 +540,14 @@ type Config struct {
 	// SpawnAgent (GATEWAY_SPAWN_AGENT, default false; run_tree.go, ADR-060 B4 option B) offers the spawn_agent tool:
 	// a run may start up to 4 helper runs, one level deep, sharing its limits.
 	SpawnAgent bool
+	// NexusReceiptsAdmin (GATEWAY_NEXUS_RECEIPTS_ADMIN, default false; nexus_receipts.go, ADR-061 C1 option B) lists
+	// recent NEXUS answer receipts to admin keys (allow-listed fields; never prompt or answer text or the owner key).
+	NexusReceiptsAdmin bool
+	// ChatMemory (GATEWAY_CHAT_MEMORY, default false; chat_memory.go, ADR-061 C3 option B) keeps each key's chat-app
+	// memories on the gateway, sealed with ChatMemoryKeyFile (GATEWAY_CHAT_MEMORY_KEY_FILE, 32-byte AES-256-GCM key,
+	// its own file), so they follow the person to other browsers. Off: memories stay in the browser vault only.
+	ChatMemory        bool
+	ChatMemoryKeyFile string
 	// ComposeTests (GATEWAY_COMPOSE_TESTS, default false; compose_test_tools.go,
 	// docs/features/compose-broker.md) offers the tool compose_up_test: a workspace compose file,
 	// sanitized here, is signed and sent to an attached node whose compose broker starts the stack
@@ -1282,6 +1290,9 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ApprovalWindowAnyCommand = yes(g("APPROVAL_WINDOW_ANY_COMMAND", "false"))
 	c.ApprovalWindowLong = yes(g("APPROVAL_WINDOW_LONG", "false"))
 	c.SpawnAgent = yes(g("SPAWN_AGENT", "false"))
+	c.NexusReceiptsAdmin = yes(g("NEXUS_RECEIPTS_ADMIN", "false"))
+	c.ChatMemory = yes(g("CHAT_MEMORY", "false"))
+	c.ChatMemoryKeyFile = strings.TrimSpace(g("CHAT_MEMORY_KEY_FILE", ""))
 	// SECURITY: only an explicit yes turns compose tests on; anything else leaves them off (fail closed).
 	switch strings.ToLower(strings.TrimSpace(g("COMPOSE_TESTS", "false"))) {
 	case "1", "true", "yes", "on":
@@ -1827,6 +1838,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validWindowConfig(c); err != nil {
+		return err
+	}
+	if err := validChatMemoryConfig(c); err != nil {
 		return err
 	}
 	if err := validComposeConfig(c); err != nil {

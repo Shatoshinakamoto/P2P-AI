@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "35b022623091cd9137287d37fe0f705a0ed749751aa917b5fce36fe10b3665e0",
+   "size": 1453
+  },
+  "command.txt": {
+   "sha256": "96673c4a874e62c6a4abaf61de443dea71be607159baef6ec1639c161029048a",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "38b6c039ec20fd17c4f243203fc4a749d7f2854f8a74081a9b417a0d52c0930a",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "93a5f68e60ab9d13a84a4623c7e307fa9aa352085cd163fe7430bc30412637d0",
+   "size": 1222
+  },
+  "results/summary.txt": {
+   "sha256": "2643ac42e1c2c024c111f8581738554fcecc7b3a2bc3dff5e73a375b38336c88",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1ec9938dd6bb55a301b019c3b49aea03ff89fabe8b973da1c3547062ab48e898",
+  "run_id": "2026-12-07_120130Z_gateway_98ab348"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-3srx2a",
+  "collected_utc": "",
+  "commit": "59cb2b79402d4241c15ce25de0d64ea754da7c82",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T12:22:57Z",
+  "dirty": true,
+  "duration_s": 157.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_122257Z_gateway_59cb2b7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude-thread",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway: NEXUS receipts + chat memory (ADR-061)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
