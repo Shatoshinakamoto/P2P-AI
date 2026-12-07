@@ -127,6 +127,7 @@ V5.1, V12.6; CWE Top 25 items CWE-20, CWE-918. Writing code to these controls is
 | `nexus_runtime_token_file` | path | none | readable file, 32-4096 visible ASCII | yes with the URL | The runtime profile's bearer token. Owner-only file; never in the JSON. |
 | `nexus_runtime_tls` | object | none | like `ollama_tls` | no | Trust for an https runtime URL; refused on http. |
 | `nexus_parity_list` | path | none | pass-list file | needed to serve anything | Only containers pinned here are served. |
+| `nexus_swarm_grants` | bool | false | true, false | no | ADR-038 E10/E9d: accept gateway-signed NEXUS swarm grants and relay them to the runtime (`nexus_swarm_grant` / `nexus_swarm_revoke` commands), report `nexus_native.swarm` in capabilities, and run `run_inference` with a `nexus_swarm` object as the head ([swarm grants](nexus-swarm-grants.md)). Off: those commands are refused with `permission_denied`. The runtime must also accept the gateway key (`nexus-runtime swarm grants on` + `add <key>`). |
 | `nexus_max_tokens`, `nexus_max_body_bytes`, `nexus_max_concurrent` | integers | 4096, 4194304, 8 | profile ranges | no | Shared with the proxy; keep equal to the runtime's `--p2p-max-*` flags. |
 
 Changes take effect on node restart.

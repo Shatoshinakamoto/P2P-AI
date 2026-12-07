@@ -172,8 +172,12 @@ type Config struct {
 	SlotSplit             SlotSplitConfig `json:"slot_split"`
 	NexusRuntimeTokenFile string          `json:"nexus_runtime_token_file"`
 	NexusRuntimeTLS       TLSConfig       `json:"nexus_runtime_tls"`
-	StatusListen          string          `json:"status_listen"`
-	Hardware              HardwareConfig  `json:"hardware"`
+	// NexusSwarmGrants (default false) lets the gateway place grant-covered NEXUS swarm work on this node (ADR-038
+	// E10 / E9d, nexus_swarm.go): the node reports the runtime's swarm record and relays signed grants to it. Needs
+	// nexus_runtime_url; the runtime's owner must also pin the gateway key in NEXUS (swarm grants add / on).
+	NexusSwarmGrants bool           `json:"nexus_swarm_grants"`
+	StatusListen     string         `json:"status_listen"`
+	Hardware         HardwareConfig `json:"hardware"`
 	// MCPHost configures the workspace tool host (toolhost.go). Go node extension.
 	MCPHost MCPHostConfig `json:"mcp_host"`
 	// ServePublicNetwork (default false) lets this node run requests that came from the public network

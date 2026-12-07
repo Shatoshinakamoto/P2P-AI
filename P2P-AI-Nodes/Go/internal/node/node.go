@@ -155,6 +155,7 @@ func NewNode(cfg Config) (*Node, error) {
 		if err != nil {
 			return nil, err
 		}
+		lane.swarmOn = cfg.NexusSwarmGrants // ADR-038 E10 / E9d (nexus_swarm.go)
 		ol.SetNative(lane)
 		if n.parity == nil || n.parity.Len() == 0 {
 			// Say once why the lane serves nothing, instead of failing silently (ADR-038 X1).
@@ -444,7 +445,11 @@ func (n *Node) Capabilities() map[string]any {
 			sn, so := n.recomputeSlots()
 			withSlots(lanes, sn, so)
 			caps["engines"] = lanes
-			caps["nexus_native"] = ni.wire()
+			nn := ni.wire()
+			if sw := n.Ol.NativeSwarm(); sw != nil {
+				nn["swarm"] = sw.wire() // ADR-038 E10 / E9d: only with nexus_swarm_grants and grants on in NEXUS
+			}
+			caps["nexus_native"] = nn
 		}
 		// NR-15: expected decode speeds for served models (fit_card.go); a claim the gateway checks by measuring.
 		if fc := n.fit.wire(modelNames); fc != nil {
@@ -679,6 +684,10 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 		n.handleWebFetch(e, cmd)
 		n.act.Settle(actID) // the runner sends the result: recorded as forwarded unless refused here
 		return
+	case "nexus_swarm_grant", "nexus_swarm_revoke":
+		// ADR-038 E10 / E9d (nexus_swarm.go): relayed to the local NEXUS runtime, which verifies the grant itself.
+		go n.handleNexusSwarm(str(cmd, "command_id"), str(cmd, "type"), sub(cmd, str(cmd, "type")))
+		return
 	case "run_grant", "run_grant_revoke":
 		// NR-10 (foreman.go): an agent loop under the gateway's grant; opt-in with "foreman": true.
 		n.handleForeman(str(cmd, "command_id"), str(cmd, "type"), sub(cmd, str(cmd, "type")))
@@ -752,6 +761,14 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 		if nativeName = n.Ol.nativeByDigest(digest); nativeName != "" {
 			pol.AllowedDigests = append(pol.AllowedDigests, digest)
 			ld = append(ld, digest)
+		}
+		// ADR-038 E10: a grant-covered swarm run names a model this node is in the NEXUS swarm of (nexus_swarm.go).
+		// SECURITY: only with nexus_swarm_grants on and the runtime's own record; the runtime still needs a live grant.
+		if nativeName == "" && typ == "run_inference" && wantsSwarm(body) {
+			if nativeName = n.Ol.swarmByDigest(digest, str(sub(body, "nexus_swarm"), "model")); nativeName != "" {
+				pol.AllowedDigests = append(pol.AllowedDigests, digest)
+				ld = append(ld, digest)
+			}
 		}
 	}
 	u, t, _, live := n.liveGPUs()

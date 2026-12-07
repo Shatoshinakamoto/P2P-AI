@@ -90,6 +90,12 @@ type FabricConfig struct {
 	// NexusCouncil (off|on, default off; GATEWAY_NEXUS_COUNCIL): ADR-038 E9c network councils, POST /v1/nexus/council
 	// (nexus_council.go). Off: the route answers 404.
 	NexusCouncil string
+	// NexusSwarm (off|on, default off; GATEWAY_NEXUS_SWARM): ADR-038 E10 gateway-signed NEXUS swarm grants,
+	// POST /v1/nexus/swarm (nexus_swarm.go). Off: the route answers 404 and no grant is ever signed.
+	NexusSwarm string
+	// NexusTrainingGrants (off|on, default off; GATEWAY_NEXUS_TRAINING_GRANTS): ADR-038 E9d signed .nxu training
+	// groups (nexus_swarm.go trainingGrantTick). Off: no training grant is ever signed.
+	NexusTrainingGrants string
 }
 
 // defaultFabric returns the documented defaults (all features off). SizeMixed equals SizeNexus, as when read from the
@@ -150,6 +156,8 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.MasterGrantsRevoked = strings.TrimSpace(g("MASTER_GRANTS_REVOKED", ""))
 	f.NexusSweep = strings.ToLower(strings.TrimSpace(g("NEXUS_SWEEP", "off")))
 	f.NexusCouncil = strings.ToLower(strings.TrimSpace(g("NEXUS_COUNCIL", "off")))
+	f.NexusSwarm = strings.ToLower(strings.TrimSpace(g("NEXUS_SWARM", "off")))
+	f.NexusTrainingGrants = strings.ToLower(strings.TrimSpace(g("NEXUS_TRAINING_GRANTS", "off")))
 	return f, firstErr
 }
 
@@ -210,6 +218,18 @@ func (f FabricConfig) validate() error {
 	default:
 		// SECURITY: fail closed at start on an unknown word (CWE-20).
 		return errors.New("GATEWAY_NEXUS_COUNCIL must be off or on")
+	}
+	switch f.NexusSwarm {
+	case "", "off", "on":
+	default:
+		// SECURITY: fail closed at start on an unknown word (CWE-20).
+		return errors.New("GATEWAY_NEXUS_SWARM must be off or on")
+	}
+	switch f.NexusTrainingGrants {
+	case "", "off", "on":
+	default:
+		// SECURITY: fail closed at start on an unknown word (CWE-20).
+		return errors.New("GATEWAY_NEXUS_TRAINING_GRANTS must be off or on")
 	}
 	switch f.NexusSweep {
 	case "", "off", "on":
