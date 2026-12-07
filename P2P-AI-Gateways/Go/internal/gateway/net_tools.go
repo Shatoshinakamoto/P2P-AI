@@ -126,6 +126,9 @@ type netCaps struct {
 	// BrowseTimeoutS is the runner's limit for one browser job (20-120 s), BrowseMaxConcurrent the
 	// browser jobs it takes at a time (1-4), BrowseMaxSteps the steps one job may carry (1-8).
 	BrowseTimeoutS, BrowseMaxConcurrent, BrowseMaxSteps int
+	// Unconfined is true for a built-in web runner without its sandbox, accepted only with
+	// GATEWAY_NET_ACCEPT_UNCONFINED (ADR-057 NB7).
+	Unconfined bool
 }
 
 // parseNetCaps validates a node's "net" capabilities record.
@@ -136,7 +139,12 @@ type netCaps struct {
 // SECURITY: the record is node data (CWE-20). A runner that does not report network "internal"
 // (it was started with P2P_WEB_ALLOW_DIRECT=1, DEV ONLY) or that does not list web_fetch gets no
 // fetch from this gateway (NIST SC-7, fail closed). The node applies the same rule itself.
-func parseNetCaps(v any) (*netCaps, error) {
+func parseNetCaps(v any) (*netCaps, error) { return parseNetCapsOpt(v, false) }
+
+// parseNetCapsOpt is parseNetCaps that also accepts network "unconfined" when acceptUnconfined is true
+// (GATEWAY_NET_ACCEPT_UNCONFINED, the built-in web runner without its sandbox, ADR-057 NB7). Such a node is
+// marked Unconfined. SECURITY-WARNING: an operator's explicit opt-in; the default refuses it (NIST SC-7).
+func parseNetCapsOpt(v any, acceptUnconfined bool) (*netCaps, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -148,7 +156,15 @@ func parseNetCaps(v any) (*netCaps, error) {
 	if !runVersionRe.MatchString(ver) {
 		return nil, errors.New("net.version is invalid")
 	}
-	if m["network"] != "internal" {
+	unconfined := false
+	switch m["network"] {
+	case "internal":
+	case "unconfined":
+		if !acceptUnconfined {
+			return nil, errors.New("net.network is unconfined, which this gateway does not accept")
+		}
+		unconfined = true
+	default:
 		return nil, errors.New("net.network is not internal")
 	}
 	if !listHas(m["tools"], "web_fetch") {
@@ -159,7 +175,7 @@ func parseNetCaps(v any) (*netCaps, error) {
 	if secs < 1 {
 		secs = 20 // the runner's default
 	}
-	nc := &netCaps{Version: ver, TimeoutS: secs}
+	nc := &netCaps{Version: ver, TimeoutS: secs, Unconfined: unconfined}
 	if listHas(m["tools"], webBrowseTool.Name) {
 		parseBrowserCaps(nc, m["browser"])
 	}

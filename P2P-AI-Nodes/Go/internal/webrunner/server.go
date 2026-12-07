@@ -104,7 +104,9 @@ func NewServer(f *Fetcher, v *node.EnvelopeVerifier, network string, maxConcurre
 // Info is the body of GET /v1/web/info.
 func (s *Server) Info() map[string]any {
 	network := s.Network
-	if network != "internal" {
+	// "unconfined": the built-in web runner without its sandbox (ADR-057 NB7, P2P_WEB_NATIVE=unsandboxed);
+	// nodes use it only with web_allow_unconfined.
+	if network != "internal" && network != "unconfined" {
 		network = "direct"
 	}
 	l := s.Fetcher.Limits

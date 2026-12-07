@@ -2,15 +2,15 @@
 """native_bin.py: build and check the built-in sandbox programs the desktop installers ship (ADR-057).
 
 Purpose
-    The desktop app's Built-in sandbox engine (P2P-AI-Desktop/core/src/builtin.rs) runs three programs from
+    The desktop app's Built-in sandbox engine (P2P-AI-Desktop/core/src/builtin.rs) runs three programs (and, on Linux, the web runner p2pweb, NB7) from
     `<setup>/native-bin/`: the Go node `p2pnode`, the sandbox runner `p2psandbox` and the Rust helper
     `p2p-nativebox`. This script builds them for the host operating system into one folder with a
     `SHA256SUMS` list, and checks such a folder. `scripts/release_app.py build --native-bin <folder>` then
     puts the folder into the installer as the resource `native-bin/`, and the app copies the programs into
     the setup after checking every hash (builtin::install_bundled).
     Subcommands:
-      build   --out DIR   build the three programs for this OS (Linux or Windows) into DIR and write SHA256SUMS.
-      verify  --dir DIR   check that DIR holds exactly the three programs for --os and that they match SHA256SUMS.
+      build   --out DIR   build the programs for this OS (Linux or Windows; p2pweb on Linux too) into DIR and write SHA256SUMS.
+      verify  --dir DIR   check that DIR holds exactly the programs for --os and that they match SHA256SUMS.
     Docs: docs/commands/native-bin.md.
 
 Inputs and trust boundaries
@@ -23,7 +23,7 @@ Security controls
     * subprocess argument lists only, never a shell (CWE-78); fixed program names (CWE-22, CWE-426).
     * Reproducible-leaning builds: `go build -trimpath` and CGO off, so no build paths or user names end up in the
       programs (CWE-200); `cargo build --release --locked`.
-    * Integrity: SHA256SUMS over the three files (NIST SI-7); the release's own signed SHA256SUMS covers the
+    * Integrity: SHA256SUMS over every program (NIST SI-7); the release's own signed SHA256SUMS covers the
       installer that carries them (release_app.py sign). The app re-checks every hash before it copies a program.
     * The Windows helper is built with nativebox/.cargo/config.toml, which keeps Microsoft's MXC telemetry
       component out of the build (docs/SECURITY-LOG.md 2026-12-06).
@@ -47,6 +47,9 @@ GO_DIR = ROOT / "P2P-AI-Nodes" / "Go"
 NATIVEBOX_DIR = ROOT / "P2P-AI-Nodes" / "nativebox"
 # The three programs, in the order builtin.rs lists them (builtin::PROGRAMS).
 PROGRAMS = ("p2pnode", "p2psandbox", "p2p-nativebox")
+# Go programs shipped only for some OSes (ADR-057 NB7): the brokered web runner p2pweb exists on Linux only so far.
+# builtin.rs treats it as optional in SHA256SUMS, but when it is listed its hash is checked like the others.
+EXTRA_GO = {"linux": ("p2pweb",), "windows": ()}
 OSES = ("linux", "windows")
 SUMS = "SHA256SUMS"
 # Largest program accepted (the app refuses anything larger too, builtin::MAX_PROGRAM_BYTES).
@@ -67,8 +70,8 @@ def host_os() -> str:
 
 
 def file_names(target_os: str) -> list[str]:
-    """The three file names for an OS (with .exe on Windows)."""
-    return [p + (".exe" if target_os == "windows" else "") for p in PROGRAMS]
+    """The program file names for an OS (with .exe on Windows): the three programs, then EXTRA_GO for that OS."""
+    return [p + (".exe" if target_os == "windows" else "") for p in PROGRAMS + EXTRA_GO.get(target_os, ())]
 
 
 def sha256(path: Path) -> str:
@@ -102,7 +105,7 @@ def tool(name: str) -> str:
 
 
 def build(out: Path) -> Path:
-    """Build the three programs for this OS into `out` (new or empty) and write SHA256SUMS; return the list path."""
+    """Build the programs for this OS into `out` (new or empty) and write SHA256SUMS; return the list path."""
     target_os = host_os()
     out = out.expanduser().resolve()
     if out.exists() and any(out.iterdir()):
@@ -113,7 +116,10 @@ def build(out: Path) -> Path:
     env = dict(os.environ)
     # SECURITY: no cgo (no C toolchain in the trust base), module files must not change during the build.
     env.update({"CGO_ENABLED": "0", "GOFLAGS": "-mod=readonly"})
-    for prog, name in zip(PROGRAMS[:2], names[:2]):
+    go_progs = PROGRAMS[:2] + EXTRA_GO.get(target_os, ())
+    go_names = names[:2] + names[3:]
+    for prog, name in zip(go_progs, go_names):
+        # SECURITY: fixed ./cmd/<name> package paths from this repository only (CWE-426).
         run([tool("go"), "build", "-trimpath", "-ldflags=-s -w", "-o", str(out / name), f"./cmd/{prog}"], GO_DIR, env)
     renv = dict(os.environ)
     if target_os == "windows":
@@ -130,7 +136,7 @@ def build(out: Path) -> Path:
 
 
 def verify(folder: Path, target_os: str) -> None:
-    """Check that `folder` holds exactly SHA256SUMS and the three programs for target_os, all matching.
+    """Check that `folder` holds exactly SHA256SUMS and the programs for target_os (file_names), all matching.
 
     Raises NativeBinError on any extra file, missing file, bad line or hash mismatch (fail closed, CWE-20).
     """
@@ -149,7 +155,7 @@ def verify(folder: Path, target_os: str) -> None:
             raise NativeBinError(f"{SUMS} has a line that is not valid")
         want[name] = digest
     if sorted(want) != sorted(names):
-        raise NativeBinError(f"{SUMS} does not list the three programs")
+        raise NativeBinError(f"{SUMS} does not list every program")
     for name, digest in want.items():
         if sha256(folder / name) != digest:
             raise NativeBinError(f"{name} does not match {SUMS}")
@@ -159,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
     """Parse arguments and run one subcommand. Exit 0 on success, 1 on failure, 2 on usage."""
     ap = argparse.ArgumentParser(description="Build and check the built-in sandbox programs for the desktop installers.")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    b = sub.add_parser("build", help="build the three programs for this OS")
+    b = sub.add_parser("build", help="build the programs for this OS (three, plus p2pweb on Linux)")
     b.add_argument("--out", required=True, help="new or empty folder for the programs and SHA256SUMS")
     v = sub.add_parser("verify", help="check a native-bin folder")
     v.add_argument("--dir", required=True, help="folder written by build")

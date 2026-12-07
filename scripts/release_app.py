@@ -164,7 +164,7 @@ def native_config(target_os: str) -> dict:
 def stage_native_bin(src: Path, target_os: str, dest: Path) -> dict:
     """Verify `src` (native_bin.verify) and copy it to `dest`; return {file: sha256} for BUILD-INFO.
 
-    Security: the folder must hold exactly the three programs and SHA256SUMS, all matching, before anything is
+    Security: the folder must hold exactly the programs (native_bin.file_names) and SHA256SUMS, all matching, before anything is
     copied (NIST SI-7, CWE-494); `dest` is emptied first so no stale program ships.
     """
     try:
