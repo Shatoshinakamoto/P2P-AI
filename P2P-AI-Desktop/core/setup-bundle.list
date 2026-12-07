@@ -163,6 +163,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_lan.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_lan_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_operator.go
+644 P2P-AI-Gateways/Go/internal/gateway/discovery_operator_admin.go
+644 P2P-AI-Gateways/Go/internal/gateway/discovery_operator_admin_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_operator_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/docs_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/docs_tools_test.go
