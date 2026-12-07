@@ -8,6 +8,29 @@
 - [`2026-12-07_112621Z_nexus-swarm-live_ca138bc`](../HistoryTest/runs/2026-12-07_112621Z_nexus-swarm-live_ca138bc/RUN.md): live gateway + 2 nodes + 2 runtimes, grant path verified, staged
   generation blocked by the container network (partial).
 - [`2026-12-07_112609Z_node-go_ca138bc`](../HistoryTest/runs/2026-12-07_112609Z_node-go_ca138bc/RUN.md): node swarm tests pass.
+## 2026-12-07 - Scheduled prompts and shared ratings on the Go gateway (ADR-059 SF1 + SF2); ADR-060, 061, 062 accepted
+
+### Added
+- Scheduled prompts (`schedules.go`, `schedule_rules.go`, `schedules_api.go`): `/v1/schedules` create, list, change,
+  pause and resume, delete, Run now, inbox and answer removal; kinds `ask` (default), read-only `plan` and opt-in
+  `auto` (`GATEWAY_SCHEDULE_AUTO` plus the project owner's opt-in at `/v1/schedules/projects/{pid}/auto`); repeat
+  rules hourly, daily, weekdays, weekly, once, plus 5-field cron with a one-hour minimum gap; trust `trusted`
+  (default), `own`, `key`, `any`; sealed AES-256-GCM store with its own key file (`GATEWAY_SCHEDULE_KEY_FILE`) or
+  plain files (`GATEWAY_SCHEDULE_PLAIN`, warned); caps, daily token cap (`GATEWAY_SCHEDULE_TOKENS_PER_DAY`), one
+  retry, no burst after downtime; admin stats and kill switch (`/v1/admin/schedules/stats`, `/pause-all`).
+- Shared ratings (`feedback.go`): `POST /v1/feedback` for the key's own answers of the last 7 days, closed reasons,
+  `GET /v1/admin/feedback/stats`; opt-ins `GATEWAY_FEEDBACK_COMMENTS` (redacted comment) and
+  `GATEWAY_FEEDBACK_REPUTATION` (guarded marks on public nodes, `Registry.FeedbackMark`).
+- `docs/features/chat-schedules-feedback.md` (guide); config rows in `docs/configuration/gateway-compose.md`; routes in
+  `docs/api/gateway.md`; nine `configSchema` rows in the admin UI.
+
+### Changed
+- `missions.go`: Autopilot's auto-approve decision is now the method `autoApprovePending(runID, guard)`, shared with
+  scheduled Auto runs (which always apply the guard). Behaviour for missions is unchanged.
+- Jobs remember the serving node's name in memory (never shown) for the opt-in rating feed.
+- ADR-060, ADR-061 and ADR-062 accepted: B1-B4, C1-C3 and D1-D4 answered (recommended choice as the default, the
+  others as options); answers written into the three design pages.
+
 ## 2026-12-07 - Dev-Orchestrator swarm places in the Nexus pools (ADR-039 M6)
 
 ### Added

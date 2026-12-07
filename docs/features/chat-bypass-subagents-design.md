@@ -1,6 +1,6 @@
 # Time-boxed approval window and run trees for the chat app (design, ADR-060)
 
-Status: **proposed** (2026-12-07). Docs only; nothing here is built. It is the gateway part of the P2P-AI-Private chat
+Status: **accepted** (2026-12-07; B1-B4 answered by the maintainer, section 9). Docs only; nothing here is built yet. It is the gateway part of the P2P-AI-Private chat
 frontend phase PRV-23g part 2 (plan items A9 "bypass window" and A4 "subagents under their parent"). The maintainer
 asked on 2026-12-07 to work on it after scheduled prompts (ADR-059). Building starts after the maintainer answers
 the choices in section 9; the recommended answers are shown as the planned behaviour.
@@ -96,14 +96,21 @@ Go standard library only.
 * `only the project's owner or editors can open a window`.
 * A write still asks during a window: the guard held it (sensitive path or credential-like content).
 
-## 9. Choices (open; recommended answer applied meanwhile)
+## 9. Choices (all answered 2026-12-07)
 
-* **B1 what the window approves:** A) workspace writes plus check commands from the project's list (recommended);
-  B) workspace writes only; C) writes plus any sandbox command.
-* **B2 longest window:** A) 15, 30 or 60 minutes (recommended); B) up to 4 hours.
-* **B3 who may open one:** A) owner and editors (recommended); B) owner only.
-* **B4 subagents:** A) parent links for runs the gateway starts and same-key `parent_run` (recommended);
-  B) also a `spawn_agent` tool (depth 1, 4 children).
+The maintainer answered in words, in card order. "A but include support for B" means A is the default and B is
+offered as an option (the same reading as ADR-058 and ADR-059).
+
+* **B1 what the window approves:** ANSWERED ("A but include support for B and C"): by default workspace writes plus
+  check commands from the project's list; options per window: `writes_only`, and `any_command` (any sandbox command)
+  only when the operator sets `GATEWAY_APPROVAL_WINDOW_ANY_COMMAND=on`; the app warns before opening such a window.
+* **B2 longest window:** ANSWERED ("A but include support for B"): 15, 30 or 60 minutes by default; 2 and 4 hours
+  only when the operator sets `GATEWAY_APPROVAL_WINDOW_LONG=on`.
+* **B3 who may open one:** ANSWERED ("A but include support for B"): the owner and editors by default; a per-project
+  setting `approval_window_owner_only` limits it to the owner.
+* **B4 subagents:** ANSWERED ("A but include support for B"): parent links by default (runs the gateway starts and a
+  same-key `parent_run`); a `spawn_agent` tool as an opt-in (`GATEWAY_SPAWN_AGENT=on` plus the tool named in the
+  run): at most 4 children, one level deep, sharing the parent's step, call, token and time limits.
 
 ## 10. Test evidence
 

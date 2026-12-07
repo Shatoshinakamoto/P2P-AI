@@ -1,0 +1,11 @@
+id: 2026-12-07_111322Z_gateway-schedules_63bde32
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 8
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 156.7
+commit: 63bde32cb329b10b294539d09bcde2c1d85579a3
+machine: cloud

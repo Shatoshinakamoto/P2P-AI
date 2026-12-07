@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "99b9d1979ff42b40109bf6ed5e6e1c3ac87d2ab4a4a06a56e3d8c8a8430139f7",
+   "size": 1557
+  },
+  "command.txt": {
+   "sha256": "3b7b07a1e233b09edffceafcd1249e0ae8332f158fadc5f210a6ac3f7bfbea77",
+   "size": 180
+  },
+  "environment.md": {
+   "sha256": "e290f281d36c650583f3534a639a83b8e63832fdbdc26f1a24ab1dc2c679fd18",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "0e57a6225326959336409a1459dcbc15f7b14aa87b681d7a06e5a09249b8e934",
+   "size": 577
+  },
+  "results/summary.txt": {
+   "sha256": "e9b4cc9a7c43ee88753e61bc54a196e9986ff3aab90413e8e6b1b5a3b9254992",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "40a13d60412b63266e9a8a7445b8c10c5a55cffb69386eae1179f9a3899017a6",
+  "run_id": "2026-12-07_104948Z_gateway-go_d78009c"
+ },
+ "run": {
+  "area": "gateway-schedules",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "63bde32cb329b10b294539d09bcde2c1d85579a3",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T11:13:22Z",
+  "dirty": true,
+  "duration_s": 156.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_111322Z_gateway-schedules_63bde32",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway full test suite with scheduled prompts + ratings (ADR-059 SF1/SF2)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
