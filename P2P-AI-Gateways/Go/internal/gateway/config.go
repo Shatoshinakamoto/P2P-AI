@@ -619,6 +619,16 @@ type Config struct {
 	ReachRendezvous     string
 	ReachRendezvousHost string
 	ReachRendezvousMax  int
+	// ADR-026 phase 6 (2026-12-07, reach_serve.go, docs/features/native-reach.md): the connectivity agent's
+	// gateway side in-process, instead of a `p2preach serve` container. GATEWAY_REACH_SERVE off (default) | on;
+	// _RELAY one https relay URL; _RENDEZVOUS 0-4 https URLs; _KEY_FILE (default GATEWAY_DISCOVERY_KEY_FILE, so the
+	// relay name matches the advert); _PUNCH on (default) | off; _PUNCH_BIND (default :0); _PUNCH_TCP off | on;
+	// _PORTMAP off (default) | auto | router IPv4; _STUN 0-4 host:port; _CA_FILE relay CA bundle; _API off | on
+	// (also forward the API port); _MAX_CONNS 1-1024 (default 64); _ALLOW_PRIVATE off | on (LAN or test relays).
+	ReachServe, ReachServeRelay, ReachServeKeyFile, ReachServePunch, ReachServePunchBind, ReachServePunchTCP string
+	ReachServePortMap, ReachServeCAFile, ReachServeAPI, ReachServeAllowPrivate                               string
+	ReachServeRendezvous, ReachServeSTUN                                                                     []string
+	ReachServeMaxConns                                                                                       int
 	// NEXUS settings share codes relay (settings_shares.go): off | open | keys, and the share cap.
 	SettingsShares    string
 	SettingsSharesMax int
@@ -684,7 +694,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, SettingsShares: "off", SettingsSharesMax: 2048, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
+		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, ReachServe: "off", ReachServeMaxConns: 64, SettingsShares: "off", SettingsSharesMax: 2048, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
 		Role: roleGateway, OrchSlots: defaultOrchSlots(),
 	}
 }
@@ -1286,6 +1296,19 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ReachRendezvous = strings.ToLower(strings.TrimSpace(g("REACH_RENDEZVOUS", "off")))
 	c.ReachRendezvousHost = strings.ToLower(strings.TrimSpace(g("REACH_RENDEZVOUS_HOST", "")))
 	c.ReachRendezvousMax = int(num("REACH_RENDEZVOUS_MAX", float64(c.ReachRendezvousMax)))
+	c.ReachServe = strings.ToLower(strings.TrimSpace(g("REACH_SERVE", "off")))
+	c.ReachServeRelay = strings.TrimSpace(g("REACH_SERVE_RELAY", ""))
+	c.ReachServeRendezvous = splitList(g("REACH_SERVE_RENDEZVOUS", ""))
+	c.ReachServeKeyFile = strings.TrimSpace(g("REACH_SERVE_KEY_FILE", ""))
+	c.ReachServePunch = strings.ToLower(strings.TrimSpace(g("REACH_SERVE_PUNCH", "")))
+	c.ReachServePunchBind = strings.TrimSpace(g("REACH_SERVE_PUNCH_BIND", ""))
+	c.ReachServePunchTCP = strings.ToLower(strings.TrimSpace(g("REACH_SERVE_PUNCH_TCP", "")))
+	c.ReachServePortMap = strings.TrimSpace(g("REACH_SERVE_PORTMAP", ""))
+	c.ReachServeSTUN = splitList(g("REACH_SERVE_STUN", ""))
+	c.ReachServeCAFile = strings.TrimSpace(g("REACH_SERVE_CA_FILE", ""))
+	c.ReachServeAPI = strings.ToLower(strings.TrimSpace(g("REACH_SERVE_API", "")))
+	c.ReachServeAllowPrivate = strings.ToLower(strings.TrimSpace(g("REACH_SERVE_ALLOW_PRIVATE", "")))
+	c.ReachServeMaxConns = int(num("REACH_SERVE_MAX_CONNS", float64(c.ReachServeMaxConns)))
 	c.SettingsShares = strings.ToLower(strings.TrimSpace(g("SETTINGS_SHARES", "off")))
 	c.SettingsSharesMax = int(num("SETTINGS_SHARES_MAX", float64(c.SettingsSharesMax)))
 	c.AccountsAccept = strings.ToLower(strings.TrimSpace(g("ACCOUNTS_ACCEPT", "off")))
@@ -1646,6 +1669,10 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_SETTINGS_SHARES_MAX must be 1-100000")
 	}
 	if err := validReachRendezvousConfig(c); err != nil {
+		return err
+	}
+	// SECURITY: ADR-026 phase 6 in-process agent settings, fail closed (reach_serve.go).
+	if _, err := validReachServeConfig(c); err != nil {
 		return err
 	}
 	if err := validHubAccountsConfig(c); err != nil {

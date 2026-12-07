@@ -139,7 +139,7 @@ Codex's `linux-sandbox` (Apache-2.0), credited in `NOTICE`.
 - **Windows:** needs Windows 11 with the MXC base-container API; MXC is new (preview-grade). Programs on `PATH`
   outside the read roots (for example a per-user Python) do not start until toolchain packs (NB5) exist.
 - **Packaging:** the installers do not yet put the programs into `native-bin/` (section 4); follow-up.
-- **Scope:** node mode only (no gateway mode in the desktop's Built-in engine), no reach relays, no macOS, no
+- **Scope:** node mode only (no gateway mode in the desktop's Built-in engine), no macOS, no
   universal copy (`P2P_SANDBOX_COPY_KIND=universal` needs the container backend). There is no `linux.backends`
   flow key yet; Linux copies go to any accepted Linux runner.
 

@@ -190,7 +190,7 @@ func newSession(cfg Config, ol *Ollama, platform map[string]any) (*Node, error) 
 	if err != nil {
 		return nil, err
 	}
-	gw, err := NewGatewayClient(cfg.GatewayURL, cfg.TLS, 30*time.Second, cfg.GatewayProxy)
+	gw, err := NewGatewayClientReach(cfg.GatewayURL, cfg.TLS, 30*time.Second, cfg.GatewayProxy, cfg.Reach)
 	if err != nil {
 		return nil, err
 	}

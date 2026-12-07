@@ -72,6 +72,8 @@ type UpstreamConfig struct {
 	TLS TLSConfig `json:"tls"`
 	// GatewayProxy: optional HTTP CONNECT relay for this upstream (https only), like the top-level key.
 	GatewayProxy string `json:"gateway_proxy"`
+	// Reach: this upstream's own relay dialer (ADR-026 phase 6), like the top-level `reach` key; never inherited.
+	Reach ReachConfig `json:"reach"`
 	// Weight: parallel mode share, 1-100, default 1.
 	Weight int `json:"weight"`
 	// Mode: this upstream's trust mode (PUBLIC, PRIVATE, ...); empty = the node's own `mode`.
@@ -192,6 +194,9 @@ func validateUpstreams(c *Config) error {
 				return cfgErr("upstreams[%d]: %v", i, err)
 			}
 		}
+		if err := validateReach(u.Reach, fmt.Sprintf("upstreams[%d].reach", i), u.GatewayURL, u.GatewayProxy, false); err != nil {
+			return err
+		}
 		if u.Weight == 0 {
 			u.Weight = 1
 		}
@@ -269,7 +274,8 @@ func upstreamConfig(main Config, u UpstreamConfig, workspaceRoot string) Config 
 	c := main
 	c.GatewayURL, c.GatewayID, c.GatewayPublicKeyHex = u.GatewayURL, u.GatewayID, u.GatewayPublicKeyHex
 	c.EnrollTokenFile, c.EnrollTokenValue = u.EnrollTokenFile, ""
-	c.TLS, c.GatewayProxy = u.TLS, u.GatewayProxy
+	// SECURITY: the main gateway's relays never carry another upstream's connection (CWE-441).
+	c.TLS, c.GatewayProxy, c.Reach = u.TLS, u.GatewayProxy, u.Reach
 	if u.Mode != "" {
 		c.Mode = u.Mode
 	}
