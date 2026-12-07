@@ -286,6 +286,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/net_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/net_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/nexus_compat_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/nexus_council.go
+644 P2P-AI-Gateways/Go/internal/gateway/nexus_council_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/nexus_fabric_config.go
 644 P2P-AI-Gateways/Go/internal/gateway/nexus_fabric_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/nexus_parity.go

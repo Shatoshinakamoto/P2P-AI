@@ -1830,3 +1830,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_100007Z_nexus-council-live_ca201f6,2026-12-07T10:00:07Z,nexus-council-live,ca201f6,claude/project-thread-hkmdqq (E9c),cloud container,pass,,,,E9c live councils: real gateway + real nexus-runtime (qwen2.5 0.5B q8_0)
 2026-12-07_100021Z_volunteer_347a3a9,2026-12-07T10:00:21Z,volunteer,347a3a9,,cloud container,pass,135,0,6,All volunteer setup suites after the NAT-ed upstreams change
 2026-12-07_100142Z_gateway_ca201f6,2026-12-07T10:01:42Z,gateway,ca201f6,claude/project-thread-hkmdqq (E9b+E9c),cloud container,pass,1,0,0,E9c councils: Go gateway package tests
+2026-12-07_100425Z_gateway_2284ce0,2026-12-07T10:04:25Z,gateway,2284ce0,claude/project-thread-hkmdqq (E9b+E9c),cloud container,pass,1,0,0,"E9b+E9c gateway tests after merging main (694, 695)"
+2026-12-07_100656Z_node-go_2284ce0,2026-12-07T10:06:56Z,node-go,2284ce0,claude/project-thread-hkmdqq (E9b+E9c),cloud container,pass,1,0,0,"E9b+E9c node tests after merging main (694, 695)"

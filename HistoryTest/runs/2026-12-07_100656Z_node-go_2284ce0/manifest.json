@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "733a06262044eb6616dd2acd285d6945db3bd599915f5e764e13b0da99697a9a",
+   "size": 1419
+  },
+  "command.txt": {
+   "sha256": "e12049f51f1356c8b02d71a0c278a9320a45401e25b69f3c08264f5d221400e0",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "1ad239e4a6f2b55643ddc77b771f67faac292732f0cd5619ece7322507e5fa33",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "b324d27ac641233b57f987595d39d88ac43d2bf55c4317957cc3eabe142b7896",
+   "size": 71
+  },
+  "results/summary.txt": {
+   "sha256": "13f3bd9142f336b52890ff69184ff8ed03cd38a68c69698726e325547950c286",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f9e4aeeb54bf58ee1b151c4320ca0a31cf96c37948ebc75ea2825b2e7d809f73",
+  "run_id": "2026-12-07_100425Z_gateway_2284ce0"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-hkmdqq (E9b+E9c)",
+  "collected_utc": "",
+  "commit": "2284ce0d6baed947049f9092a1fa868179309d7f",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T10:06:56Z",
+  "dirty": false,
+  "duration_s": 55.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_100656Z_node-go_2284ce0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E9b+E9c node tests after merging main (694, 695)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
