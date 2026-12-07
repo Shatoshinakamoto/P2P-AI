@@ -140,8 +140,8 @@ function RelayOfferPanel({ port, name, st }: { port: number; name: string; st: i
           <Row label="Connections">{st.dials_ok} carried, {st.dials_refused} refused, {st.dials_failed} failed</Row>
           <Row label="Traffic">{bytes(st.bytes_up)} to gateways / {bytes(st.bytes_down)} back</Row>
           <Row label="Direct-path help">{st.punches_ok} worked, {st.punches_failed} did not</Row>
-          <Row label="Limits reached">{st.quota_hits} {st.quota_hits === 1 ? "request" : "requests"} refused at a rate or size limit</Row>
-          {st.top.length > 0 && <GatewayTable rows={st.top.map((g) => ({ gateway: g.gateway, ok: g.dials_ok, refused: 0, failed: 0, bytes_up: g.bytes_up, bytes_down: g.bytes_down, last: "" }))} bytesShown />}
+          <Row label="Limits reached">{st.quota_hits ?? 0} {st.quota_hits === 1 ? "request" : "requests"} refused at a rate or size limit</Row>
+          {(st.top ?? []).length > 0 && <GatewayTable rows={(st.top ?? []).map((g) => ({ gateway: g.gateway, ok: g.dials_ok, refused: 0, failed: 0, bytes_up: g.bytes_up, bytes_down: g.bytes_down, last: "" }))} bytesShown />}
           <EventLine label="Last problem" ev={st.last_problem} none="None." />
         </div>
       )}
