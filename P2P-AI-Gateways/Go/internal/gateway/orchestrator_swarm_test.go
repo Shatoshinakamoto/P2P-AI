@@ -11,10 +11,11 @@ import (
 	"time"
 )
 
-// swarmCaps is a node capability record with a valid native lane and the given swarm record.
-func swarmCaps(engine string, swarm Map) Map {
+// orchSwarmCaps is a node capability record with a valid native lane and the given swarm record.
+func orchSwarmCaps(engine string, swarm Map) Map {
 	native := Map{"profile_version": float64(1), "engine_version": "0.9.0"}
 	if swarm != nil {
+		swarm["grants_v1"] = true
 		native["swarm"] = swarm
 	}
 	return Map{"model_engine": engine, "nexus_native": native}
@@ -22,17 +23,19 @@ func swarmCaps(engine string, swarm Map) Map {
 
 func TestOrchSwarmCapable(t *testing.T) {
 	key := strings.Repeat("ab", 32)
-	if !orchSwarmCapable(swarmCaps("nexus-runtime", Map{"key": key, "inference": true})) {
+	if !orchSwarmCapable(orchSwarmCaps("nexus-runtime", Map{"key": key, "inference": true})) {
 		t.Fatal("a valid swarm record was not recognised")
 	}
 	for name, caps := range map[string]Map{
-		"no swarm":        swarmCaps("nexus-runtime", nil),
-		"inference false": swarmCaps("nexus-runtime", Map{"key": key, "inference": false}),
-		"inference text":  swarmCaps("nexus-runtime", Map{"key": key, "inference": "true"}),
-		"short key":       swarmCaps("nexus-runtime", Map{"key": "ab", "inference": true}),
-		"upper key":       swarmCaps("nexus-runtime", Map{"key": strings.ToUpper(key), "inference": true}),
-		"no native lane":  {"model_engine": "nexus-runtime", "nexus_native": Map{"swarm": Map{"key": key, "inference": true}}},
-		"not a map":       {"nexus_native": "swarm"},
+		"no swarm":        orchSwarmCaps("nexus-runtime", nil),
+		"inference false": orchSwarmCaps("nexus-runtime", Map{"key": key, "inference": false}),
+		"inference text":  orchSwarmCaps("nexus-runtime", Map{"key": key, "inference": "true"}),
+		"short key":       orchSwarmCaps("nexus-runtime", Map{"key": "ab", "inference": true}),
+		"upper key":       orchSwarmCaps("nexus-runtime", Map{"key": strings.ToUpper(key), "inference": true}),
+		"no native lane":  {"model_engine": "nexus-runtime", "nexus_native": Map{"swarm": Map{"grants_v1": true, "key": key, "inference": true}}},
+		"no grants_v1": {"model_engine": "nexus-runtime", "nexus_native": Map{"profile_version": float64(1),
+			"engine_version": "0.9.0", "swarm": Map{"key": key, "inference": true}}},
+		"not a map": {"nexus_native": "swarm"},
 	} {
 		if orchSwarmCapable(caps) {
 			t.Errorf("%s: accepted", name)
@@ -41,11 +44,11 @@ func TestOrchSwarmCapable(t *testing.T) {
 	ae, _ := orchSetup(t, nil)
 	a := ae.gw.attach
 	loaded := map[string]string{"x:671b": "d"}
-	if c := a.claimOf(loaded, nil, swarmCaps("nexus-runtime", Map{"key": key, "inference": true}), nil, nil); !c.Swarm || c.Pool != "big_nexus" {
+	if c := a.claimOf(loaded, nil, orchSwarmCaps("nexus-runtime", Map{"key": key, "inference": true}), nil, nil); !c.Swarm || c.Pool != "big_nexus" {
 		t.Fatalf("nexus swarm claim: %+v", c)
 	}
 	// SECURITY: an Ollama node cannot claim a swarm place, whatever its record says.
-	if c := a.claimOf(loaded, nil, swarmCaps("ollama", Map{"key": key, "inference": true}), nil, nil); c.Swarm {
+	if c := a.claimOf(loaded, nil, orchSwarmCaps("ollama", Map{"key": key, "inference": true}), nil, nil); c.Swarm {
 		t.Fatalf("ollama swarm claim: %+v", c)
 	}
 }
@@ -101,4 +104,47 @@ func TestOrchSwarmHalfOfTheNexusPool(t *testing.T) {
 	if orchSwarmKey("big_ollama") != "" || orchSwarmKey("medium_nexus") != "swarm_medium" {
 		t.Fatal("orchSwarmKey")
 	}
+}
+
+// TestOrchSlotSwarmGate: on a Dev-Orchestrator only slot nodes holding a measured swarm place may join a grant; the
+// owner's token nodes and gateways outside slot mode follow the E10 rules alone.
+func TestOrchSlotSwarmGate(t *testing.T) {
+	ae, _ := orchSetup(t, nil)
+	a := ae.gw.attach
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.peers["own"] = &attachedPeer{peerID: "own"}
+	a.peers["slot"] = &attachedPeer{peerID: "slot", open: true}
+	if !a.slotSwarmLocked("own") {
+		t.Fatal("an owner node was gated")
+	}
+	if a.slotSwarmLocked("slot") {
+		t.Fatal("a slot node with no entry may join")
+	}
+	e := &orchEntry{pool: "big_nexus", state: slotHeld, measured: true}
+	a.slots.entries["slot"] = e
+	if a.slotSwarmLocked("slot") {
+		t.Fatal("a single-node place may join")
+	}
+	e.swarm = true
+	if !a.slotSwarmLocked("slot") {
+		t.Fatal("a measured swarm place was refused")
+	}
+	for name, f := range map[string]func(){
+		"unmeasured": func() { e.measured = false },
+		"standby":    func() { e.state = slotStandby },
+		"no pool":    func() { e.pool = "" },
+	} {
+		e.measured, e.state, e.pool = true, slotHeld, "big_nexus"
+		f()
+		if a.slotSwarmLocked("slot") {
+			t.Errorf("%s: may join", name)
+		}
+	}
+	saved := a.slots
+	a.slots = nil
+	if !a.slotSwarmLocked("slot") {
+		t.Error("outside slot mode the gate applied")
+	}
+	a.slots = saved
 }

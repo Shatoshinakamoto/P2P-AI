@@ -49,7 +49,6 @@ import (
 	"io"
 	"log"
 	"math"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -264,9 +263,6 @@ func (a *nodeAttach) claimOf(loaded map[string]string, sizes map[string]float64,
 	return c
 }
 
-// orchSwarmKeyRe is a NEXUS swarm identity key (Ed25519 public key, 64 lowercase hex).
-var orchSwarmKeyRe = regexp.MustCompile(`^[0-9a-f]{64}$`)
-
 // orchSwarmCapable reports whether a node's capabilities say it can join NEXUS swarms for inference: a valid native
 // lane record (nativeVersionOf) whose `swarm` holds a 64-hex key and `inference: true` (ADR-038 E10 spec 2.1; the node
 // sends it only when its owner set nexus_swarm_grants).
@@ -276,11 +272,10 @@ func orchSwarmCapable(caps Map) bool {
 	if nativeVersionOf(caps) == "" {
 		return false
 	}
-	rec, _ := caps["nexus_native"].(Map)
-	sw, _ := rec["swarm"].(Map)
-	key, _ := sw["key"].(string)
-	inf, _ := sw["inference"].(bool)
-	return inf && orchSwarmKeyRe.MatchString(key)
+	// SECURITY: the same strict parser the grant path uses (nexus_swarm.go, E10): grants_v1 true, a 64-hex key, exact
+	// types; anything else fails closed (CWE-345, CWE-20).
+	rec := parseSwarmCaps(caps)
+	return rec != nil && rec.Inference
 }
 
 // orchSwarmKey is the swarm-half counter of a Nexus pool ("big_nexus" -> "swarm_big"), "" for other pools.
@@ -547,6 +542,20 @@ func (a *nodeAttach) slotRoutingLocked(id string) (hold string, overflow bool) {
 		return "slot class is being measured (ADR-039 M3c)", false
 	}
 	return "", e.pool == ""
+}
+
+// slotSwarmLocked reports whether peer id may be a member of a swarm grant here (ADR-039 M6). Outside slot mode, and
+// for the owner's own token nodes (not open), the E10 rules alone decide. A tokenless slot node must hold a measured
+// pool place and a swarm place (the swarm half, choice O9). Caller holds a.mu.
+// SECURITY: fail closed: a slot node with no entry, still being measured, on standby or outside the swarm half never
+// joins a grant, so helpers cannot be drawn into more work than their place allows (NIST AC-6, CWE-770).
+func (a *nodeAttach) slotSwarmLocked(id string) bool {
+	p := a.peers[id]
+	if a.slots == nil || p == nil || !p.open {
+		return true
+	}
+	e := a.slots.entries[id]
+	return e != nil && e.swarm && e.measured && e.state == slotHeld && e.pool != ""
 }
 
 // slotMeasureLocked marks e as measuring and reports whether a measurement should start: the node is routed, has a
