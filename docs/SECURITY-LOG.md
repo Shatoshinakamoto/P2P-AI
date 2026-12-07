@@ -1,3 +1,14 @@
+## 2026-12-06 — Desktop setup gated by minimum hardware
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-78, CWE-88, CWE-79, CWE-400
+- **Severity:** no CVSS (no vulnerability; new controls)
+- **Affected:** `P2P-AI-Desktop/core/src/{hardware.rs,options.rs,lib.rs}`, `P2P-AI-Desktop/app/src-tauri/src/main.rs`, `P2P-AI-Desktop/app/src/{model.ts,ipc.ts,state.tsx,pages/Setup.tsx,components/HardwareCheck.tsx}`, `deploy/volunteer/options.json`, `scripts/volunteer_options.py`
+- **What changed:** the app probes hardware with fixed programs and greys out choices the computer cannot run; the shell re-checks the request before `setup.sh` runs.
+- **Why it is secure now:** probes are fixed programs with argument lists; the only variable parts are the setup folder after `--` for `df` and one checked ASCII drive letter in the PowerShell script (CWE-78, CWE-88); probe output is bounded to 16 KB and reduced to digits or fixed vendor words (CWE-20, CWE-400); requirement texts are bounded plain text validated in Python and Rust and rendered as React text (CWE-79); `run_setup` refuses a request the computer cannot run, so a changed webview cannot bypass the gate (NIST SI-10). "Show anyway" (`hardware_override`, confirmed once, not saved) skips only the hardware check, never the allow-lists or `opens` confirmations (accepted: this is a usability gate). Unreadable facts are treated as met (fail-open by design: this is a usability gate, not access control; setup.sh keeps its own KVM and memory checks).
+- **Dependencies:** none added.
+- **Verification:** core `cargo test` (all pass, 9 new), `cargo clippy` on the core lib (new code clean) and the shell, `npm test` 39/39, `tsc`, `volunteer_options.py check`, `setup_bundle.py check`. HistoryTest runs: `HistoryTest/runs/2026-12-06_111351Z_desktop_ef0e716` (cloud, pass), `2026-12-06_111628Z_desktop_010dcc5` (PC probe, pass), `2026-12-06_114346Z_desktop_304fc6c` (PC click-through 6/6, pass).
+
 ## 2026-12-07 — Master scope grants (NR-13, RS-2b)
 - **Type:** hardening (new opt-in remote admin read path with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-347, CWE-294, CWE-345, CWE-863, CWE-269, CWE-770, CWE-209

@@ -1,0 +1,11 @@
+id: 2026-12-06_114346Z_desktop_304fc6c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.0
+commit: 304fc6cf
+machine: pc

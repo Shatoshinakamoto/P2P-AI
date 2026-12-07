@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7504572afb0e10a144920daac491dfa0a728b4b17d5fab1258e1d660ec1c6bf6",
+   "size": 1590
+  },
+  "command.txt": {
+   "sha256": "71366fd8557717682d5f0f465dd0640ea358403d0e3e353ac90680a62882f4f3",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "f5afa823c96b3312d7a53da6befd70dccba47149ae2e5f4666c228d62da98215",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a749b4bff64bb5faba1387eb96a48fb0f7872a008581553e68c96faf89ee2b68",
+   "size": 2337
+  },
+  "results/summary.txt": {
+   "sha256": "f622ea65a2b9670caacbf423f060a844cc531fc5f9d35a3dac798dd5aa50fd24",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5408a92562ff8887af586e1a0ea769a47d15cd5d73ec4e54685c16a918eca528",
+  "run_id": "2026-12-06_064906Z_desktop_80466e6"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-hzfols",
+  "collected_utc": "",
+  "commit": "ef0e716029874df22cd9b1ede6800668f83c83cc",
+  "count_unit": "",
+  "date_utc": "2026-12-06T11:13:51Z",
+  "dirty": false,
+  "duration_s": 8.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_111351Z_desktop_ef0e716",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hardware gating of setup options (cloud)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

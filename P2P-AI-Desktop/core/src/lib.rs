@@ -40,6 +40,9 @@
 //! Windows jobs on this computer (setup.sh --windows-jobs codex-elevated, ADR-037 P2) use [`winjobs`]: where the
 //! runner and the Codex helper are, what the helper answers, and the runner's fixed settings.
 //!
+//! Minimum hardware per option ([`hardware`], 2026-12-06): the facts of this computer and which choices it can run;
+//! the Setup page greys out the rest with the reason, and the shell refuses them again before setup runs.
+//!
 //! Dependencies: serde and serde_json (parsing), regex (the list's patterns); see Cargo.toml.
 
 pub mod account;
@@ -54,6 +57,7 @@ pub mod experimental_control;
 pub mod federation;
 pub mod file_history;
 pub mod gwsettings;
+pub mod hardware;
 pub mod host;
 pub mod insight;
 pub mod issue;

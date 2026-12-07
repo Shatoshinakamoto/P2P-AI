@@ -54,6 +54,7 @@ Each option:
 | `cost` | no | string | | Disk or memory it takes |
 | `warns` | no | list of `{is, text}` | `is` must be one of the option's choices; `text` plain, at most 300 characters | A warning shown under the field while that value is chosen, e.g. the cost of `master: off` (ADR-032 phase 2, added 2026-11-21 for the maintainer's request that people know what opting out costs). Checked by `volunteer_options.py check`, the Rust core and the view; rendered as text only (CWE-79) |
 | `recommended` | no | bool, or one of the option's choices | only on `bool` and `choice` options; must pass the option's own rules | The value the desktop app preselects for a new setup: the all-in-one layout (added 2026-11-23 for the maintainer's request that the all-in-one be the default). `setup.sh`'s own `default` stays minimal, so scripts are unchanged. An option with `opens` is still confirmed twice. Checked by `volunteer_options.py check` and the Rust core (CWE-20, CWE-798) |
+| `hardware` | no | a hardware object (below) | only on `bool` and `choice` options, and on a choice entry (`choices[].hardware`), never on an option's default choice; also allowed once at the top level | The least hardware this option (when switched on) or this choice value needs. The desktop app greys it out on a computer that lacks it and shows the shortfall plus `why`; the top-level entry is the minimum for any container setup (Docker or Podman), and when it fails the whole form and **Set up** are greyed out. Added 2026-12-06 for the maintainer's request (Pheonix) that the Setup page only offer what the computer can run ([features/hardware-gating.md](../features/hardware-gating.md)). Checked by `volunteer_options.py check` and the Rust core; the Rust shell refuses a request that breaks it (CWE-20, NIST SI-10) |
 | `presets` | no | list of `{label, value, hint?}`, at most 4 | only on a `text` option with a `pattern`; each `value` must pass that pattern and must not start with `-` | Buttons beside the field that fill in a fixed value, e.g. **Use TandemForge template** on `stun-servers` (ADR-032 phase 1, added 2026-11-21 for the maintainer's request). Checked by `volunteer_options.py check`, the Rust core (fails the whole list closed) and the view (CWE-20, CWE-88) |
 
 "Plain text" means letters, digits, spaces and `. , : ; ' ( ) / + % = _ - ? ! "`. No `<`, `>`, `&` or backticks, so a
@@ -122,3 +123,46 @@ All entries were added on 2026-11-15 by the restructure thread at Pheonix's requ
 ## Test evidence
 
 - 2026-11-15: [HistoryTest/runs/2026-11-15_064636Z_volunteer_9d49247](../../HistoryTest/runs/2026-11-15_064636Z_volunteer_9d49247/RUN.md), checker tests 13 of 13, `check` and `render --check` pass.
+
+## Hardware objects (`hardware`)
+
+Added 2026-12-06 ([features/hardware-gating.md](../features/hardware-gating.md)). Every key but `why` is optional; a
+fact the app cannot read on a computer never blocks (it counts as met). Unknown keys are refused.
+
+| Key | Type | Allowed | Meaning |
+|---|---|---|---|
+| `why` | string | 1-300 plain-text characters | Shown under the shortfall: why this needs the hardware |
+| `os` | list | `windows`, `linux`, `macos` | Runs only on these operating systems |
+| `cpus` | integer | 1-256 | Least logical processors (threads) |
+| `ram_gib` | integer | 1-1024 | Least total memory in GB |
+| `ram_plus_option` | option id | a `number` option | Adds that option's value to `ram_gib` (e.g. the Windows VM's memory) |
+| `disk_gib` | integer | 1-4096 | Least free disk on the setup folder's drive, GB |
+| `disk_plus_option` | option id | a `number` option | Adds that option's value to `disk_gib` |
+| `virtualization` | list | `windows`, `linux`, `macos` | Hardware virtualization (VT-x / AMD-V) must be on, on these systems |
+| `vram_gib` | integer | 1-1024 | Least GPU memory, GB (unified memory counts three quarters of the main memory) |
+| `gpus` | integer | 1-16 | Least number of GPUs |
+| `gpu_vendor` | string | `nvidia`, `amd`, `apple` | A GPU of this vendor must be present |
+| `rocm` | bool | | Linux: `/dev/kfd` (AMD ROCm driver) must exist |
+
+### Entries (all added 2026-12-06, requested by Pheonix; approve changes in a PR to `deploy/volunteer/options.json`)
+
+| Where | Needs | Why it is there |
+|---|---|---|
+| top level (any container setup) | 2 threads, 4 GB memory, 20 GB free disk, virtualization on Windows and macOS | Docker Desktop and Podman run a Linux VM on Windows and macOS; 4 GB is Docker Desktop's own stated minimum ([Docker docs](https://docs.docker.com/desktop/setup/install/windows-install/)); the images need about 20 GB. Docker Engine on Linux needs no virtualization |
+| `windows` (Windows VM) | Windows or Linux; virtualization; 4 threads; 4 GB + `windows-ram`; 10 GB + `windows-disk` | The VM runs under QEMU with KVM; setup's own memory check is the VM's memory plus 4 GB; macOS has no KVM for containers |
+| `universal` | 8 GB memory, 15 GB disk | Second node with an image of about 6 GB |
+| `nexus` | 4 threads, 8 GB memory, 15 GB disk | One-time Rust and Node.js build from source |
+| `browser` | 8 GB memory | Headless Chromium, about 1 GB beside the stack |
+| `website` | 8 GB memory | About 1 GB beside the gateway |
+| `split-model` | 2 GPUs | A split needs two GPUs |
+| `windows-jobs: codex-elevated` | Windows | Codex's Windows sandbox exists only on Windows |
+| `linux: dev-all-debian12` | 30 GB disk | The everything image is about 5 GB on top of the rest |
+| `hardware: gpu-small` / `gpu-large` | 8 / 16 GB GPU memory | Sizes measured in the GPU pass (PR #496) |
+| `hardware: unified-64` / `unified-128` | 64 / 128 GB memory | The profiles' models and contexts (setup.sh table) |
+| `gpu: nvidia` | an NVIDIA GPU | The NVIDIA overlay |
+| `gpu: amd` | Linux, an AMD GPU, ROCm | setup.sh refuses `--gpu amd` elsewhere |
+| `split-backend: cuda` / `rocm` / `hip` / `metal` | NVIDIA / AMD / AMD / macOS with Apple GPU | The backend's own hardware |
+
+Risks of misconfiguring: a too-high entry hides an option from computers that could run it (people lose a feature,
+no security loss); a too-low entry lets setup start and fail later with setup.sh's own message. Keep numbers to what
+the component documents or was measured at, and cite it in `why`.
