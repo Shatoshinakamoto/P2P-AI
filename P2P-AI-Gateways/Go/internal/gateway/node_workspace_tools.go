@@ -140,6 +140,9 @@ type toolCall struct {
 	// scope is what a process session belongs to (shell_session_tools.go): the agent run or mission
 	// that made the call; empty for direct calls (the key's own session). Set by execWorkspaceTool.
 	scope string
+	// peerID and node name the tools node that ran the call (set by runHostTool once queued; "" when the call ran
+	// in the gateway or on a runner without a contributor). Read by the solved-run bonus (run_bonus.go, P11-8).
+	peerID, node string
 }
 
 // toolRunner runs a checked call and returns the JSON answer for the client.
@@ -797,6 +800,7 @@ func runHostTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 	}
 	a.wsync.tools[slot] = true
 	a.wsync.toolCalls++
+	c.peerID, c.node = p.peerID, p.node.Name
 	cp := *st // the copy cannot change while the call runs (sync and delta refuse)
 	a.wsync.mu.Unlock()
 	defer func() {

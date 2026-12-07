@@ -114,6 +114,11 @@ beyond the existing module set (`govulncheck -scan symbol ./...`).
 
 * Engine routing covers plain chat requests and, from NR-5, agent runs (headers on the run-start request:
   policies, climb/custom routes, and the run-only `until-solved[:tiers]` / `ladder-bounce[:tiers]`, `run_route.go`).
+* `until-solved-index[:tiers]` (P11-4, `ladder_index.go`) uses built-in priors (rung cost 4^r, pass rates easy
+  0.90-0.99 and hard 0.05-0.90 over four rungs, resampled for other ladder lengths, overhead V = 4, prior 50 % easy).
+  They come from the pass-11 model, not from real route records. In a seeded simulation under those priors it costs
+  19 % less per solved task than the fixed two-failure rule (`TestIndexBeatsFixedTwoFailureRule`). Real runs can
+  differ, so it stays opt-in until a PC eval compares the two on the same tasks.
   Runs started by Autopilot missions carry no headers and keep ADR-038's tool-run preference.
 * Shard routing: agent runs stick to a home shard and project copies pair with it (NR-6, auto clusters on); plain chat requests do not use shards. Pairing learns a project's home from its runs, so a project's first copy (before any run) is placed by load only. Hubs show member shards but do not route on them yet (NR-13).
 * The heaviness weights are starting points; they must be tuned on a replayed trace (NR-14) before `auto` becomes a
