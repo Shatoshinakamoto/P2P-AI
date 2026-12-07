@@ -205,6 +205,17 @@ def test_auto_orch(self) -> None:
     self.stub["PICK_OUT"] = PICK + "role=gateway\n"
     self.refused(self.node("--force", "--also-join", "auto-orch", *d, "--help-dev-orchestrators", "auto"), 6,
                  "unexpected role")
+    # ADR-039 follow-up: --master-root-keys goes into the pick config (only the master-signed verified list counts)
+    # and into .env for the desktop; a malformed key is refused before anything runs (CWE-20).
+    rk = "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="  # the public key of the fixed test seed 32x07
+    self.stub["PICK_OUT"] = PICK + "role=dev-orchestrator\n"
+    self.ok(self.node("--force", "--also-join", "auto-orch", *d, "--help-dev-orchestrators", "auto",
+                      "--master-root-keys", rk + "," + rk.replace("6", "7", 1)))
+    self.assertEqual(json.loads(self.pick_in.read_text())["master_root_keys"], [rk, rk.replace("6", "7", 1)])
+    self.assertIn("P2P_MASTER_ROOT_KEYS=" + rk + ",", (self.dir / ".env").read_text())
+    for bad in ("x", rk + ",", rk + "," + rk + "," + rk, rk[:-2] + "B=", '"]}, "x": ["' + rk):
+        self.refused(self.node("--force", "--also-join", "auto-orch", *d, "--help-dev-orchestrators", "auto",
+                               "--master-root-keys", bad), 2, "--master-root-keys")
 
 
 @_test

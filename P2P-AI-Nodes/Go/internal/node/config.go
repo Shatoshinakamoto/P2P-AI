@@ -239,6 +239,11 @@ type Config struct {
 	// HelpDevAllowUnverified (ADR-039 M5, default false): with help_dev_orchestrators "auto", also pick hubs no
 	// directory names as published by a signed-in person. SECURITY-WARNING: for a private network or a test.
 	HelpDevAllowUnverified bool `json:"help_dev_allow_unverified"`
+	// MasterRootKeys (ADR-039 follow-up, default none): the master registry's root public keys (base64, 32 bytes,
+	// one or two during a rotation). With them, a hub counts as account-verified only when a directory serves a
+	// master-signed list naming it (GET /v1/adverts/verified, master_list.go); the directory's unsigned
+	// operator_verified field is then ignored. A public key, not a secret: take it only from the project.
+	MasterRootKeys []string `json:"master_root_keys"`
 	// SeparateNodeKeys: each extra upstream gets its own node key (identity_key_file + "." + name) so upstreams
 	// cannot link the node; default true (nil = true). false shares the main key.
 	SeparateNodeKeys *bool `json:"separate_node_keys"`
