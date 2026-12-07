@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7a541dff3271b0bbc944d6b740503debd888bb03f6098363e1d501ecf4130450",
+   "size": 1380
+  },
+  "command.txt": {
+   "sha256": "166301bc673994fe0c507f1c57339902db8814c68745dba30245b58b75cb1049",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "6d93100a7bf8082e2831fa691d2fad47eb169721932cec8081bff119febde7bb",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "5b8458426a6f0da3c16fe9a557b3e21c7d0f9bfa740b5c8b1dc01c56f06869fa",
+   "size": 73
+  },
+  "results/summary.txt": {
+   "sha256": "e95e6a5952c869abbf50e576aa1d9f2d7666ed5369bbdf189d48962f8d4c6463",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "095736502d2ee49908953c94d2b5c9ed46fc3a6a397dd30092da80a012ed6501",
+  "run_id": "2026-12-07_091156Z_reach-c-setup-merged_84e3834"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "PR 687",
+  "collected_utc": "",
+  "commit": "c82132fc5f0319f5e622ad8998cbcff963e4e2da",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T09:22:09Z",
+  "dirty": false,
+  "duration_s": 133.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_092209Z_gateway_c82132f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-7 gateway tests after merging main (685, 686)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

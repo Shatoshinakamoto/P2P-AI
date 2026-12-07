@@ -656,6 +656,7 @@ func (n *Node) refreshNexus() {
 	}
 	if l != nil {
 		l.x.handshake() // NR-8 native lane: handshake plus model list (native_lane.go)
+		n.recomputeSlots() // NR-7: free memory and the model set may have moved (slot_split.go)
 	}
 	if sent, _ := n.nexusSent.Load().(string); n.engineFingerprint() != sent {
 		_, _ = n.authed("/v1/node/capabilities", n.Capabilities()) // best effort; retried next check

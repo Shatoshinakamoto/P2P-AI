@@ -156,6 +156,8 @@ type nodeSched struct {
 	jobTokens, jobTokensAt float64
 	failRate               float64 // EWMA of request outcomes, 1 = failure
 	served                 int     // requests completed (for the explain output)
+	// laneInflight counts requests in flight per engine bucket (NR-7, engine_ledger.go).
+	laneInflight map[string]int
 }
 
 // SchedulerConfig holds the scheduling knobs (GATEWAY_* env, see config.go).
@@ -189,6 +191,8 @@ type NodeLease struct {
 	kv       float64   // extra context memory this request holds on res's device
 	start    float64
 	released bool
+	// bucket is the engine bucket counted in the node's laneInflight (NR-7), "" for distributed nodes.
+	bucket string
 	// shared is the request's memory reservation in Redis on a shared (HTTP-registered) node
 	// when several replicas share state (shared_sched.go); nil otherwise.
 	shared *Lease
@@ -466,6 +470,10 @@ func (r *Registry) excludeReason(n *Node, model string, now float64) string {
 	if n.JobLimit > 0 && n.Inflight >= n.JobLimit {
 		return "node is at its own job limit (max_concurrent_jobs)"
 	}
+	// NR-7: a dual-engine node's own slot split per engine (engine_ledger.go); only narrows (NIST AC-6).
+	if why := laneSlotReasonLocked(n, model); why != "" {
+		return why
+	}
 	if n.RatePerMin > 0 && r.jobTokensLocked(n, now) < 1 {
 		return "node is at its own rate limit (rate_limit_per_min)"
 	}
@@ -677,6 +685,7 @@ func (r *Registry) Saturated(model string, minTrust Trust) []*Node {
 		}
 		if (r.sched.MaxInflight > 0 && n.Inflight >= r.sched.MaxInflight) ||
 			(n.JobLimit > 0 && n.Inflight >= n.JobLimit) ||
+			laneSlotReasonLocked(n, model) != "" || // NR-7: its engine's slots are full, may free up
 			(n.RatePerMin > 0 && r.jobTokensLocked(n, now) < 1) ||
 			upstreamReasonLocked(n) != "" { // ADR-039 M2: full or on standby for now, may free up
 			out = append(out, n)
@@ -824,6 +833,8 @@ func (r *Registry) AcquireKV(n *Node, model string, need, kv float64) (*NodeLeas
 	res.KVGB += kv
 	res.LastUsed = now
 	n.Inflight++
+	bucket := laneAcquireLocked(n, model) // NR-7 per-engine count (engine_ledger.go)
+	r.demand.addLocked(bucket, now)
 	r.takeJobTokenLocked(n, now)
 	hook := r.onUnload
 	r.mu.Unlock()
@@ -832,7 +843,7 @@ func (r *Registry) AcquireKV(n *Node, model string, need, kv float64) (*NodeLeas
 			hook(n, x)
 		}
 	}
-	return &NodeLease{n: n, res: res, kv: kv, start: now, Why: why, shared: shared}, true
+	return &NodeLease{n: n, res: res, kv: kv, start: now, Why: why, shared: shared, bucket: bucket}, true
 }
 
 // Release ends a lease and records what happened. Safe to call once per lease; extra calls
@@ -852,6 +863,7 @@ func (r *Registry) Release(l *NodeLease, o Outcome) {
 	l.released = true
 	n, now := l.n, r.clock()
 	n.Inflight--
+	laneReleaseLocked(n, l.bucket) // NR-7
 	if l.res != nil {
 		l.res.Refs--
 		// The request's context memory is free again (never below 0, even if the resident was
@@ -1219,6 +1231,9 @@ func (r *Registry) schedStatusLocked(n *Node) Map {
 	// SECURITY: /v1/status needs the admin key, so scores are seen by admins only (CWE-359).
 	if rs := r.repStatusLocked(n, now); rs != nil {
 		out["reputation"] = rs
+	}
+	if ls := laneStatusLocked(n); ls != nil {
+		out["engine_ledger"] = ls // NR-7: per-engine slots, in-flight requests and resident memory
 	}
 	if up := upstreamStatusLocked(n); up != nil {
 		out["upstream"] = up // ADR-039 M2: what the node reports it can take from this gateway

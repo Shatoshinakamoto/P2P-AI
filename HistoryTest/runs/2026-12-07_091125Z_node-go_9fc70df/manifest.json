@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5f28fdaaadf743732c2c48cafdb9bc4502d3c62a9419a631a5b0731357cee91b",
+   "size": 1836
+  },
+  "command.txt": {
+   "sha256": "4ef35e4381c0a87902c04331c6d60605fec7544c5e84431a8add35f690470f12",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "c63eadbbe1db2e9eb34bb0c8e54e35d693f0cce28a723e69df2e3bd1fdeabdd8",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "9816a94cdba9884fe6a40077472b2f7806e5380ac8d91735212b872e446fd4c9",
+   "size": 1699
+  },
+  "results/summary.txt": {
+   "sha256": "96bf0cb186f35dd5427e9fd34f5b7b3ce5491a473abead872b3a0faef11ff6d2",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e90c76706c0cf77e546dc973da647794f212b3400b7660ffb514f5b686fc23be",
+  "run_id": "2026-12-07_090852Z_gateway_9fc70df"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-hkmdqq",
+  "collected_utc": "",
+  "commit": "9fc70df3428c0f12b3bcc2ad844d077cfa5e0699",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T09:11:25Z",
+  "dirty": false,
+  "duration_s": 54.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_091125Z_node-go_9fc70df",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W1 NEXUS runtime thread (NR-7)",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-7 node: full Go node suite with the dual-engine slot split",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
