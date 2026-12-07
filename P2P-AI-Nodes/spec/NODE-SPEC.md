@@ -738,7 +738,7 @@ See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_publi
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
 max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256,pin_only},
-status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go node only: sandbox_addr (loopback `127.0.0.1:<port>` of a Windows runner on the same computer, instead of sandbox_socket; ADR-036). Go and Python nodes: workspace_root (section 3.4). Python node only: gateway_dial, reach{relays,ca_file,allow_private_relay,punch,rendezvous,stun}, workspace_max_bytes. Go node only: web_socket, compose_socket, gateway_proxy,
+status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go node only: sandbox_addr (loopback `127.0.0.1:<port>` of a Windows runner on the same computer, instead of sandbox_socket; ADR-036). Go and Python nodes: workspace_root (section 3.4). Python node only: gateway_dial, workspace_max_bytes. Python and Go nodes (Go since 2026-12-07): reach{relays,ca_file,allow_private_relay,punch,rendezvous,stun}. Go node only: web_socket, compose_socket, gateway_proxy,
 mcp_host{enabled,node_path,read_only,call_timeout_s,max_concurrent,max_output_bytes,network_isolation} (section 3.4,
 `workspace_tool`; guide `docs/features/node-workspace-tools.md`).
 Go node only (ADR-038 E1, added 2026-12-01): model_engine (`auto` default | `ollama` | `nexus-proxy`; `nexus-runtime`
@@ -786,7 +786,7 @@ default 4), queue_depth (0-16, default 2), queue_wait_s (1-300, default 20), mai
 reserve_for_main (0-64, default 1; lowered to max_concurrent_jobs - 1 when larger). Any other value is a config error. Section 7
 says what they do. Guide: `docs/features/multi-upstream-nodes.md`.
 Go node only (ADR-039 M1b, added 2026-12-02): upstreams (list, at most max_upstreams - 1 entries) of
-`{name, kind, gateway_url, gateway_id, gateway_public_key_hex, enroll_token_file, tls{...}, gateway_proxy, weight, mode}`
+`{name, kind, gateway_url, gateway_id, gateway_public_key_hex, enroll_token_file, tls{...}, gateway_proxy, reach{...}, weight, mode}`
 (name 1-32 of `a-z0-9-`, unique, not `main`; kind `gateway` (default) | `dev-orchestrator`; the same gateway id or URL
 twice, including the main one, is a config error; other fields like the top-level keys; weight 1-100, default 1),
 main_weight (1-100, default 1), help_dev_orchestrators (`off` default | `ask` | `auto`; `off` refuses dev-orchestrator
@@ -869,6 +869,16 @@ name or password, path, query or fragment. It needs an `https://` `gateway_url` 
 never the token) and a fixed gateway, so it is a config error together with `discovery` `"auto"`, with an http
 `gateway_url`, or in any other shape (exit 2). The node never takes a proxy from `HTTP_PROXY`, `HTTPS_PROXY` or
 similar variables, with or without this key. Empty => a direct connection.
+
+`reach` (object, default empty; Python node since 2026-11-17, Go node since 2026-12-07, ADR-026 phase 6,
+`docs/features/native-reach.md`): the node's own relay and hole-punch dialer for a gateway behind NAT. Keys:
+`relays` (0-4 public `https` URLs), `rendezvous` (0-4 `https` URLs), `stun` (0-4 `host:port`, required without relays),
+`punch` (bool, default `true`), `ca_file` (PEM bundle for the relays' TLS; empty = system roots), `allow_private_relay`
+(bool, default `false`; LAN and tests only). With relays or rendezvous set, `gateway_url` must be
+`https://<gateway id>.reach.p2p-ai.invalid:PORT`; it is a config error together with `gateway_proxy`, in `discovery`
+`"auto"` (Go: filled from each picked advert there), with duplicates, more than 4 entries, a private relay without
+`allow_private_relay`, rendezvous with `punch` false, or no relay and no STUN server (exit 2). The node's TLS runs end
+to end inside every path. Go: each `upstreams[]` entry may carry its own `reach`; the main one is never inherited.
 
 `auto_load` (bool, default `false`; implemented by all five nodes, each with tests): on each cycle, when Ollama reports
 no loaded model, load the first `allowed_models` entry that is already installed (or the first installed recommended

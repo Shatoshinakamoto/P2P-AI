@@ -1,0 +1,16 @@
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	44.813s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach	21.499s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/reachagent	[no test files]
+--- PASS: TestConfigSchemaMatchesConfig (0.00s)
+--- PASS: TestDiscoveryMatchesSharedVectors (0.00s)
+--- PASS: TestDiscoveryConfigValidation (0.00s)
+--- PASS: TestDiscoveryPublishesAndHandlesHostileDirectories (0.01s)
+--- PASS: TestDiscoverySummaryCountsOnly (0.00s)
+--- PASS: TestDiscoveryReachMatchesSharedVectors (0.00s)
+--- PASS: TestDiscoveryReachConfigValidation (0.00s)
+--- PASS: TestDiscoveryOperatorSettings (0.00s)
+--- PASS: TestDiscoveryOperatorTokenRidesWithTheAdvert (0.01s)
+--- PASS: TestReachServeConfigValidation (0.01s)
+--- PASS: TestReachServeEndToEnd (2.03s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	2.111s

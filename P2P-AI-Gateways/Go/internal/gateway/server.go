@@ -668,6 +668,10 @@ func (g *Gateway) Serve(ln net.Listener) error {
 	if g.fed != nil {
 		g.fed.start() // outbound link to the hub (federation_member.go); no listener is opened
 	}
+	// ADR-026 phase 6: the connectivity agent in-process (outbound relay tunnel, punch socket); off by default.
+	if err := g.startReachServe(); err != nil {
+		return refuse(err)
+	}
 	if g.Cfg.TLSCert != "" {
 		// SECURITY: TLS 1.2+ with the certificate reloaded on renewal (certreload.go).
 		tc, err := g.serverTLSConfig()

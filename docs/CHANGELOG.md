@@ -1,3 +1,26 @@
+## 2026-12-07 - Native reach: gateways behind NAT without p2preach or Docker (ADR-026 phase 6)
+
+### Added
+- Go node: node.json `reach` block (`relays`, `rendezvous`, `stun`, `punch`, `ca_file`, `allow_private_relay`, the
+  Python node's keys) dials a gateway behind NAT in-process, with the direct punched path after the first relayed
+  connection; also per extra upstream (`upstreams[].reach`). Replaces `p2preach dial` + `gateway_proxy` on computers
+  without Docker (`P2P-AI-Nodes/Go/internal/node/reach_client.go`, [features/native-reach.md](features/native-reach.md)).
+- Go gateway and hub: `GATEWAY_REACH_SERVE=on` and `GATEWAY_REACH_SERVE_*` run the relay tunnel, hole punching,
+  rendezvous registration and optional router mapping in-process (`reach_serve.go`), keyed by the discovery key so the
+  relay name matches the advert. New public package `P2P-AI-Nodes/Go/reachagent` re-exports the agent for the gateway
+  module. The 13 settings are in the admin settings schema.
+- Relay private-CA option: `reach.ca_file` (node) and `GATEWAY_REACH_SERVE_CA_FILE` (gateway).
+
+### Changed
+- Node discovery probes a gateway whose advert names its relay host through that advert's signed relays; before,
+  such gateways always failed the probe. Auto mode passes the picked advert's relays and rendezvous to the node's
+  dialer and clears them when it later picks a normal gateway. `DiscoveryEntry` gains `rendezvous`.
+- Desktop Built-in engine: a join file for a gateway behind NAT now writes node.json's `reach` block instead of being
+  refused ("use Docker").
+- The gateway module now links quic-go v0.65.0 (and x/crypto v0.59.0, x/net v0.62.0) through the node module.
+
+### Security
+- See SECURITY-LOG 2026-12-07 (Native reach). Evidence: `HistoryTest/runs/2026-12-07_071715Z_reach-native_dc8f86f` and, after merging main, `HistoryTest/runs/2026-12-07_072303Z_reach-native_7a589f7`.
 ## 2026-12-07 - Dev-Orchestrators listed only with a signed-in operator; nodes find verified hubs (ADR-039 M5)
 
 ### Added

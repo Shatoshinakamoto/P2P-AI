@@ -28,6 +28,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -95,6 +96,9 @@ type DiscoveryEntry struct {
 	// Relays are the advert's relay URLs (ADR-026) when the attach address is a relay name, else empty; a caller
 	// such as the volunteer setup (--join auto) passes them on as the relays to dial through.
 	Relays []string `json:"relays"`
+	// Rendezvous are the advert's rendezvous URLs (ADR-026 phase 3b) when the attach address is a relay name, else
+	// empty. Auto mode hands Relays and Rendezvous to the node's own reach dialer (ADR-026 phase 6, reach_client.go).
+	Rendezvous []string `json:"rendezvous"`
 	// DevOrchestrator and OpenSlots (ADR-039 M5) are set only by DiscoverOrchestrators: the record's signed role and
 	// free places per pool, and whether a directory said a signed-in person published it (OperatorVerified).
 	DevOrchestrator  bool             `json:"dev_orchestrator,omitempty"`
@@ -724,6 +728,44 @@ func relaysFor(a *advert) []string {
 	return []string{}
 }
 
+// rendezvousFor is relaysFor for the advert's rendezvous services.
+func rendezvousFor(a *advert) []string {
+	if isReachHost(a.Attach) {
+		return append([]string{}, a.Rendezvous...)
+	}
+	return []string{}
+}
+
+// discoveryRelayRoots is the CA pool for relays during discovery probes; nil = the system roots. Tests only.
+var discoveryRelayRoots *x509.CertPool
+
+// relayProbeClient returns c unchanged for an advert whose probe URL is a normal host, else a copy whose connections
+// go through the advert's own relays (ADR-026 phase 6): a gateway behind NAT names its probe URL with its relay host,
+// which no resolver answers, so before this such gateways always failed the probe and auto mode never picked them.
+// ok is false when the advert has no usable relay (the probe then fails as before).
+// SECURITY: only the advert's signed relays (adReach, CWE-345), only to this advert's own relay name
+// (reach.Dialer refuses any other host, CWE-441); TLS to the relay verified (CWE-295) and the gateway's own TLS,
+// with the advert's pin, inside it; punching off for probes (no UDP sockets for a few small requests).
+func relayProbeClient(c *http.Client, a *advert, allowPrivate bool) (*http.Client, bool) {
+	if !isReachHost(a.Probe) {
+		return c, true
+	}
+	tr, ok := c.Transport.(*http.Transport)
+	if !ok || len(a.Relays) == 0 {
+		return c, false
+	}
+	d, err := probeReach(a.Relays, a.Rendezvous, allowPrivate)
+	if err != nil {
+		return c, false
+	}
+	d.RootCAs = discoveryRelayRoots
+	t2 := tr.Clone()
+	t2.DialContext = func(ctx context.Context, _, addr string) (net.Conn, error) { return d.DialContext(ctx, addr) }
+	c2 := *c
+	c2.Transport = t2
+	return &c2, true
+}
+
 // pinnedProbeClient returns c unchanged for an advert without a pin, else a copy whose TLS trusts only the leaf with
 // that SHA-256 (ADR-037 P4): the same check the node uses when it joins, so a gateway with its own private CA can be
 // probed, and a probe answered by any other certificate fails. The dialer (address policy), timeouts and redirect
@@ -796,14 +838,18 @@ func Discover(ctx context.Context, cfg Config, now func() time.Time, client *htt
 			// the advert (verifyAdvert), so a directory cannot add it (CWE-345).
 			rejected[id] = "no sandbox offered"
 		default:
-			ms, ok := probeMedian(ctx, client, a, cfg.DiscoveryProbes, now)
+			pc, ok := relayProbeClient(client, a, allowPrivate)
+			ms := 0.0
+			if ok {
+				ms, ok = probeMedian(ctx, pc, a, cfg.DiscoveryProbes, now)
+			}
 			if !ok {
 				rejected[id] = "probe failed"
 				continue
 			}
 			out = append(out, DiscoveryEntry{GatewayID: id, API: a.API, Attach: a.Attach, Enrollment: a.Enrollment, Region: a.Region,
 				TermsURL: a.TermsURL, Models: a.Models, MedianMS: ms, PublicKey: a.PublicKey,
-				NodeGatewayID: a.NodeGatewayID, NodePublicKey: a.NodePublicKey, OffersSandbox: a.OffersSandbox, TLSPin: a.TLSPin, Relays: relaysFor(a)})
+				NodeGatewayID: a.NodeGatewayID, NodePublicKey: a.NodePublicKey, OffersSandbox: a.OffersSandbox, TLSPin: a.TLSPin, Relays: relaysFor(a), Rendezvous: rendezvousFor(a)})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -1154,6 +1200,13 @@ func ReselectAutoWith(ctx context.Context, cfg Config, currentID string, now fun
 	// private CA is unknown here); one without a pin is checked against the usual roots. The pin of an earlier
 	// gateway never carries over (auto mode refuses an operator pin, ParseConfig). SECURITY: CWE-295, CWE-345.
 	cfg.TLS.PinSHA256, cfg.TLS.PinOnly = pick.TLSPin, pick.TLSPin != ""
+	// ADR-026 phase 6: a gateway behind NAT (attach URL is its relay name) is reached through the node's own reach
+	// dialer with the advert's signed relays and rendezvous; any other gateway directly. Never the previous
+	// gateway's relays (CWE-441). Relay TLS uses the system roots.
+	cfg.Reach = ReachConfig{}
+	if isReachHost(cfg.GatewayURL) {
+		cfg.Reach = ReachConfig{Relays: append([]string{}, pick.Relays...), Rendezvous: append([]string{}, pick.Rendezvous...), AllowPrivateRelay: allowPrivate}
+	}
 	if !hex64.MatchString(cfg.GatewayPublicKeyHex) || !nodeIDRe.MatchString(cfg.GatewayID) {
 		return cfg, DiscoveryEntry{}, false, errors.New("advertised gateway identity is malformed")
 	}

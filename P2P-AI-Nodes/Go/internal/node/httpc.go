@@ -68,9 +68,37 @@ func ParseGatewayProxy(raw string) (*url.URL, error) {
 // NewGatewayClient is NewClient for the gateway connection: with proxy set, every connection goes as a
 // CONNECT tunnel through that relay (the all-in-one stack's remote mode). Empty proxy = a direct connection.
 func NewGatewayClient(base string, t TLSConfig, timeout time.Duration, proxy string) (*Client, error) {
+	return NewGatewayClientReach(base, t, timeout, proxy, ReachConfig{})
+}
+
+// NewGatewayClientReach is NewGatewayClient with the node's own reach dialer (ADR-026 phase 6, reach_client.go):
+// with r active, every gateway connection goes through the in-process relay / punch dialer to base's relay name, and
+// the node's TLS (CA or pin, mTLS) runs end to end inside it. r and proxy are exclusive (validateReach).
+// Security: the dialer only ever reaches the one gateway id in base (reach.Dialer.DialContext refuses anything that
+// is not a relay name, CWE-441); no environment proxy (CWE-441).
+func NewGatewayClientReach(base string, t TLSConfig, timeout time.Duration, proxy string, r ReachConfig) (*Client, error) {
 	c, err := newClient(base, t, timeout, nil)
-	if err != nil || proxy == "" {
+	if err != nil {
 		return c, err
+	}
+	if r.Active() {
+		if proxy != "" {
+			return nil, errors.New("reach and gateway_proxy cannot both carry the gateway connection")
+		}
+		if _, _, ok := reachTarget(base); !ok {
+			return nil, errors.New("reach needs an https relay-name gateway URL")
+		}
+		d, err := reachDialer(r, nil)
+		if err != nil {
+			return nil, err
+		}
+		c.hc.Transport.(*http.Transport).DialContext = func(ctx context.Context, _, addr string) (net.Conn, error) {
+			return d.DialContext(ctx, addr)
+		}
+		return c, nil
+	}
+	if proxy == "" {
+		return c, nil
 	}
 	u, err := ParseGatewayProxy(proxy)
 	if err != nil {

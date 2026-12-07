@@ -1715,10 +1715,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_071523Z_winbox-codex_482f1e0,2026-12-07T07:15:23Z,winbox-codex,482f1e0,claude/project-thread-2g6zsr,cloud container,pass,,,,winbox-codex memguard + contract: cargo test and clippy (Linux)
 2026-12-07_071538Z_gateway_482f1e0,2026-12-07T07:15:38Z,gateway,482f1e0,claude/project-thread-2g6zsr,cloud container,pass,8,0,3,Go gateway full unit suite after gofmt (AUD-P2P-11) and routing_presets comment change
 2026-12-07_071538Z_node-go_482f1e0,2026-12-07T07:15:38Z,node-go,482f1e0,claude/project-thread-2g6zsr,cloud container,pass,3,0,0,"Go node sandbox package + Windows vet, Go client tests"
+2026-12-07_071715Z_reach-native_dc8f86f,2026-12-07T07:17:15Z,reach-native,dc8f86f,claude/project-thread-1k8n99,cloud container,pass,6,0,0,"Native reach (ADR-026 phase 6): Go node + gateway suites, desktop builtin tests"
 2026-12-07_071844Z_web_482f1e0,2026-12-07T07:18:44Z,web,482f1e0,claude/project-thread-2g6zsr,cloud container,pass,182,0,,"Web app typecheck, lint, unit suite incl. passkeys (webauthn.ts, passkeys.ts)"
 2026-12-07_071911Z_web_482f1e0,2026-12-07T07:19:11Z,web,482f1e0,claude/project-thread-2g6zsr,cloud container,invalid,,,,"INVALID (Harness fault: PW_CHROMIUM_PATH was not set in the test's environment (the recorder's --env did not export it), so Playwright looked for a browser that is not installed and 9 browser tests ne"
 2026-12-07_071931Z_web_482f1e0,2026-12-07T07:19:31Z,web,482f1e0,claude/project-thread-2g6zsr,cloud container,pass,,,,Web app Playwright browser suite incl. passkey sign-in with a Chromium virtual authenticator (re-run)
 2026-12-07_072005Z_scripts_482f1e0,2026-12-07T07:20:05Z,scripts,482f1e0,claude/project-thread-2g6zsr,cloud container,pass,15,0,0,"API docs coverage, licence mirror sync check, setup bundle list check"
+2026-12-07_072303Z_reach-native_7a589f7,2026-12-07T07:23:03Z,reach-native,7a589f7,claude/project-thread-1k8n99,cloud container,pass,6,0,0,"Native reach after merging main (M4, P11): Go node + gateway suites, desktop builtin tests"
 2026-12-07_072815Z_gateway_6770fab,2026-12-07T07:28:15Z,gateway,6770fab,PR 668,cloud container,pass,2,0,0,Before merge: full accounts + gateway suites on main 11455cc8 + PR 668
 2026-12-07_073139Z_gateway_285df0e,2026-12-07T07:31:39Z,gateway,285df0e,PR 671,cloud container,pass,8,0,3,Go gateway full unit suite after licence OR/unknown fix
 2026-12-07_073412Z_scripts_285df0e,2026-12-07T07:34:12Z,scripts,285df0e,PR 671,cloud container,pass,2,0,0,CLI licence mirror sync check + CLI Go tests after licence fix
@@ -1728,3 +1730,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_073644Z_gateway_85e3ea0,2026-12-07T07:36:44Z,gateway,85e3ea0,PR 671,cloud container,pass,20,0,10,Go gateway + Go node unit suites after merging main into PR 671
 2026-12-07_073651Z_volunteer_88ff6f9,2026-12-07T07:36:51Z,volunteer,88ff6f9,P2P-AI#670,cloud container,pass,117,0,0,ADR-039 M5 after 669 merged in: volunteer setup suites
 2026-12-07_074038Z_node-go_8e76f55,2026-12-07T07:40:38Z,node-go,8e76f55,PR 671,cloud container,pass,20,0,10,Go node + gateway suites after merging main (PR 670) into PR 671
+2026-12-07_074706Z_reach-native_782aedf,2026-12-07T07:47:06Z,reach-native,782aedf,PR 672,cloud container,pass,11,0,0,reach-native
