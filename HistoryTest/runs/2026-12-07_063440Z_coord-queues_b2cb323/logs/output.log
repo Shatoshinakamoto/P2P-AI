@@ -1,0 +1,12 @@
+VET_OK
+--- PASS: TestCoordQueuesOffByDefaultAndAdminOnly (0.01s)
+    coord_queues_test.go:117: waiter woke 1ms after the release (one request, no polling)
+--- PASS: TestCoordWaiterWakesOnReleaseWithoutPolling (0.31s)
+--- PASS: TestCoordCapacityBackfillAndBoundedSkips (0.01s)
+--- PASS: TestCoordFairOrderAndLeaseExpiry (0.00s)
+--- PASS: TestCoordRemoveResourceWakesWaiters (0.20s)
+--- PASS: TestCoordTicketLimitsPerKey (0.01s)
+--- PASS: TestCoordForemanGrantTiedToTicket (0.03s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.618s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	132.425s

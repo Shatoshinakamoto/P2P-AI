@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Gateways/Go`, as an argument list (no shell)
+bash -c set -euo pipefail; go vet ./internal/gateway/ && echo VET_OK; go test -count=1 -v -run TestCoord ./internal/gateway/ 2>&1 | grep -E "^(--- |PASS|FAIL|ok)|woke"; go test -count=1 ./internal/gateway/

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "145c07729fff7cc4266931810f91469e30d946c8aabd81d940a270163a7ea271",
+   "size": 1635
+  },
+  "command.txt": {
+   "sha256": "26f0fa0bba5b84dd9ab6e0358dac56c912109304d05f08ecc18279efc038e486",
+   "size": 286
+  },
+  "environment.md": {
+   "sha256": "45353db80f76fcb8b20b70ca3840bf4bae9bf661410a2f4b8e32ee8c866a496d",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "8ee383c9b6d5eeb9eb95be6ab151edd3fd4d18ec98632f51405303ceeee19b64",
+   "size": 628
+  },
+  "results/summary.txt": {
+   "sha256": "1a0329d9a1e9f9da6edf35f5da6e5f430a754722d1aa14c780edd5e98adae554",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f507b4ac6df99bfdba2d7895c1a3fffa43cc01a1786c32bfa1a3ad94dc608819",
+  "run_id": "2026-12-07_053655Z_gateway_9aa43b0"
+ },
+ "run": {
+  "area": "coord-queues",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b2cb32300484dac6765282d9690b24248df80289",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T06:34:40Z",
+  "dirty": true,
+  "duration_s": 151.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_063440Z_coord-queues_b2cb323",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CWF-11 coordinator queues: go vet + coord tests + full gateway package",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
