@@ -1,0 +1,11 @@
+id: 2026-12-07_104643Z_gateway-go_dd9db9e
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 142.3
+commit: dd9db9ed
+machine: cloud

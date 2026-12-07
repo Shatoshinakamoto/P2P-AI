@@ -10,6 +10,19 @@
 - `docs/features/chat-media-jobs-design.md` (ADR-062, proposed): image and speech jobs on NEXUS nodes with a gateway
   prompt gate and provenance checks.
 
+## 2026-12-07 - Restored work lost in squash merge #676
+
+### Fixed
+- PR #676 (ADR-039 M11, squash commit 725ec9cc) was merged from a branch whose merge with main dropped two earlier
+  pushes: CWF-17 coordinator queues across federation members (f8bce260, 4c3697d5) and the settings-share relay disk
+  copy `GATEWAY_SETTINGS_SHARES_DIR` (91b1e5ec, 64418a5e), including their HistoryTest runs. Both are cherry-picked
+  back unchanged.
+- `TestNexusCouncilRoute` failed about one run in five: it looked for the node name `c1` anywhere in the response, and
+  the random receipt digest often contains those letters. It now looks for the quoted JSON value.
+
+Evidence: `HistoryTest/runs/2026-12-07_104643Z_gateway-go_dd9db9e` (fail: the flaky test, see note),
+`HistoryTest/runs/2026-12-07_104948Z_gateway-go_d78009c` (pass, council test 40/40).
+
 ## 2026-12-07 - NEXUS swarm grants spec (ADR-038 E10 + E9d, accepted)
 
 ### Added
@@ -467,7 +480,6 @@ Evidence: `HistoryTest/runs/2026-12-07_072954Z_gateway_c4d139c` (cloud; full gat
 Later in the batch: `HistoryTest/runs/2026-12-07_081319Z_gateway_f2dc16b` (gateway suite, desktop core 184/184) and
 `HistoryTest/runs/2026-12-07_081319Z_desktop_f2dc16b` (desktop view; ui-smoke failures match main's).
 
-## 2026-12-07 - Coordinator queues across federation members (CWF-17)
 ## 2026-12-07 - Codex Linux sandbox backend `codex-linux` (ADR-039 M11)
 
 ### Added
@@ -502,6 +514,20 @@ Later in the batch: `HistoryTest/runs/2026-12-07_081319Z_gateway_f2dc16b` (gatew
 - Docs: [features/gateway-routing-setup.md](features/gateway-routing-setup.md),
   [configuration/gateway-routing-setup.md](configuration/gateway-routing-setup.md).
   Evidence: `HistoryTest/runs/2026-12-07_072920Z_gateway_df0a588`, `HistoryTest/runs/2026-12-07_073135Z_node-go_df0a588`, after merging main: `HistoryTest/runs/2026-12-07_073537Z_gateway_58e4b06`, `HistoryTest/runs/2026-12-07_073811Z_node-go_58e4b06`.
+## 2026-12-07 - Coordinator queues across federation members (CWF-17)
+
+### Added
+- `GATEWAY_COORD_QUEUES_FEDERATION` (`P2P-AI-Gateways/Go/internal/gateway/coord_federation.go`): hub resources created
+  with `"shared": true` can be joined by keys of approved trusted members through `/v1/coord/hub/...` on their own
+  gateway; the hub keeps one line for all sites ([features/coordinator-queues.md](features/coordinator-queues.md)).
+
+### Changed
+- Coordinator join and ticket operations are shared helpers (`joinLocked`, `coordTicketOp`) used by local keys and
+  members; resources carry `shared` (also kept in `GATEWAY_COORD_QUEUES_FILE`).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_080426Z_gateway-coord-federation_f8bce26`](../HistoryTest/runs/2026-12-07_080426Z_gateway-coord-federation_f8bce26/RUN.md)
+
 ## 2026-12-07 - Coordinator queues survive gateway restarts (CWF-16)
 
 ### Added

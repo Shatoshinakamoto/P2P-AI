@@ -1,0 +1,11 @@
+id: 2026-12-07_104948Z_gateway-go_d78009c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 145.1
+commit: d78009c7
+machine: cloud

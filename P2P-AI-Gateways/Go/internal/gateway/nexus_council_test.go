@@ -233,7 +233,9 @@ func TestNexusCouncilRoute(t *testing.T) {
 	if r.json["rounds"] != float64(1) || r.json["distinct_nodes"] != float64(1) || r.json["distinct_models"] != float64(1) || len(r.json["receipt_sha256"].(string)) != 64 {
 		t.Fatalf("council fields: %s", r.text)
 	}
-	if strings.Contains(r.text, "c1") {
+	// The node id must not appear as a JSON value. Searching for the bare letters "c1" failed about one run in
+	// five, because the random 64-hex receipt digest often contains them.
+	if strings.Contains(r.text, `"c1"`) {
 		t.Fatal("the response names a node")
 	}
 	mu.Lock()
