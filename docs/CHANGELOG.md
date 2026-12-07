@@ -1,3 +1,9 @@
+## 2026-12-07 - API docs: foreman test-run route
+
+### Fixed
+- `POST /v1/node/foreman_test` (foreman grant-scoped test runs, PR 677) was missing from the API reference; it now has
+  a row in [api/node-port.md](api/node-port.md), and `scripts/check_api_docs.py` reports 0 missing routes.
+
 ## 2026-12-07 - Chat answer options: sampling pass-through, Think, structured output, engine on the job (PRV-23b)
 
 ### Fixed
