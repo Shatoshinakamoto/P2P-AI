@@ -1,3 +1,21 @@
+## 2026-12-07 — Chat channels bridge: signed webhooks, one-time link codes, Ask only (PRV-23m H3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-294, CWE-307, CWE-345, CWE-347, CWE-208, CWE-522, CWE-532, CWE-639, CWE-770)
+- **Severity:** n/a (new opt-in feature, off by default)
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/channels.go, channels_platforms.go (new), config.go, server.go, tool_bundles.go
+- **What changed:** a new internet-facing integration. Slack requests must carry a valid HMAC-SHA256 signature and
+  Discord requests a valid Ed25519 signature over the raw body, both within 5 minutes, checked before parsing. A
+  chat-app account is bound to a key only with a 10-minute one-time code from the bot entered by the signed-in key
+  holder; wrong codes count towards the lockout. Channels are Ask only; every message re-checks the key, model list
+  and limits. Bot tokens stay in 0600 files and are never logged (Telegram request errors are not logged at all because
+  the URL holds the token). Bounded tables refuse or evict, never clear (ADR-053). No message text is stored.
+- **Why it is secure now:** authenticated webhooks (NIST SC-8, IA-3; CWE-345, CWE-347), two-factor linking (NIST IA-2),
+  least privilege (NIST AC-6, OWASP LLM06), resource limits (NIST SC-5, CWE-770), secret protection (CWE-522, CWE-532).
+- **Verification:** channels_test.go (signatures, replays, codes, caps, revoked key, Telegram/Slack/Discord end to end
+  against fakes, race detector on); gateway suite (../HistoryTest/runs/2026-12-07_200413Z_gateway_1c5b78e/RUN.md).
+- **Accepted risk:** answers sent to Telegram, Slack or Discord are stored by those platforms; documented in
+  features/chat-channels.md section 6.
+
 ## 2026-12-07 — Open federation hub joins checked by operator identity, capped per person (NR-18 follow-up)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (controls for CWE-287, CWE-294, CWE-347, CWE-367, CWE-639, CWE-770, CWE-532)
