@@ -48,6 +48,9 @@ type FabricConfig struct {
 	// CoordQueuesFile (GATEWAY_COORD_QUEUES_FILE, optional): CWF-16, where resources and live tickets are kept across
 	// restarts (coord_queues_file.go; owner-only, atomic). Empty = in memory only.
 	CoordQueuesFile string
+	// CoordQueuesFederation (off|on, default off; GATEWAY_COORD_QUEUES_FEDERATION): CWF-17. On a hub: trusted members
+	// may join resources created with "shared": true. On a member: /v1/coord/hub/... reaches the hub's queues.
+	CoordQueuesFederation string
 	// Boards (off|local|shared, default off; GATEWAY_FABRIC_BOARDS): NR-11 task boards (fabric_boards.go). local
 	// gives this gateway's admins CRDT boards; shared also syncs boards marked shared over the federation link
 	// (federation_boards.go), and on a hub relays them between trusted members. Both sides must say shared.
@@ -138,6 +141,7 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.Foreman = strings.ToLower(strings.TrimSpace(g("FOREMAN", "off")))
 	f.CoordQueues = strings.ToLower(strings.TrimSpace(g("COORD_QUEUES", "off")))
 	f.CoordQueuesFile = strings.TrimSpace(g("COORD_QUEUES_FILE", ""))
+	f.CoordQueuesFederation = strings.ToLower(strings.TrimSpace(g("COORD_QUEUES_FEDERATION", "off")))
 	f.Boards = strings.ToLower(strings.TrimSpace(g("FABRIC_BOARDS", "off")))
 	f.BoardsFile = strings.TrimSpace(g("FABRIC_BOARDS_FILE", ""))
 	f.ShadowFile = strings.TrimSpace(g("ENGINE_SHADOW_FILE", ""))
@@ -179,6 +183,11 @@ func (f FabricConfig) validate() error {
 	case "", "off", "on":
 	default:
 		return errors.New("GATEWAY_COORD_QUEUES must be off or on")
+	}
+	switch f.CoordQueuesFederation {
+	case "", "off", "on":
+	default:
+		return errors.New("GATEWAY_COORD_QUEUES_FEDERATION must be off or on")
 	}
 	if f.CoordQueuesFile != "" && !filepath.IsAbs(f.CoordQueuesFile) {
 		return errors.New("GATEWAY_COORD_QUEUES_FILE must be an absolute path")

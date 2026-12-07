@@ -1746,6 +1746,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_075618Z_gateway-coord-file_aa6f947,2026-12-07T07:56:18Z,gateway-coord-file,aa6f947,,cloud container,pass,10,0,0,"CWF-16 coordinator queue file: restart, deleted keys, fail closed + full gateway suite"
 2026-12-07_075811Z_node-go_320219c,2026-12-07T07:58:11Z,node-go,320219c,PR-675,cloud container,pass,13,0,8,"Go node vet + tests, PR 675 after main merged in"
 2026-12-07_080020Z_gateway_dff3320,2026-12-07T08:00:20Z,gateway,dff3320,PR-675,cloud container,pass,8,0,3,"Go gateway vet + tests, PR 675 after main (CWF-16) merged in"
+2026-12-07_080057Z_gateway-go_91b1e5e,2026-12-07T08:00:57Z,gateway-go,91b1e5e,,cloud container,pass,8,0,3,Gateway Go suite with settings-share disk persistence
+2026-12-07_080426Z_gateway-coord-federation_f8bce26,2026-12-07T08:04:26Z,gateway-coord-federation,f8bce26,,cloud container,pass,13,0,0,CWF-17 hub queues across members + full gateway suite
 2026-12-07_080815Z_reach-relay_3ec5974,2026-12-07T08:08:15Z,reach-relay,3ec5974,claude/project-thread-1k8n99,cloud container,pass,5,0,0,reach-relay
 2026-12-07_080852Z_codexbox-linux_47549fc,2026-12-07T08:08:52Z,codexbox-linux,47549fc,claude/project-thread-bfm2wz,cloud container,pass,,,,p2p-codexbox-linux unit tests + clippy
 2026-12-07_080857Z_codexbox-linux_47549fc,2026-12-07T08:08:57Z,codexbox-linux,47549fc,claude/project-thread-bfm2wz,cloud container,pass,4,0,0,"codex-linux backend end to end as a non-root user (release helper, Ubuntu bubblewrap 0.9.0 with the opt-in)"
@@ -1840,5 +1842,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_100839Z_gateway_09125e2,2026-12-07T10:08:39Z,gateway,09125e2,PR 697,cloud container,pass,1,0,0,E9b+E9c gateway tests after merging main (696)
 2026-12-07_100906Z_gateway-connectors_23c75ec,2026-12-07T10:09:06Z,gateway-connectors,23c75ec,,cloud container,pass,14,0,0,CN3 GitHub example + all connector tests
 2026-12-07_101209Z_gateway-connectors_5e0307d,2026-12-07T10:12:09Z,gateway-connectors,5e0307d,,cloud container,pass,14,0,0,CN3 connector tests after merging main (PR 697)
+2026-12-07_104643Z_gateway-go_dd9db9e,2026-12-07T10:46:43Z,gateway-go,dd9db9e,,cloud container,fail,0,1,0,Restore CWF-17 and settings-share disk copy lost in squash merge #676
+2026-12-07_104948Z_gateway-go_d78009c,2026-12-07T10:49:48Z,gateway-go,d78009c,,cloud container,pass,2,0,0,Gateway suite after restoring #676 losses + council test fix
+2026-12-07_105516Z_gateway_2242a2e,2026-12-07T10:55:16Z,gateway,2242a2e,,cloud container,pass,2,0,0,Post-merge check of main (gateway + accounts)
+2026-12-07_110210Z_gateway_59e3346,2026-12-07T11:02:10Z,gateway,59e3346,,cloud container,pass,8,0,3,main verification: P2P-AI-Gateways/Go go test ./...
+2026-12-07_110450Z_node-go_59e3346,2026-12-07T11:04:50Z,node-go,59e3346,,cloud container,pass,16,0,7,main verification: P2P-AI-Nodes/Go go test ./...
+2026-12-07_110551Z_client-go_59e3346,2026-12-07T11:05:51Z,client-go,59e3346,,cloud container,pass,2,0,0,main verification: P2P-AI-Clients/Go go test ./...
 2026-12-07_111213Z_gateway_a3f6ff4,2026-12-07T11:12:13Z,gateway,a3f6ff4,claude/project-thread-hkmdqq,cloud container,pass,8,0,3,Go gateway full suite with E10 swarm grants
 2026-12-07_111440Z_node-go_a3f6ff4,2026-12-07T11:14:40Z,node-go,a3f6ff4,claude/project-thread-hkmdqq,cloud container,pass,16,0,7,Go node full suite with E10 swarm grant commands

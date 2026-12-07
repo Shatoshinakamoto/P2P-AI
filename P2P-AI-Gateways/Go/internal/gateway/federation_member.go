@@ -475,6 +475,8 @@ type fedMember struct {
 	inv memberInventory
 	// hubBoards: the hub announced boards_v1 at hello (NR-11 shared boards, federation_boards.go).
 	hubBoards bool
+	// hubCoord: the hub announced coord_v1 (CWF-17 hub queues, coord_federation.go).
+	hubCoord bool
 }
 
 // newFedMember loads the federation secrets and builds the hub client. The link starts with
@@ -724,6 +726,7 @@ func (m *fedMember) connect(ctx context.Context) error {
 	m.noteInventoryHello(hello.Features) // NR-11 (federation_inventory.go)
 	// NR-11 shared boards (federation_boards.go)
 	m.hubBoards = slices.Contains(hello.Features, fedBoardsFeature)
+	m.noteCoordHello(hello.Features) // CWF-17 hub queues (coord_federation.go)
 	m.hubAccounts = slices.Contains(hello.Features, fedAccountsFeature)
 	m.mu.Unlock()
 	m.audit("joined", "", "", Map{"hub_id": hello.HubID, "member_id": m.memberID})

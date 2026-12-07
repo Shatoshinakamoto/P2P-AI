@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "046047d69a88da36026b6bc4f57bb83f5bd0fa156f5d68c88d53989c7d1ea8cb",
+   "size": 1530
+  },
+  "command.txt": {
+   "sha256": "30f36223977822251a5569cdafe60d0c19f61b19a02f977b8619c19db5dae4ce",
+   "size": 195
+  },
+  "environment.md": {
+   "sha256": "48c1d90742e45292db615ed715e06b47d82f7527ab9451506e83dcee647634bb",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "77ef72823de340e5a4cc8459c2f102e3556c063f3a4ca75be41406b9dafc4eea",
+   "size": 145
+  },
+  "results/summary.txt": {
+   "sha256": "5ae8cdcd52af448b284a1c186b1efdb76f2058873ce807fd88e2d17141bec8b0",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "13a8111bf9d66022843f7d09d6344e0cf33967cf7a277a18de833aacc78b2263",
+  "run_id": "2026-12-07_101209Z_gateway-connectors_5e0307d"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2242a2ec4529d5a6ac3771a6faad6d2af626a2b0",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T10:55:16Z",
+  "dirty": false,
+  "duration_s": 145.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_105516Z_gateway_2242a2e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Post-merge check of main (gateway + accounts)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

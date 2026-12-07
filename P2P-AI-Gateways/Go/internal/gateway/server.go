@@ -490,9 +490,22 @@ func New(cfg Config) *Gateway {
 		}
 	}
 	if cfg.SettingsShares == "open" || cfg.SettingsShares == "keys" {
-		// NEXUS settings share codes: end-to-end encrypted blobs only, in memory, capped (settings_shares.go).
+		// NEXUS settings share codes: end-to-end encrypted blobs only, capped (settings_shares.go); kept on disk
+		// across restarts when GATEWAY_SETTINGS_SHARES_DIR is set.
 		g.shares = newSettingsShares(cfg.SettingsSharesMax)
-		log.Printf("settings shares relay on (mode %s)", cfg.SettingsShares)
+		if cfg.SettingsSharesDir != "" {
+			n, err := g.shares.openDir(cfg.SettingsSharesDir)
+			if err != nil {
+				// SECURITY: a folder that cannot be used stops start-up instead of silently losing shares (CWE-636).
+				if g.initErr == nil {
+					g.initErr = fmt.Errorf("settings shares folder: %w", err)
+				}
+			} else {
+				log.Printf("settings shares relay on (mode %s, %d kept shares loaded)", cfg.SettingsShares, n)
+			}
+		} else {
+			log.Printf("settings shares relay on (mode %s, memory only)", cfg.SettingsShares)
+		}
 	}
 	if cfg.ReachRendezvous == "on" {
 		// ADR-026 phase 3b: hole-punch signaling for gateways behind NAT; logs carry ids, never addresses (CWE-532).

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "823e86ef8913b29f71e51626a98ce913e2e882517679b114d2b538c380b4054c",
+   "size": 1615
+  },
+  "command.txt": {
+   "sha256": "9d9aea43ea58d1d4827930f36a44e77b66cc8d4725971428331eec860c1d7e8c",
+   "size": 163
+  },
+  "environment.md": {
+   "sha256": "f0a89c15a52a714f87a37f7ab645ce7b0a94031166c425f7654f3139e72abeb5",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "41198bb5d5f8fec42a9a4520e5fe4656d011b798a923022da40171a688da46a7",
+   "size": 2694208
+  },
+  "results/summary.txt": {
+   "sha256": "0b2fde5ea981f88d28944096d2e71ea497718b70c7b14fbf2f40fa37999c5efd",
+   "size": 220
+  }
+ },
+ "previous": {
+  "manifest_sha256": "13a8111bf9d66022843f7d09d6344e0cf33967cf7a277a18de833aacc78b2263",
+  "run_id": "2026-12-07_101209Z_gateway-connectors_5e0307d"
+ },
+ "run": {
+  "area": "gateway-go",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dd9db9ed",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T10:46:43Z",
+  "dirty": false,
+  "duration_s": 142.3,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_104643Z_gateway-go_dd9db9e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Restore CWF-17 and settings-share disk copy lost in squash merge #676",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
