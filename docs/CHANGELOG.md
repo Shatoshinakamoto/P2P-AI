@@ -12,6 +12,52 @@
 
 Evidence: `HistoryTest/runs/2026-12-07_083033Z_desktop_00dcfa1` (80 passed, 0 failed).
 
+## 2026-12-07 - Web tools on native nodes (ADR-057 NB7)
+
+### Added
+- `P2P-AI-Nodes/Go/internal/webbroker`: runs the web runner without containers. The host side runs the egress proxy
+  in-process and hands the confined runner its node connections and proxy connections over `SOCK_SEQPACKET`
+  channels (`SCM_RIGHTS`); the runner itself holds no socket rights ([features/native-web-tools.md](features/native-web-tools.md)).
+- `p2pweb --native-host` and `p2pweb --brokered`, with `P2P_WEB_NATIVE` (`brokered` default, `unsandboxed`),
+  `P2P_WEB_NATIVEBOX`, `P2P_WEB_WORK_DIR` and `P2P_WEB_EGRESS_*` ([commands/p2pweb.md](commands/p2pweb.md)).
+- Web runner network value `unconfined`; Go node key `web_allow_unconfined` and gateway setting
+  `GATEWAY_NET_ACCEPT_UNCONFINED` (both default off) to use such a runner ([configuration/gateway-compose.md](configuration/gateway-compose.md)).
+- Desktop app, Built-in sandbox: **Web tools** setting (Sandboxed (recommended) / Off / Without sandbox (not safe),
+  Linux only; Off elsewhere); the engine starts and stops `p2pweb --native-host` with the node.
+- `scripts/native_bin.py` builds and checks `p2pweb` on Linux too; `scripts/native_sandbox_e2e.py --web brokered|unsandboxed`
+  ([commands/native-bin.md](commands/native-bin.md), [commands/native-sandbox-e2e.md](commands/native-sandbox-e2e.md)).
+
+### Changed
+- The web runner info record keeps network `unconfined` (it was turned into `direct`); `p2pweb --brokered` refuses the browser.
+- Desktop core: `EnvList` type for child environments (clippy `type_complexity`).
+
+Evidence: `HistoryTest/runs/2026-12-07_080857Z_native-web_f4ea4a3`, `HistoryTest/runs/2026-12-07_080912Z_native-web_f4ea4a3`, `HistoryTest/runs/2026-12-07_081321Z_native-web_f21b8fc`.
+
+## 2026-12-07 - Split sessions choose NEXUS Engine or the C++ stages (ADR-038 E5)
+
+### Added
+- Gateway pipelines file: `engine` (`auto` | `cpp` | `nexus`, default `auto`) and `fallback_head_node`. `auto` puts
+  NEXUS heads first only when the gateway's parity pass list has the model name and digest, else C++ heads; a head
+  that fails before answering is retried once on the fallback head (`sharded_pipelines.go`,
+  [configuration/gateway-sharded-pipelines.md](configuration/gateway-sharded-pipelines.md)).
+- `POST /v1/nodes/register`: optional `stage_engines` for `distributed` nodes (`cpp`, `nexus`), kept in the shared
+  registry and shown in `/v1/status`.
+- p2pshard: `head.engine` and `--engine cpp|nexus`; `nexus` runs `nexus-runtime stage head` with the same flags and
+  registers `stage_engines`.
+- p2psplit: `--engine auto|cpp|nexus` on `init`, `run` and `check`; `split/run.json` records the engine used and why;
+  the tail stage accepts the NEXUS worker's ready line.
+- Desktop Split page: an Engine tile (setting and last start).
+
+### Changed
+- The p2psplit helper CA no longer has a URI name constraint (rustls, used by the NEXUS stage, refuses one); DNS and
+  IP constraints stay. Setups made before this keep working with the C++ stages; `init` again to use NEXUS.
+
+### Evidence
+- [`2026-12-07_082119Z_gateway_6cf0685`](../HistoryTest/runs/2026-12-07_082119Z_gateway_6cf0685/RUN.md) gateway Go suite pass; [`2026-12-07_082358Z_node-go_6cf0685`](../HistoryTest/runs/2026-12-07_082358Z_node-go_6cf0685/RUN.md) Go node
+  suite pass; [`2026-12-07_082454Z_desktop_6cf0685`](../HistoryTest/runs/2026-12-07_082454Z_desktop_6cf0685/RUN.md) desktop core split_info 7/7 + typecheck.
+- [`2026-12-07_082510Z_split-nexus-interop_6cf0685`](../HistoryTest/runs/2026-12-07_082510Z_split-nexus-interop_6cf0685/RUN.md): the new split CA with every NEXUS/C++ pairing on qwen2.5 0.5B, 8/8.
+- [`2026-12-07_082511Z_desktop-ui-smoke_6cf0685`](../HistoryTest/runs/2026-12-07_082511Z_desktop-ui-smoke_6cf0685/RUN.md): desktop UI smoke **fail**, the same on main (Models R3 check), so the
+  Split page check is not reached.
 ## 2026-12-07 - Foreman grants: grant-scoped test runs and shard pairing (NR-10 follow-ups)
 
 ### Added

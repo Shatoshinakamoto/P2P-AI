@@ -136,6 +136,16 @@ func refusalCode(h http.Header) string {
 //
 // SECURITY: see the file header; the dialer below is the second lock on "proxy only".
 func NewFetcher(proxyAddr string, lim Limits) (*Fetcher, error) {
+	return NewFetcherDial(proxyAddr, lim, nil)
+}
+
+// NewFetcherDial is NewFetcher with the connection to the proxy made by dial instead of a TCP dialer.
+// The brokered runner (internal/webbroker, ADR-057 NB7) uses it: inside p2p-nativebox it cannot open a
+// socket, so the host hands it each proxy connection. A nil dial means TCP to proxyAddr.
+//
+// SECURITY: the "proxy only" check below still runs first, so a bug cannot send a request elsewhere
+// through dial either (CWE-918).
+func NewFetcherDial(proxyAddr string, lim Limits, dial func(ctx context.Context) (net.Conn, error)) (*Fetcher, error) {
 	host, port, err := net.SplitHostPort(proxyAddr)
 	if err != nil || host == "" || port == "" {
 		return nil, errors.New("the proxy address must be host:port")
@@ -165,6 +175,9 @@ func NewFetcher(proxyAddr string, lim Limits) (*Fetcher, error) {
 			// attack and is refused before a packet leaves (CWE-918).
 			if addr != proxyAddr {
 				return nil, errNotProxy
+			}
+			if dial != nil {
+				return dial(ctx)
 			}
 			return dialer.DialContext(ctx, network, addr)
 		},

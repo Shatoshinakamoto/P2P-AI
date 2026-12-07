@@ -177,6 +177,21 @@ func (l *parityList) match(model, digest, engineVersion string, now time.Time) b
 	return false
 }
 
+// matchAnyVersion reports whether model with digest passed with any engine version and is still valid at now. Used
+// by the split-session engine choice (sharded_pipelines.go, ADR-038 E5), where the head's NEXUS version is not
+// reported yet. nil matches nothing.
+func (l *parityList) matchAnyVersion(model, digest string, now time.Time) bool {
+	if l == nil {
+		return false
+	}
+	for _, e := range l.entries {
+		if e.model == model && e.digest == digest && now.Before(e.expires) {
+			return true
+		}
+	}
+	return false
+}
+
 // nexusParityOf returns the node's parity-passed models (sorted, no duplicates): the claims in caps
 // `nexus.parity_models` that name a model in models (the node's own list) and that l confirms for nexusVersion (the
 // node's validated engine_version, modelEngineOf). Malformed claims are skipped; at most parityMaxClaims are read.

@@ -10,7 +10,7 @@ package splitlocal
 // Security controls:
 //   - P-256 ECDSA keys from crypto/rand, SHA-256 signatures (FIPS 186-5, SP 800-131A; NIST SC-13).
 //   - Name constraints on the CA (marked critical): it can only vouch for host.docker.internal and
-//     host.containers.internal, the loopback range and URIs in the helper's own trust domain. The gateway adds
+//     host.containers.internal and the loopback range (DNS and IP constraints). The gateway adds
 //     this CA to its trust store (SSL_CERT_DIR), and the constraints keep it from ever vouching for another site
 //     even if a certificate were forged with it (CWE-295, RFC 5280 4.2.1.10).
 //   - pathlen 0, key usage limited to signing certificates; leaves are not CAs and carry only the usages they need.
@@ -83,7 +83,10 @@ func IssuePKI(trustDomain, headID, tailID string) (*Issued, error) {
 		PermittedDNSDomainsCritical: true,
 		PermittedDNSDomains:         HTTPSNames,
 		PermittedIPRanges:           []*net.IPNet{loop},
-		PermittedURIDomains:         []string{trustDomain},
+		// No URI name constraint (ADR-038 E5): rustls/webpki, which the NEXUS stage uses, refuses any CA with a URI
+		// constraint (it does not implement them, fail closed). The constraint was defence in depth only: the CA
+		// key is discarded right after init (below), so no further certificate can be issued from it, and the
+		// stages accept only the two SPIFFE ids written into their trust files.
 	}
 	caDER, err := x509.CreateCertificate(rand.Reader, ca, ca, &caKey.PublicKey, caKey)
 	if err != nil {

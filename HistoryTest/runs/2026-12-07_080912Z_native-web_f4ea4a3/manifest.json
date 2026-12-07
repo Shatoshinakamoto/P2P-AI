@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "de4ce6a4506480737417f7abeb805ed2853c298e03f8c9e1d8c1a476f7a53b06",
+   "size": 1742
+  },
+  "command.txt": {
+   "sha256": "5e3752474e47ab2fe776e78b3477e6ce31d96016b1beea7ce57fd716487d9eba",
+   "size": 165
+  },
+  "environment.md": {
+   "sha256": "d10b656984c3d7c59bedc846bf93da825365b6799c9d9ca41ede3a715054c913",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "af572b3386018fb7b7819b6a11b3890fb822c15219eb4a69311c27925397ef4a",
+   "size": 2696
+  },
+  "results/summary.txt": {
+   "sha256": "9d752f5fa5f0ee94566db19f6cc792653de9f3cd51705f5310dae153c8f3240d",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "695b20b613654e1a9e8adf73ca6f18534b0803c6d9c4293399f0828562abe38f",
+  "run_id": "2026-12-07_080857Z_native-web_f4ea4a3"
+ },
+ "run": {
+  "area": "native-web",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f4ea4a35be0bb3d59e446ee9ee0c8d2844d00e40",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:09:12Z",
+  "dirty": false,
+  "duration_s": 6.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_080912Z_native-web_f4ea4a3",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Native web tools e2e, --web unsandboxed (Linux, cloud)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

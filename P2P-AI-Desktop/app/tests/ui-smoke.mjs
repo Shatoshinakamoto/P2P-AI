@@ -127,6 +127,7 @@ function mock(optionsText) {
         case "winjobs_status": return { running: false, wanted: true, windows: false, programs_found: false, port: 7400, check: null, log: [] };
         case "split_status": return { running: !!globalThis.__splitRunning, configured: true, helper_found: true,
           model_name: "qwen2.5-32b-q4_k_m:split", arch: "qwen2", layers: 64, split: 46, backend: "vulkan", head_gpu: 0,
+          engine: "auto", last_engine: "cpp", last_engine_reason: "auto: the NEXUS stage runs on the CPU only, this split uses vulkan",
           tail_gpu: 1, model_bytes: 19851335232, helper_log: ["p2psplit: ready; the gateway serves the split model"],
           tail_log: ["stage layers 46:64 on Vulkan1 <b>x</b>", "event=listening"], head_log: [] };
         case "split_start": globalThis.__splitRunning = true; return null;
@@ -559,6 +560,7 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Models" }).click();
     await page.getByText("qwen2.5-32b-q4_k_m:split").waitFor();
     await page.getByText("layers 46-63").waitFor();
+    await page.getByText("C++ runtime", { exact: true }).waitFor(); // ADR-038 E5: the engine of the last start
     await page.getByText("stage layers 46:64 on Vulkan1 <b>x</b>", { exact: false }).waitFor();
     await page.getByRole("button", { name: "Start split model" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Start", exact: true }).click();

@@ -184,7 +184,8 @@ func (h *HeadRunner) Run(ctx context.Context, planB64 string, turns []Turn, maxN
 		return nil, &RunError{ExitCode: -1, Detail: "cannot write the prompt file"}
 	}
 	// SECURITY: exec.CommandContext runs the binary directly, no shell (CWE-78); killed at the deadline.
-	cmd := exec.CommandContext(ctx, h.Cfg.Head.Binary, h.Args(planPath, promptPath, maxNew)...)
+	bin, pre := h.Cfg.HeadCommand() // ADR-038 E5: C++ head or `nexus-runtime stage head`
+	cmd := exec.CommandContext(ctx, bin, append(pre, h.Args(planPath, promptPath, maxNew)...)...)
 	cmd.Dir = dir
 	cmd.WaitDelay = 5 * time.Second // close pipes and give up waiting this long after the kill
 	stdout := &capBuffer{max: MaxOutputBytes}

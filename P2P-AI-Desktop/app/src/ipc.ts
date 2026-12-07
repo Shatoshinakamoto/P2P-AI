@@ -496,6 +496,8 @@ export interface SplitStatus {
   running: boolean; configured: boolean; helper_found: boolean;
   model_name: string; arch: string; layers: number; split: number; backend: string;
   head_gpu: number; tail_gpu: number; model_bytes: number;
+  /** ADR-038 E5: engine chosen at init ("auto" | "cpp" | "nexus") and the one used at the last start ("" before). */
+  engine: string; last_engine: string; last_engine_reason: string;
   helper_log: string[]; tail_log: string[]; head_log: string[];
 }
 /** Reads the split model's state and logs (read-only). */
@@ -534,6 +536,9 @@ export interface BuiltinStatus {
 /** The node settings sent with a join file; Rust reads the file and checks every value (builtin.rs). */
 export interface BuiltinJoin {
   path: string; name: string; models: string[]; role: "both" | "tools"; ollama_url: string; runner_port?: number;
+  /** Web tools on this node (ADR-057 NB7): "brokered" (Linux default: sandboxed runner, host-side proxy), "off",
+   *  or "unsandboxed" (INSECURE opt-in; the gateway must also allow it). Rust checks the value. */
+  web?: "brokered" | "off" | "unsandboxed";
 }
 /** Reads the built-in engine's state for this setup (read-only). */
 export const builtinStatus = (dir: string) => call<BuiltinStatus>("builtin_status", { dir });

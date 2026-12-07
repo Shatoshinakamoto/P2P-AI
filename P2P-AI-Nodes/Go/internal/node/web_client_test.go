@@ -399,3 +399,28 @@ func TestWebBrowseGoesOnlyToARunnerWithABrowser(t *testing.T) {
 		t.Fatalf("forwarded %v to %v", got, paths)
 	}
 }
+
+// The built-in web runner without its sandbox reports "unconfined" (ADR-057 NB7): refused by default, used
+// only when the operator set web_allow_unconfined.
+func TestWebUnconfinedRunnerNeedsOptIn(t *testing.T) {
+	gw, _, n := setup(t)
+	f := &fakeWeb{network: "unconfined"}
+	n.Cfg.WebSocket, _ = startWeb(t, f)
+	cycle(t, n)
+	if _, ok := gw.Caps["net"]; ok {
+		t.Fatal("an unconfined runner was advertised without web_allow_unconfined")
+	}
+	gw.Send(webFetch("wu1", "", "https://docs.example.org/"), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("wu1") != nil })
+	if r := gw.Result("wu1"); r["ok"] != false || len(f.got()) != 0 {
+		t.Fatalf("unconfined runner used without opt-in: %v", r)
+	}
+	n.Cfg.WebAllowUnconfined = true
+	gw.Send(webFetch("wu2", "", "https://docs.example.org/"), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("wu2") != nil })
+	if r := gw.Result("wu2"); r["ok"] != true {
+		t.Fatalf("opted-in unconfined runner: result = %v", r)
+	}
+}

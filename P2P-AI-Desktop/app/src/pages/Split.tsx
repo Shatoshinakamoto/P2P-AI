@@ -30,6 +30,13 @@ function Log({ title, lines }: { title: string; lines: string[] }) {
   );
 }
 
+/** A person-readable name for an engine word (already allow-listed in Rust). */
+function engineName(e: string): string {
+  if (e === "nexus") return "NEXUS Engine";
+  if (e === "cpp") return "C++ runtime";
+  return "Automatic";
+}
+
 /** The panel; renders nothing when the setup has no split model. */
 export function SplitPanel() {
   const app = useApp();
@@ -59,6 +66,9 @@ export function SplitPanel() {
         <Stat label="Model" value={x.model_name} sub={`${x.arch}, ${bytesText(x.model_bytes)}`} />
         <Stat label="First GPU" value={`GPU ${x.head_gpu}`} sub={`layers 0-${x.split - 1} (${x.backend})`} />
         <Stat label="Second GPU" value={`GPU ${x.tail_gpu}`} sub={`layers ${x.split}-${x.layers - 1}`} />
+        {/* ADR-038 E5: which stage engine runs the split (NEXUS Engine or the C++ runtime). */}
+        <Stat label="Engine" value={engineName(x.last_engine || x.engine)}
+          sub={x.last_engine ? `last start: ${x.last_engine_reason || "chosen"}` : `setting: ${x.engine}`} />
       </div>
       <Log title="Split helper" lines={x.helper_log} />
       <Log title="Second GPU (tail stage)" lines={x.tail_log} />

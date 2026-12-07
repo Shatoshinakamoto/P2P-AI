@@ -41,6 +41,49 @@ fn reads_state_and_cleans_logs() {
         vec!["a".to_string(), "[31mevent=listening".to_string()]
     );
     assert!(i.head_log.is_empty());
+    // ADR-038 E5: no engine in an older state = auto; no run yet = no last engine.
+    assert_eq!((i.engine.as_str(), i.last_engine.as_str()), ("auto", ""));
+}
+
+#[test]
+fn reads_engine_choice_and_last_run() {
+    let d = tmp("engine");
+    fs::write(
+        d.join("split/state.json"),
+        r#"{"schema":"p2p-split-local/1","model_name":"m:split","layers":24,"split":12,"backend":"cpu","engine":"nexus"}"#,
+    )
+    .unwrap();
+    fs::write(
+        d.join("split/run.json"),
+        r#"{"engine":"nexus","reason":"auto: NEXUS Engine found\u001b[31m"}"#,
+    )
+    .unwrap();
+    let i = info(&d);
+    assert_eq!(
+        (i.engine.as_str(), i.last_engine.as_str()),
+        ("nexus", "nexus")
+    );
+    assert!(!i.last_engine_reason.contains('\u{1b}'));
+    // Unknown or hostile engine words are never shown.
+    fs::write(
+        d.join("split/run.json"),
+        r#"{"engine":"<script>","reason":"x"}"#,
+    )
+    .unwrap();
+    fs::write(
+        d.join("split/state.json"),
+        r#"{"schema":"p2p-split-local/1","layers":24,"split":12,"engine":"ollama"}"#,
+    )
+    .unwrap();
+    let i = info(&d);
+    assert_eq!(
+        (
+            i.engine.as_str(),
+            i.last_engine.as_str(),
+            i.last_engine_reason.as_str()
+        ),
+        ("auto", "", "")
+    );
 }
 
 #[test]

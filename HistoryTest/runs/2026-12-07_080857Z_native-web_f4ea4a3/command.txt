@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+/tmp/nbrun.sh python3 scripts/native_sandbox_e2e.py --helper /tmp/nbh/p2p-nativebox --web brokered

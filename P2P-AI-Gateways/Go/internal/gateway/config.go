@@ -133,6 +133,12 @@ type Config struct {
 	// SECURITY: deny by default (NIST AC-4, CM-7); a peer this gateway does not accept is treated
 	// as having no runner at all, so no code path can send it code.
 	AcceptHostRunners bool
+	// NetAcceptUnconfined (GATEWAY_NET_ACCEPT_UNCONFINED, default false) lets web tools go to a node whose web
+	// runner reports network "unconfined": the built-in (native) web runner started without its sandbox
+	// (P2P_WEB_NATIVE=unsandboxed, ADR-057 NB7). SECURITY-WARNING: such a runner still sends pages through its
+	// egress proxy, but nothing stops a compromised runner from reaching the volunteer's LAN; opt-in only
+	// (maintainer decision 2026-12-07). The node must opt in too (web_allow_unconfined).
+	NetAcceptUnconfined bool
 	// ToolHost (GATEWAY_TOOL_HOST: any | gateway | tools-node, default any) chooses which nodes may host tools
 	// (copies, runs, web, compose; ADR-037 P3, tool_host.go). LocalToolPeers (GATEWAY_LOCAL_TOOL_PEERS, comma-separated
 	// 40-hex peer ids) names the gateway's own tools nodes; they are routed at trust "private".
@@ -963,6 +969,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	switch strings.ToLower(g("ACCEPT_HOST_RUNNERS", "false")) {
 	case "1", "true", "yes", "on":
 		c.AcceptHostRunners = true
+	}
+	switch strings.ToLower(g("NET_ACCEPT_UNCONFINED", "false")) {
+	case "1", "true", "yes", "on":
+		c.NetAcceptUnconfined = true
 	}
 	switch strings.ToLower(g("ACCEPT_POLICY_ONLY_RUNNERS", "false")) {
 	case "1", "true", "yes", "on":
