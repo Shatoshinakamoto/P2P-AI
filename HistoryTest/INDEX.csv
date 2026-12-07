@@ -1710,3 +1710,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_072815Z_gateway_6770fab,2026-12-07T07:28:15Z,gateway,6770fab,PR 668,cloud container,pass,2,0,0,Before merge: full accounts + gateway suites on main 11455cc8 + PR 668
 2026-12-07_072920Z_gateway_df0a588,2026-12-07T07:29:20Z,gateway,df0a588,claude/project-thread-bfm2wz,cloud container,pass,8,0,3,Go gateway vet + tests with M9/M10 routing setup and inject relay
 2026-12-07_073135Z_node-go_df0a588,2026-12-07T07:31:35Z,node-go,df0a588,claude/project-thread-bfm2wz,cloud container,pass,12,0,7,Go node vet + tests with the NEXUS inject relay
+2026-12-07_073537Z_gateway_58e4b06,2026-12-07T07:35:37Z,gateway,58e4b06,claude/project-thread-bfm2wz,cloud container,pass,8,0,3,"Go gateway vet + tests, M9/M10 branch after main (667, 668) merged in"
+2026-12-07_073811Z_node-go_58e4b06,2026-12-07T07:38:11Z,node-go,58e4b06,claude/project-thread-bfm2wz,cloud container,pass,12,0,7,"Go node vet + tests, M9/M10 branch after main merged in"

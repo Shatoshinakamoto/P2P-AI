@@ -13,7 +13,7 @@
   `inject_job` command passed to the local proxy.
 - Docs: [features/gateway-routing-setup.md](features/gateway-routing-setup.md),
   [configuration/gateway-routing-setup.md](configuration/gateway-routing-setup.md).
-  Evidence: `HistoryTest/runs/2026-12-07_072920Z_gateway_df0a588`, `HistoryTest/runs/2026-12-07_073135Z_node-go_df0a588`.
+  Evidence: `HistoryTest/runs/2026-12-07_072920Z_gateway_df0a588`, `HistoryTest/runs/2026-12-07_073135Z_node-go_df0a588`, after merging main: `HistoryTest/runs/2026-12-07_073537Z_gateway_58e4b06`, `HistoryTest/runs/2026-12-07_073811Z_node-go_58e4b06`.
 ## 2026-12-07 - Go gateway tests pass on Windows again (main b2cb323 follow-up)
 
 ### Fixed
