@@ -293,43 +293,7 @@ func (g *Gateway) initMissions() error {
 	s.ask = g.askMissionModel
 	s.askFormat = g.askMissionModelFormat
 	s.autoApprove = func(runID string) (string, string, string, bool) {
-		p := g.agents.pendingApproval(runID)
-		if p == nil {
-			return "", "", "", false
-		}
-		path, _ := p.Args["path"].(string)
-		// SECURITY (not switchable, unlike the guard below): Auto-approve never opens a new website for a run, and
-		// it approves nothing for a run that holds text from the internet, because a page can carry instructions
-		// that make the model write or run something, or send project data out in an address or in text typed into
-		// a page (web_browse). Those calls stay pending for a person (net_tools.go, net_browse.go; the exfiltration
-		// rule of the design; OWASP LLM01, LLM06).
-		// SECURITY (not switchable): a connector call acts with the person's own account at another service, so a
-		// person decides every one (ADR-058 s2.5; OWASP LLM06).
-		if p.Connector != "" {
-			return p.Tool, "", "a call to a connected service waits for a person", false
-		}
-		if t, known := workspaceTools[p.Tool]; known && t.Net {
-			return p.Tool, "", "a request to a website that is not on the operator's list waits for a person", false
-		}
-		if g.agents.holdsWebContent(runID) {
-			return p.Tool, path, "this run read web pages, so a person decides its writes and commands", false
-		}
-		// SECURITY (not switchable either): a compose test starts containers from public images on a volunteer's own
-		// Docker engine, so a person decides every one (compose_test_tools.go; OWASP LLM06, NIST AC-3).
-		if t, known := workspaceTools[p.Tool]; known && t.Kind == toolKindCompose {
-			return p.Tool, path, "a compose test runs containers on a volunteer's machine, so a person decides it", false
-		}
-		// SECURITY: protected paths and credential-looking content are never auto-approved; the call stays pending
-		// for a person (missions_approve_guard.go; OWASP LLM06, NIST AC-6, CM-5).
-		if g.Cfg.AutopilotAutoApproveGuard {
-			if held := autoApproveGuard(p.Tool, p.Args); held != "" {
-				return p.Tool, path, held, false
-			}
-		}
-		if _, err := g.agents.decide(runID, p.ID, approvalApproved, p.ArgsSHA); err != nil {
-			return "", "", "", false
-		}
-		return p.Tool, path, "", true
+		return g.autoApprovePending(runID, g.Cfg.AutopilotAutoApproveGuard)
 	}
 	s.follow = func(k *APIKey, id string) (*agentRun, error) {
 		if g.agents == nil {
@@ -347,6 +311,53 @@ func (g *Gateway) initMissions() error {
 	s.wg.Add(1)
 	go s.clock()
 	return nil
+}
+
+// autoApprovePending decides the waiting approval of run runID without a person, for Autopilot's Auto-approve and
+// for scheduled Auto runs (schedules.go). It returns the tool, the path argument, a fixed reason when the call is
+// left for a person (held), and whether it was approved. guard applies the protected-path and credential guard
+// (missions_approve_guard.go); scheduled runs always pass true.
+//
+// SECURITY: web, connector, web-content and compose calls are never approved here, whatever guard says (OWASP
+// LLM06, NIST AC-6); an approval is bound to the digest of the arguments it was shown with (agent_runs_approvals.go).
+func (g *Gateway) autoApprovePending(runID string, guard bool) (string, string, string, bool) {
+	p := g.agents.pendingApproval(runID)
+	if p == nil {
+		return "", "", "", false
+	}
+	path, _ := p.Args["path"].(string)
+	// SECURITY (not switchable, unlike the guard below): Auto-approve never opens a new website for a run, and
+	// it approves nothing for a run that holds text from the internet, because a page can carry instructions
+	// that make the model write or run something, or send project data out in an address or in text typed into
+	// a page (web_browse). Those calls stay pending for a person (net_tools.go, net_browse.go; the exfiltration
+	// rule of the design; OWASP LLM01, LLM06).
+	// SECURITY (not switchable): a connector call acts with the person's own account at another service, so a
+	// person decides every one (ADR-058 s2.5; OWASP LLM06).
+	if p.Connector != "" {
+		return p.Tool, "", "a call to a connected service waits for a person", false
+	}
+	if t, known := workspaceTools[p.Tool]; known && t.Net {
+		return p.Tool, "", "a request to a website that is not on the operator's list waits for a person", false
+	}
+	if g.agents.holdsWebContent(runID) {
+		return p.Tool, path, "this run read web pages, so a person decides its writes and commands", false
+	}
+	// SECURITY (not switchable either): a compose test starts containers from public images on a volunteer's own
+	// Docker engine, so a person decides every one (compose_test_tools.go; OWASP LLM06, NIST AC-3).
+	if t, known := workspaceTools[p.Tool]; known && t.Kind == toolKindCompose {
+		return p.Tool, path, "a compose test runs containers on a volunteer's machine, so a person decides it", false
+	}
+	// SECURITY: protected paths and credential-looking content are never auto-approved; the call stays pending
+	// for a person (missions_approve_guard.go; OWASP LLM06, NIST AC-6, CM-5).
+	if guard {
+		if held := autoApproveGuard(p.Tool, p.Args); held != "" {
+			return p.Tool, path, held, false
+		}
+	}
+	if _, err := g.agents.decide(runID, p.ID, approvalApproved, p.ArgsSHA); err != nil {
+		return "", "", "", false
+	}
+	return p.Tool, path, "", true
 }
 
 // askMissionModel is the production model call: one non-streaming completion on a node at
