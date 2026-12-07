@@ -1,8 +1,10 @@
 # Remote connectors: sign-in, token store and tools in agent runs (ADR-058, CN1 + CN2)
 
-Status: **CN1 and CN2 built** (2026-12-07), Go gateway, off by default. The design, every phase and the maintainer's
-answers are in [chat-connectors-design.md](chat-connectors-design.md). CN3 adds the GitHub entry and a live check, and
-CN4 the chat app's Settings > Connectors.
+Status: **CN1, CN2 and CN3 (config) built** (2026-12-07), Go gateway, off by default. The design, every phase and the
+maintainer's answers are in [chat-connectors-design.md](chat-connectors-design.md). CN3 ships the GitHub example
+(`deploy/connectors/github.example.json`, setup in [files/connectors.md](../files/connectors.md#github-setup)); the
+live sign-in check needs the maintainer's GitHub OAuth app and is still owed. CN4 adds the chat app's
+Settings > Connectors.
 
 ## 1. Overview
 

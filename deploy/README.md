@@ -35,6 +35,7 @@ between folders. New files go in the group below that fits them.
 | `compose.restart.yml` | Test: restarts and key rotation | [compose-restart](../docs/configuration/compose-restart.md) |
 | `compose.federation.yml` | Test: a federation hub and two member gateways | [compose-federation](../docs/configuration/compose-federation.md) |
 | `compose.load.yml` | Test: load and soak on two nodes | [compose-load](../docs/configuration/compose-load.md) |
+| `connectors/github.example.json` | Example connector allow-list for GitHub's read-only remote MCP server (not read by default; copy and fill in) | [files/connectors](../docs/files/connectors.md) |
 
 **Folders.**
 
