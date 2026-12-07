@@ -1,3 +1,20 @@
+## 2026-12-07 — Gateway-signed NEXUS swarm grants (ADR-038 E10 + E9d)
+- **Type:** hardening (new opt-in feature, off by default on gateway, node and runtime)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-294, CWE-347, CWE-400, CWE-639, CWE-863 addressed by design
+- **Severity:** n/a (no dependency added, no CVSS, KEV not applicable)
+- **Affected:** Go gateway `nexus_swarm.go`, `nexus_fabric_config.go`, `server.go`; Go node `nexus_swarm.go`,
+  `native_lane.go`, `node.go`, `config.go`, `ollama.go`, `role.go`
+- **What changed:** the gateway can sign swarm grants and the node relays them to its NEXUS runtime, which only lets
+  grant members into a stage or training topic.
+- **Why it is secure now:** three switches must all be on (gateway, node config, runtime pinned issuer; NIST AC-3,
+  CM-7). Grants are Ed25519-signed over a domain-separated canonical form that both sides write byte for byte (shared
+  test vector; CWE-347), name only the chosen members (CWE-863), are single use and expire in 10 min for inference
+  (CWE-294, CWE-613) and are revoked after the run. Members must meet the request's trust level and training groups
+  never mix trust levels (NIST AC-4). Requests use a strict field allow-list and size caps (CWE-20, CWE-400); models a
+  key may not use read as missing (CWE-639). Node capabilities are untrusted and allow-listed. The gateway carries no
+  activations and no `.nxu` bytes.
+- **Verification:** [`2026-12-07_111213Z_gateway_a3f6ff4`](../HistoryTest/runs/2026-12-07_111213Z_gateway_a3f6ff4/RUN.md) (Go gateway, all packages pass, incl. 7 swarm tests and the shared NEXUS vector) and [`2026-12-07_111440Z_node-go_a3f6ff4`](../HistoryTest/runs/2026-12-07_111440Z_node-go_a3f6ff4/RUN.md) (Go node, all packages pass).
+
 ## 2026-12-07 — GitHub connector example: read-only server address, `repo` scope accepted risk (ADR-058 CN3)
 - **Type:** accepted risk (new example configuration)
 - **CVE / CWE / advisory:** none; CWE-250 (broader token rights than used), CWE-798 (secret kept in a file)

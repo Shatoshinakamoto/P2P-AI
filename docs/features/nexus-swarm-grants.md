@@ -1,7 +1,9 @@
 # NEXUS swarm grants (ADR-038 E10, with E9d) — specification
 
-Status: **accepted spec, 2026-12-07.** The owner chose "gateway grants, NEXUS swarm carries" (10:36Z); code
-follows the build order in section 5. Covers both E10 (sliced inference across nodes) and E9d (shared `.nxu` training).
+Status: **built 2026-12-07** (accepted spec; the owner chose "gateway grants, NEXUS swarm carries" at 10:36Z).
+Steps 1-3 of section 5 are built: nexus-engine PRs 467 + 468, and the Go node + gateway in one P2P-AI PR. Inference is
+exposed as its own route, `POST /v1/nexus/swarm`, first; the pipeline `engine: nexus-swarm` choice waits for a swarm
+conformance list (section 6). Covers both E10 (sliced inference across nodes) and E9d (shared `.nxu` training).
 
 ## 1. Overview
 
@@ -104,11 +106,28 @@ separated from both P2P-AI node commands and NEXUS's `NEXUS-SWARM-V1`):
 | Oversized or hostile grants | ≤ 8 KiB grant, ≤ 16 members, strict field allow-list, parser fuzzed | CWE-20, CWE-400 |
 | Gateway as data hub | It carries no activations and no `.nxu` bytes | data minimisation, CWE-359 |
 
-## 4. How to use it (planned)
+## 4. How to use it
 
-Node `config.json`: `"nexus_swarm_grants": true`. NEXUS: turn the swarm on with consent, then
-`nexus-runtime swarm grants accept --issuer <gateway key>` (the Go node can do this through the p2p profile when the
-owner allowed it). Gateway: pipelines `engine: nexus-swarm`; `GATEWAY_NEXUS_TRAINING_GRANTS=on` for training groups.
+1. On each node's machine: turn the NEXUS swarm on with consent, join the model's swarm, then pin the gateway's node
+   key (`gateway_public_key_hex`) as a grant issuer: `nexus-runtime swarm grants on` and
+   `nexus-runtime swarm grants add <gateway key hex>`. Serve with the p2p profile
+   (`nexus-runtime serve --profile p2p-ai --p2p-token-file runtime.token`).
+2. Node `config.json`: `nexus_runtime_url`, `nexus_runtime_token_file` (the native lane) and
+   `"nexus_swarm_grants": true`. The node then reports `nexus_native.swarm` (its swarm key, the models it is in a swarm
+   of, with layer counts) in capabilities.
+3. Gateway: `GATEWAY_NEXUS_SWARM=on` and/or `GATEWAY_NEXUS_TRAINING_GRANTS=on`.
+4. Run:
+
+   ```bash
+   curl -s https://gateway.example/v1/nexus/swarm -H "Authorization: Bearer $KEY" \
+     -d '{"model":"qwen2.5-0.5b-instruct-q8_0.gguf","prompt":"Name a colour.","stages":1,"max_tokens":16}'
+   ```
+
+   The answer carries `grant_id`, `members` and the layer `plan`; `text` is model output (`untrusted: true`).
+
+Errors: `no_capacity` (fewer than stages + 1 nodes in one swarm of that model at the key's trust level),
+`swarm_grant_refused` (a member's runtime refused the grant, e.g. the gateway key is not pinned there),
+`swarm_run_failed` (the head's run failed; the grant is still revoked).
 
 ## 5. Build order after approval
 
@@ -121,6 +140,12 @@ owner allowed it). Gateway: pipelines `engine: nexus-swarm`; `GATEWAY_NEXUS_TRAI
 
 ## 6. Limitations and open points
 
+* Built as a separate route first. `engine: nexus-swarm` in pipelines and `auto` placement wait for a per-model swarm
+  conformance list, like the NR-8 parity list.
+* The head plan and the grant use the same equal split; a node whose runtime reports a different layer count than the
+  gateway saw gets `swarm_run_failed` (the grant is refused or the stage rejects the range).
+* Training grants are re-issued every 12 h for 24 h; a node that leaves keeps its topic membership until expiry
+  (revocation of training grants is a follow-up).
 * Address discovery stays NEXUS's (LAN, its rendezvous); P2P-AI does not tell runtimes where peers are. Two runtimes
   that cannot reach each other over NEXUS's swarm cannot use a grant (the E5 stage path still works).
 * A swarm conformance gate per model is needed before `auto` picks `nexus-swarm` (like the NR-8 parity list).
@@ -128,4 +153,6 @@ owner allowed it). Gateway: pipelines `engine: nexus-swarm`; `GATEWAY_NEXUS_TRAI
 
 ## 7. Test evidence
 
-None yet (spec).
+- [`2026-12-07_111213Z_gateway_a3f6ff4`](../../HistoryTest/runs/2026-12-07_111213Z_gateway_a3f6ff4/RUN.md) (Go gateway, all packages pass, incl. 7 swarm tests and the shared NEXUS vector) and [`2026-12-07_111440Z_node-go_a3f6ff4`](../../HistoryTest/runs/2026-12-07_111440Z_node-go_a3f6ff4/RUN.md) (Go node, all packages pass).
+- NEXUS side: nexus-engine HistoryTest runs `105137Z swarm-grants` (109), `105216Z runtime-swarm-grants` (8), `105241Z lab` (12), `110441Z` (12) on 2026-12-07.
+- Live two-runtime run: pending (section 5 step 4).
