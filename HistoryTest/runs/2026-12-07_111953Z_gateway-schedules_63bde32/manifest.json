@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "68eeb185475dfa1805a44092721255c560114af6ac99b3845ce7d9abcd04a846",
+   "size": 1678
+  },
+  "command.txt": {
+   "sha256": "5d7bc2180d5a58b386a662535c0462e739d547b1d6f28c4cb115420f3ddecc51",
+   "size": 531
+  },
+  "environment.md": {
+   "sha256": "3a338cecd5b1a03a3ec565a29b6fdfb5553731da48d694dd895f10fbfde4c39a",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "1bb23e741b9db479554915fc8b9a093fe34e8490df0c1f0638a3f27c457455b2",
+   "size": 4572
+  },
+  "results/summary.txt": {
+   "sha256": "d84a8c5eeeb25659a89e2d131af9251ea045fc9114a9b87541e1ab117e078673",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d30a530e1b15fb00a825a23a8601f433a08d214ca774ad5ff8ba6aa0e4d20ba6",
+  "run_id": "2026-12-07_111322Z_gateway-schedules_63bde32"
+ },
+ "run": {
+  "area": "gateway-schedules",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "63bde32cb329b10b294539d09bcde2c1d85579a3",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T11:19:53Z",
+  "dirty": true,
+  "duration_s": 67.5,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_111953Z_gateway-schedules_63bde32",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 46,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Schedules + ratings targeted tests, cron fuzz 20 s, govulncheck, API docs check",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

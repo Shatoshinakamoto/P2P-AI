@@ -1,6 +1,7 @@
 # Scheduled prompts and shared ratings for the chat app (design, ADR-059)
 
-Status: **accepted** (2026-12-07; S1-S5 answered by the maintainer). Docs only; nothing here is built. It is the gateway part of the P2P-AI-Private chat
+Status: **accepted** (2026-12-07; S1-S5 answered by the maintainer). Gateway phases SF1 and SF2 are **built**
+(2026-12-07): see the guide [chat-schedules-feedback.md](chat-schedules-feedback.md). SF3 (chat app) follows. It is the gateway part of the P2P-AI-Private chat
 frontend phase PRV-23l (plan items H1 "scheduled prompts and recurring tasks with results in a chat" and C8 "share
 thumbs ratings, opt-in"). Building starts after the maintainer approves this page and [ADR-059](../DECISIONS.md) and
 answers the choices in section 9. Until then the recommended answer is shown as the planned behaviour.
@@ -204,4 +205,5 @@ to check for CVEs beyond the Go toolchain (`govulncheck` runs with each build ph
 
 ## 11. Test evidence
 
-None yet (docs only). Each build phase archives its runs under `HistoryTest/runs/` and links them here.
+SF1 and SF2: the `gateway-schedules` runs of 2026-12-07 under [HistoryTest/runs](../../HistoryTest/runs) (listed in
+the guide, [chat-schedules-feedback.md](chat-schedules-feedback.md) section 8).

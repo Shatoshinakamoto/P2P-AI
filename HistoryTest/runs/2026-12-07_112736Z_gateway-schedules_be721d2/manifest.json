@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "27e023f871c0735819c0284084af06e9c21545ec44c787960b69b85a3b045c28",
+   "size": 1557
+  },
+  "command.txt": {
+   "sha256": "e1e55d297122707ff74470bf5f64a4b03a4cfd19e98a1e12e7dc3624c8691f11",
+   "size": 261
+  },
+  "environment.md": {
+   "sha256": "70a5e74faa3e7c020c083adc04dd9a22313064cdfd2fa81d00ea24d5496c4bba",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "e0439f388db1ffc60ace709004936a984e1f54e5e7fa83d92a5a9bc7f80f3388",
+   "size": 669
+  },
+  "results/summary.txt": {
+   "sha256": "da244e774e1a48d6a6e49a090d185828298165257e9f3f8848fa77fc5749d221",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "30a242822bd0dc6a21f6d00526a16d4c6b3ce28bd7436f7c92778e94614dc81a",
+  "run_id": "2026-12-07_112340Z_gateway_ad33bc2"
+ },
+ "run": {
+  "area": "gateway-schedules",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "be721d2e71d835f56311394756ba47e285a07ed4",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T11:27:36Z",
+  "dirty": false,
+  "duration_s": 169.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_112736Z_gateway-schedules_be721d2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Post-merge (after PR 702): Go gateway full suite + API docs check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,3 +1,24 @@
+## 2026-12-07 — Scheduled prompts and shared ratings (ADR-059 SF1 + SF2)
+- **Type:** hardening (new feature, off by default) and accepted risk (plain storage option, unattended Auto runs)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-311, CWE-312, CWE-354, CWE-359, CWE-532, CWE-613, CWE-636,
+  CWE-639, CWE-770, CWE-799, CWE-1333
+- **Severity:** n/a (new code, no known vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/schedules*.go`, `schedule_rules.go`, `feedback.go`, `config.go`,
+  `server.go`, `missions.go`
+- **What changed:** prompts and answers are sealed with AES-256-GCM under a separate key file with additional data
+  binding each value to key, schedule and field; every run re-checks the key, switch, model list, limits and project
+  role; caps on count, size, frequency (one hour minimum, own cron parser), tokens and parallel runs; owner-only
+  routes with 404 for foreign ids; ratings only for the key's own recent jobs, with HMAC-ed key ids, redacted
+  comments and a guarded, public-only reputation feed.
+- **Why it is secure now:** deny by default (NIST CM-7, AC-3), encryption at rest (SC-28, SP 800-38D, key
+  separation SP 800-57), re-authorization (AC-2), resource limits (SC-6), privacy minimization (PT-2), audit lines
+  without content (AU-2, AU-9).
+- **Accepted risks (operator opt-ins, maintainer's S2/S1 answers):** `GATEWAY_SCHEDULE_PLAIN` keeps prompts and
+  answers readable on disk (CWE-312, warned at every start); `GATEWAY_SCHEDULE_AUTO` lets scheduled runs write
+  project files unattended where the owner opted in (OWASP LLM06), limited to file tools and the Autopilot guard.
+- **Verification:** gateway unit, route and fuzz tests; see the `gateway-schedules` runs of 2026-12-07 in
+  `HistoryTest/runs/`.
+
 ## 2026-12-07 — Swarm places in Dev-Orchestrator Nexus pools are bounded and need a checked record (ADR-039 M6)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-20, CWE-770

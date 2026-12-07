@@ -1740,9 +1740,9 @@ nor a feedback route.
 * Operators get per-model up/down counts from people who opted in.
 * Docs: [features/chat-schedules-feedback-design.md](features/chat-schedules-feedback-design.md).
 
-## ADR-060 — Time-Boxed Approval Window and Run Trees for Agent Runs (Proposed)
+## ADR-060 — Time-Boxed Approval Window and Run Trees for Agent Runs (Accepted)
 
-* **Status:** Proposed 2026-12-07; waits on the maintainer's answers to B1–B4.
+* **Status:** Accepted 2026-12-07. B1–B4 answered: the recommended choice is the default and the others are options (writes-only and any-command windows, 2–4 h windows behind an operator switch, owner-only per project, an opt-in `spawn_agent` tool with at most 4 children one level deep).
 * **Deciders:** the maintainer; thread "Build private frontend and routing studio" (PRV-23g part 2).
 * **Sources:** P2P-AI-Private chat plan items A4 and A9; Autopilot auto-approve guard (`missions_approve_guard.go`).
 
@@ -1766,9 +1766,9 @@ be shown under their parent.
 * Long runs can work through a short, visible window without a click per file.
 * Docs: [features/chat-bypass-subagents-design.md](features/chat-bypass-subagents-design.md).
 
-## ADR-061 — NEXUS Receipts, Token Savings and Chat Memory (Proposed)
+## ADR-061 — NEXUS Receipts, Token Savings and Chat Memory (Accepted)
 
-* **Status:** Proposed 2026-12-07; waits on the maintainer's answers to C1–C3.
+* **Status:** Accepted 2026-12-07. C1–C3 answered: the recommended choice is the default and the others are options (an admin receipts view without text, a NEXUS-only add-to-answer setting, an opt-in sealed gateway memory store).
 * **Deciders:** the maintainer; thread "Build private frontend and routing studio" (PRV-23i).
 * **Sources:** nexus-proxy exposed headers; node `nexus_backend.go` and `nexus_inject.go`; gateway `routing_inject.go`.
 
@@ -1788,9 +1788,9 @@ NEXUS answers carry `x-nexus-*` receipts, but only three token counts reach the 
 * People see per-answer savings and receipts without node identities leaking.
 * Docs: [features/chat-nexus-inspector-design.md](features/chat-nexus-inspector-design.md).
 
-## ADR-062 — Media Generation Jobs on NEXUS Nodes with Gateway Safeguards (Proposed)
+## ADR-062 — Media Generation Jobs on NEXUS Nodes with Gateway Safeguards (Accepted)
 
-* **Status:** Proposed 2026-12-07; waits on the maintainer's answers to D1–D4.
+* **Status:** Accepted 2026-12-07. D1–D4 answered: image and speech first with music and video as operator-enabled kinds; trusted or private nodes by default, `own` as option and public nodes behind `GATEWAY_MEDIA_PUBLIC` with a warning; a node-only gate as an operator option for trusted and private nodes (signatures always required); likeness only on own private nodes with a NEXUS consent record.
 * **Deciders:** the maintainer; thread "Build private frontend and routing studio" (PRV-23k).
 * **Sources:** nexus-engine `docs/features/real-media-production.md`; P2P-AI-Private chat plan items V4 and V5.
 

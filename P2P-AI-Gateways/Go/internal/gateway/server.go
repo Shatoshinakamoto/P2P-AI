@@ -70,6 +70,9 @@ type job struct {
 	// public network (federation_member.go in open mode); it picks the node filter and the signed
 	// command origin (node_attach.go dispatchOrigin).
 	Origin string
+	// node is the serving node's name, kept in memory only for the opt-in rating feed (feedback.go). Never
+	// shown to the job's owner (CWE-200).
+	node string
 }
 
 func (j *job) pub() Map {
@@ -103,6 +106,8 @@ type Gateway struct {
 	signKey         []byte
 	mu              sync.Mutex
 	jobs            map[string]*job
+	scheds          *scheduleStore // scheduled prompts (schedules.go); nil unless GATEWAY_SCHEDULES
+	feedback        *feedbackStore // shared ratings (feedback.go); nil unless GATEWAY_FEEDBACK
 	jobOrder        []string
 	// jobPauseUntil (unix nanoseconds) skips shared job-status writes for a few seconds
 	// after one fails, so a Redis outage costs one timeout per window, not three per request.
@@ -250,6 +255,9 @@ func New(cfg Config) *Gateway {
 		} else if err := g.initContextPool(); err != nil {
 			// SECURITY: fail closed on an unusable pool folder (CWE-636).
 			g.initErr = fmt.Errorf("context pool: %w", err)
+		} else if err := g.initSchedules(); err != nil {
+			// SECURITY: fail closed on a damaged schedule file or a key that does not open it (CWE-636).
+			g.initErr = fmt.Errorf("schedules: %w", err)
 		}
 		if cfg.MCPEndpoint {
 			g.mcp = newMCPStore() // sessions live in memory only (mcp_endpoint.go)
@@ -312,6 +320,10 @@ func New(cfg Config) *Gateway {
 			g.initErr = fmt.Errorf("credits (GATEWAY_CREDITS_FILE): %w", err)
 		}
 		g.Reg.onStrike = g.credits.void // a strike or quarantine voids the node's pending credits
+	}
+	// Shared ratings (ADR-059 SF2). SECURITY: a damaged ratings file stops start-up (CWE-636).
+	if err := g.initFeedback(); err != nil && g.initErr == nil {
+		g.initErr = fmt.Errorf("feedback: %w", err)
 	}
 	// Remote MCP connectors (ADR-058). SECURITY: a bad catalog, key or store stops start-up (CWE-636).
 	if err := g.initConnectors(cfg); err != nil && g.initErr == nil {
@@ -752,6 +764,9 @@ func (g *Gateway) Close() {
 	if g.mcp != nil {
 		g.mcp.closeAll() // ends every MCP session and cancels its calls in flight
 	}
+	if g.scheds != nil {
+		g.scheds.close() // stops the schedule clock and cancels scheduled runs in flight (schedules.go)
+	}
 	if g.missions != nil {
 		g.missions.close() // stops the clock and any cycle in flight, then saves
 	}
@@ -1179,6 +1194,13 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 	}
 	// Remote MCP connectors (connectors_api.go, ADR-058): keyed routes plus the OAuth callback.
 	if handled, e := g.connectorRoute(w, r, ip); handled {
+		return e
+	}
+	// Scheduled prompts and shared ratings (schedules_api.go, feedback.go, ADR-059).
+	if handled, e := g.scheduleRoute(w, r, ip); handled {
+		return e
+	}
+	if handled, e := g.feedbackRoute(w, r, ip); handled {
 		return e
 	}
 	switch {
@@ -2807,6 +2829,7 @@ func (g *Gateway) served(j *job, l *NodeLease) {
 	j.Tier = l.n.Cluster
 	j.ModelEngine = l.n.ModelEngine
 	j.Schedule = l.Why
+	j.node = l.n.Name
 	g.mu.Unlock()
 }
 
@@ -3085,8 +3108,12 @@ func (g *Gateway) setJobState(j *job, state string) {
 	if state == "done" {
 		j.Progress = 1
 	}
+	snap, node := *j, j.node
 	g.mu.Unlock()
 	g.saveJob(j)
+	if state == "done" && g.feedback != nil {
+		g.feedback.noteJob(&snap, node) // the owner may rate this answer for 7 days (feedback.go)
+	}
 }
 
 // saveJob copies a job's public status to Redis so GET /v1/jobs/{id} works on every

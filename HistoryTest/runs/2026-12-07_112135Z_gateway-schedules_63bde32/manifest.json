@@ -1,0 +1,63 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7eda55c819f53cf19427f7baee9a978abaa9b18413dd226ef3344e80cf11daad",
+   "size": 1574
+  },
+  "command.txt": {
+   "sha256": "e37c751bbc931ba194fdcb42b232c02e87ce2628c68eaebfa5039dd9410dcef5",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "b687036d056c20b193d82ebfc5ccbb8d2799e44bb8dbb19a43b92512da09e138",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "9977ca339a3e57d9d1f1746e32f3ad72201f4862718652e1c2f489560160c685",
+   "size": 3497
+  },
+  "results/summary.txt": {
+   "sha256": "a3fb8b62b82833af406c320f734cdcd80c137f2f4941a0924e58a800421de263",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7df72fed6b78002aa2a73ee8345f46e5809f2629876b2c01784f6bfb79a1a51f",
+  "run_id": "2026-12-07_111953Z_gateway-schedules_63bde32"
+ },
+ "run": {
+  "area": "gateway-schedules",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "63bde32cb329b10b294539d09bcde2c1d85579a3",
+  "count_unit": "",
+  "date_utc": "2026-12-07T11:21:35Z",
+  "dirty": true,
+  "duration_s": 2.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_112135Z_gateway-schedules_63bde32",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "email": 5,
+    "hostname": 16
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "govulncheck of the Go gateway module with schedules + ratings",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

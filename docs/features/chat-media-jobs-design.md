@@ -1,6 +1,6 @@
 # Media generation jobs and safeguards for the chat app (design, ADR-062)
 
-Status: **proposed** (2026-12-07). Docs only; nothing here is built. It is the gateway and node part of the
+Status: **accepted** (2026-12-07; D1-D4 answered by the maintainer, section 9). Docs only; nothing here is built yet. It is the gateway and node part of the
 P2P-AI-Private chat frontend phase PRV-23k (plan items V4 "image, audio and video generation as jobs with progress,
 cancel and a gallery" and V5 "media safeguards and consent records shown before generation"). The maintainer asked
 on 2026-12-07 to work on it after scheduled prompts (ADR-059). Building starts after the maintainer answers the
@@ -118,14 +118,22 @@ dependencies are installed by the node's owner and documented in nexus-engine `d
 * `no computer offers image generation right now`: no trusted node with the model is online.
 * `content_blocked (rule)`: the prompt was refused by a safety rule; change the prompt.
 
-## 9. Choices (open; recommended answer applied meanwhile)
+## 9. Choices (all answered 2026-12-07)
 
-* **D1 first kinds:** A) image and speech (recommended); B) also music; C) also video.
-* **D2 where media jobs run:** A) trusted or private nodes only, `own` as option (recommended); B) any node.
-* **D3 safety gate:** A) gateway gate plus the node's NEXUS gate and a required provenance signature
-  (recommended); B) trust the node's gate only.
-* **D4 voice cloning and likeness:** A) not offered over the network (recommended); B) on own nodes only, with
-  consent records.
+* **D1 first kinds:** ANSWERED ("A but include support for B and C"): image and speech by default; music clips (at
+  most 30 s) and video as operator-enabled kinds (`GATEWAY_MEDIA_KINDS`), built after image and speech with the same
+  gate, provenance and artifact path.
+* **D2 where media jobs run:** ANSWERED ("A but include support for B"): trusted or private nodes by default, `own`
+  (private nodes only) as a per-request option, and `any` (public volunteer nodes too) only when the operator sets
+  `GATEWAY_MEDIA_PUBLIC=on` and the person accepts a warning in the app. SECURITY-WARNING: on public nodes the
+  gateway gate, the provenance signature and the file checks are always required (D3 option B never applies there).
+* **D3 safety gate:** ANSWERED ("A but include support for B"): gateway gate plus the node's NEXUS gate plus a
+  required signed provenance mark by default; an operator option `GATEWAY_MEDIA_GATE=node` skips the gateway's own
+  prompt check for trusted and private nodes only. SECURITY-WARNING: the provenance signature and file checks stay
+  mandatory in every mode, and public nodes always get the gateway gate.
+* **D4 voice cloning and likeness:** ANSWERED ("A but include support for B"): not offered over the network by
+  default; an opt-in (`GATEWAY_MEDIA_LIKENESS=own`) on the key's own private nodes only, and only with a consent
+  record that the node's NEXUS install holds and confirms.
 
 ## 10. Sources
 

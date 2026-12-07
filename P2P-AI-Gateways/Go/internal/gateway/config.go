@@ -494,6 +494,38 @@ type Config struct {
 	// /v1/connectors/oauth/callback, registered as the redirect URI with each service. Required when
 	// Connectors is on; https, or http on a loopback address for local tests (OAuth 2.1 section 8.4.2).
 	ConnectorCallbackURL string
+	// Schedules (GATEWAY_SCHEDULES: "off" default, "admin", or "on"/"all") turns on scheduled prompts
+	// (schedules.go, ADR-059, docs/features/chat-schedules-feedback.md): the gateway keeps a key holder's
+	// prompt and runs it at the set times, keeping the answers until the chat app collects them.
+	// SECURITY: off by default (NIST CM-7); prompts and answers are sealed unless SchedulePlain.
+	Schedules string
+	// ScheduleKeyFile (GATEWAY_SCHEDULE_KEY_FILE) holds the 32-byte AES-256-GCM key that seals stored
+	// prompts and answers (raw 32 bytes or 64 hex characters). Required with Schedules on unless
+	// SchedulePlain. SECURITY: its own key, not the connector or node key (NIST SP 800-57 key separation).
+	ScheduleKeyFile string
+	// SchedulePlain (GATEWAY_SCHEDULE_PLAIN, default false; ADR-059 S2 option B) stores prompts and answers
+	// unsealed. SECURITY-WARNING: readable on disk and in backups (CWE-312); a warning is logged at every start.
+	SchedulePlain bool
+	// ScheduleAuto (GATEWAY_SCHEDULE_AUTO, default false; ADR-059 S1 option C) allows scheduled agent runs
+	// that change project files unattended, on projects whose owner opted in. SECURITY-WARNING (OWASP LLM06):
+	// every write passes the Autopilot guard and web, connector and command calls are never approved unattended.
+	ScheduleAuto bool
+	// ScheduleMaxPerKey (GATEWAY_SCHEDULE_MAX_PER_KEY, default 20, 1-200) caps one key's schedules (CWE-770).
+	ScheduleMaxPerKey int
+	// ScheduleTokensPerDay (GATEWAY_SCHEDULE_TOKENS_PER_DAY, default 200000) caps the tokens one key's
+	// scheduled runs may use per UTC day, on top of the key's monthly cap (CWE-770).
+	ScheduleTokensPerDay int64
+	// Feedback (GATEWAY_FEEDBACK, default false; feedback.go, ADR-059 SF2) accepts thumbs ratings of a key's
+	// own finished answers (POST /v1/feedback) and shows admins totals per model. SECURITY: no prompt, answer,
+	// key id or node id is stored (CWE-359).
+	Feedback bool
+	// FeedbackComments (GATEWAY_FEEDBACK_COMMENTS, default false; S5 option B) also keeps an optional comment
+	// of at most 280 characters, redacted before storing (CWE-532, CWE-359).
+	FeedbackComments bool
+	// FeedbackReputation (GATEWAY_FEEDBACK_REPUTATION, default false; S5 option C) lets "down" ratings with
+	// reason wrong or unsafe from 3 different keys within 7 days add a small bad mark to a public node's
+	// reputation. Needs Reputation. SECURITY: public nodes only, never raises a level (CWE-799).
+	FeedbackReputation bool
 	// ComposeTests (GATEWAY_COMPOSE_TESTS, default false; compose_test_tools.go,
 	// docs/features/compose-broker.md) offers the tool compose_up_test: a workspace compose file,
 	// sanitized here, is signed and sent to an attached node whose compose broker starts the stack
@@ -750,8 +782,8 @@ func DefaultConfig() Config {
 		RunAffinity:             true,
 		AgentWriteGuard:         true,
 		AutopilotAssistMaxCalls: 40, AutopilotAutoApproveGuard: true, AutopilotPlanFormat: true, AutopilotRepoMap: true, AutopilotRollback: true, AutopilotBestOfN: 3, AutoImproveFormat: true, ExperienceMaxRecords: 5000, ExperienceAcceptTrust: "none", SelfTrainingScoreTrust: "trusted", SelfTrainingEvalHours: 24, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
-		MissionTokensPerDay: 200000,
-		UploadMaxFileBytes:  1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
+		MissionTokensPerDay: 200000, ScheduleMaxPerKey: 20, ScheduleTokensPerDay: 200000,
+		UploadMaxFileBytes: 1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
 		ExportTTLSec: 604800, ExportMaxFiles: 1000,
 		Exec: "off", RunMaxRequestBytes: 12 << 20, RunMaxResultBytes: 24 << 20, RunMaxConcurrent: 4, RunProbe: "on",
@@ -1209,6 +1241,23 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ConnectorKeyFile = strings.TrimSpace(g("CONNECTOR_KEY_FILE", ""))
 	c.ConnectorStoreFile = strings.TrimSpace(g("CONNECTOR_STORE_FILE", ""))
 	c.ConnectorCallbackURL = strings.TrimSpace(g("CONNECTOR_CALLBACK_URL", ""))
+	// Scheduled prompts and ratings (ADR-059). SECURITY: only an explicit yes turns a switch on (fail closed).
+	c.Schedules = strings.ToLower(strings.TrimSpace(g("SCHEDULES", "off")))
+	c.ScheduleKeyFile = strings.TrimSpace(g("SCHEDULE_KEY_FILE", ""))
+	yes := func(v string) bool {
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "1", "true", "yes", "on":
+			return true
+		}
+		return false
+	}
+	c.SchedulePlain = yes(g("SCHEDULE_PLAIN", "false"))
+	c.ScheduleAuto = yes(g("SCHEDULE_AUTO", "false"))
+	c.ScheduleMaxPerKey = int(num("SCHEDULE_MAX_PER_KEY", float64(c.ScheduleMaxPerKey)))
+	c.ScheduleTokensPerDay = int64(num("SCHEDULE_TOKENS_PER_DAY", float64(c.ScheduleTokensPerDay)))
+	c.Feedback = yes(g("FEEDBACK", "false"))
+	c.FeedbackComments = yes(g("FEEDBACK_COMMENTS", "false"))
+	c.FeedbackReputation = yes(g("FEEDBACK_REPUTATION", "false"))
 	// SECURITY: only an explicit yes turns compose tests on; anything else leaves them off (fail closed).
 	switch strings.ToLower(strings.TrimSpace(g("COMPOSE_TESTS", "false"))) {
 	case "1", "true", "yes", "on":
@@ -1747,6 +1796,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validConnectorConfig(c); err != nil {
+		return err
+	}
+	if err := validScheduleConfig(c); err != nil {
 		return err
 	}
 	if err := validComposeConfig(c); err != nil {
