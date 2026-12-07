@@ -47,6 +47,35 @@ sequenceDiagram
     id to the setting to keep it after a restart.
   * `GET /v1/admin/master/grants` lists the grants seen, their uses and the revoked ids.
 
+### 2.1 Owner opt-in signer (RS-6, `master_owner.go`)
+
+The master only issues grants for a gateway whose **owner** signed an opt-in (P2P-AI-Private
+`master/registry/src/optin.ts`). RS-6 lets the owner make that signature on the gateway itself, so the discovery key
+never leaves it:
+
+* `POST /v1/admin/master/optin {"master_grant_key":"<64 hex>","scopes":["observe","propose"],"days":90}` with the
+  **full admin key** (role `admin`; a scoped key or a master grant is refused).
+* The body is closed (exactly those three fields). `master_grant_key` must be one of `GATEWAY_MASTER_GRANT_KEYS`,
+  `scopes` is `[]` (withdraw), `["observe"]` or `["observe","propose"]`, and `days` is 1 to 365.
+* The gateway fills in `gateway` (`GATEWAY_ID`), `api_url` (the origin of `DISCOVERY_PUBLIC_URL`, lowercase host,
+  `:443` dropped), `owner_key` (the discovery public key), `issued` and `expires`, and signs
+  `P2P-AI-MASTER-OPTIN-V1\n` + canonical JSON with the discovery key.
+* It answers `{optin, post_to:"/v1/master/optins"}`. The owner posts the `optin` text to the master. The gateway
+  never contacts the master itself.
+
+### 2.2 Released profile verifier (RS-6)
+
+A change approved on the master (two people: author, approver, applier, where approver differs from applier) is
+**released** to the owner as a signed document, never pushed. `POST /v1/admin/master/released/verify` (full admin
+key, body at most 32 KiB) checks it before the owner applies it by hand:
+
+* Ed25519 signature over `P2P-AI-MASTER-APPROVED-PROFILE-V1\n` + canonical JSON, by a pinned master grant key;
+* `kind`, `v` 1, `gateway` equal to this `GATEWAY_ID`;
+* `profile_hash` recomputed (SHA-256 of the canonical profile) and compared;
+* approver and applier differ.
+
+It answers `{valid: true, gateway, proposal, profile_hash, ...}` or a 400, and changes nothing. Applying stays with the owner (presets plus a restart).
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -57,6 +86,10 @@ sequenceDiagram
 | Replay of a request | 60 s window and a one-time nonce (cache bounded to 4,096) | CWE-294, CWE-770 |
 | Request changed in transit or by a proxy | Proof covers method, path and body hash | CWE-345 |
 | Master changes the gateway | `apply` never accepted; the observe/propose allow-list of `admin_scopes.go` decides every route; revocation needs a full local admin key | NIST AC-6, CWE-269 |
+| Opt-in signed by someone other than the owner | Only a full admin key reaches the opt-in route; the discovery key signs it and never leaves the gateway; the master key must already be pinned by the owner | NIST AC-6, IA-2, CWE-863 |
+| Forged or changed released profile | Pinned-key signature, gateway id, recomputed profile hash, closed JSON with integers only | CWE-347, CWE-345, CWE-20 |
+| One master operator approves and applies alone | The verifier refuses a document whose approver equals its applier | NIST AC-5 (separation of duties) |
+| Oversized body | Opt-in body capped at 1 KiB, released documents at 32 KiB | CWE-400 |
 | Long-lived access | 30-day maximum lifetime, plus revocation by the owner at any time | NIST AC-2(3) style |
 | Guessing | Failures count toward the per-address auth lockout | NIST AC-7 |
 | Information leaks | Fixed refusal text; only the grant id is logged | CWE-209, CWE-117 |
@@ -69,7 +102,10 @@ Prompt text and secrets stay out of reach because the observe and propose routes
 1. The gateway owner sets `GATEWAY_ADMIN_SCOPES=on`, `GATEWAY_MASTER_GRANTS=on` and
    `GATEWAY_MASTER_GRANT_KEYS=<the master's grant public key, 64 hex>`, then restarts.
 2. The master signs a grant for this gateway's id and sends both headers on each request.
-3. To end it early: `POST /v1/admin/master/grants/revoke {"id":"g-..."}`, and add the id to
+3. Opt in on the master (RS-6): `POST /v1/admin/master/optin` as in 2.1, then post the answer's `optin` to the
+   master's `/v1/master/optins`. To withdraw, sign again with `"scopes":[]`.
+4. Before applying a change the master released, check it: `POST /v1/admin/master/released/verify` with the document.
+5. To end it early: `POST /v1/admin/master/grants/revoke {"id":"g-..."}`, and add the id to
    `GATEWAY_MASTER_GRANTS_REVOKED`.
 
 ## 5. Dependencies
@@ -78,8 +114,9 @@ Go standard library only (`crypto/ed25519`, `crypto/sha256`).
 
 ## 6. Limitations and next steps
 
-* The master side (issuing grants, holding the grant key, MFA for operators) lives in P2P-AI-Private and is not
-  built yet. Its key ceremony belongs with the master's other keys.
+* The master side (issuing grants, opt-in store, MFA for operators, two-person apply) lives in P2P-AI-Private
+  (`master/registry/src/admin_route.ts`, built 2026-12-07). Its key ceremony belongs with the master's other keys.
+* The verifier only checks a released document. Applying it is still a manual owner step.
 * There is no `apply` through grants by design. Changes stay with the gateway owner (RS-2d presets plus a restart).
 * Revocation through the route is in memory. Keep it with the setting.
 
@@ -91,6 +128,10 @@ Go standard library only (`crypto/ed25519`, `crypto/sha256`).
 | 401 `master grant refused` | Bad signature, wrong gateway id, bad shape, `apply` scope, revoked, stale or replayed proof |
 | 401 `not valid at this time` | Outside `not_before` / `expires` |
 | 403 `may only read the observe routes` | The route is outside the grant's scope |
+| 409 on `/v1/admin/master/optin` | Discovery keys or `DISCOVERY_PUBLIC_URL` / `GATEWAY_ID` are missing |
+| 403 `that master key is not in GATEWAY_MASTER_GRANT_KEYS` | Pin the key in `GATEWAY_MASTER_GRANT_KEYS` first |
+| 400 `not a valid released profile for this gateway` | Signed by an unpinned key, for another gateway, changed profile, or approver equals applier |
+| 404 on either owner route | `GATEWAY_MASTER_GRANTS` is off |
 | 429 | Too many failures from this address (auth lockout) |
 
 ## 8. Test evidence

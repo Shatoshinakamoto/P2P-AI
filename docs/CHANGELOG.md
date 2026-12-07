@@ -1,3 +1,16 @@
+## 2026-12-07 - Master owner opt-in signer and released-profile verifier (NR-13 RS-6)
+
+### Added
+- Go gateway `POST /v1/admin/master/optin` (full admin key, `GATEWAY_MASTER_GRANTS=on`): signs the owner's opt-in
+  for the master (`P2P-AI-MASTER-OPTIN-V1`) with the gateway's discovery key, for a pinned master grant key, scopes
+  `[]` / `observe` / `observe`+`propose` and 1 to 365 days. The owner posts it to the master's `/v1/master/optins`.
+- Go gateway `POST /v1/admin/master/released/verify`: checks a master-released profile document (pinned key,
+  gateway id, profile hash, approver differs from applier) before the owner applies it by hand. Never applies.
+- `testdata/master-owner/vector.json`, written by P2P-AI-Private `master_owner_vector.test.ts`, so both sides agree
+  on the opt-in and released-document bytes.
+- Docs: [master-scope-grants.md](features/master-scope-grants.md) sections 2.1 and 2.2; the three master routes in
+  [api/gateway.md](api/gateway.md).
+
 ## 2026-12-07 - Go gateway tests pass on Windows again (main b2cb323 follow-up)
 
 ### Fixed
