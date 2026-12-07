@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0fcb3ad7ed61cb11171910a64a95ffe701f7dd09ef7a730725697702f983fc0b",
+   "size": 1452
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3d6f30b66cb9ec782d31c6240d37be2bdd04e36cb7f5b4a5d087051dad828d80",
+   "size": 126
+  },
+  "logs/m666-gw.log": {
+   "sha256": "2d54c3b1de6e0a6bd246c9713e47cfc15a7d05d3fe8dc5413fae1de90e1f6db6",
+   "size": 73
+  },
+  "results/summary.txt": {
+   "sha256": "6d82dec2bc677447cea0be5f17e6ef000000e34227435e649dbe6faca281f41b",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bcfb8e7b0ea303c6d4d755bfdc2cea7ae7ae779ef002afa22523b37fa186b377",
+  "run_id": "2026-12-07_070305Z_node-go_e5c0f28"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "PR 666",
+  "collected_utc": "2026-12-07T07:08:33Z",
+  "commit": "9b798aa8bb7961aaf7562019af542a47520d3f00",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:08:33Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_070833Z_gateway_9b798aa",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 666 after merging main 911513e3 (M4 + NR-15): full gateway package (cloud)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

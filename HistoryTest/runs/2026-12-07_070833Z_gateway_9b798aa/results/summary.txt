@@ -1,0 +1,11 @@
+id: 2026-12-07_070833Z_gateway_9b798aa
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 9b798aa8bb7961aaf7562019af542a47520d3f00
+machine: cloud
