@@ -1819,3 +1819,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_094735Z_volunteer_1ea7925,2026-12-07T09:47:35Z,volunteer,1ea7925,,cloud container,pass,29,0,0,Setup: --master-root-keys and the options catalogue (re-run)
 2026-12-07_094936Z_api-docs_1ea7925,2026-12-07T09:49:36Z,api-docs,1ea7925,,cloud container,invalid,,,,"INVALID (Ran with the check_api_docs.py client_only change not yet committed, so 1ea7925 is not the tested code; re-run on 4e1c03cf follows.): API docs check after the master-signed verified list"
 2026-12-07_095024Z_api-docs_4e1c03c,2026-12-07T09:50:24Z,api-docs,4e1c03c,,cloud container,pass,,,,API docs check after the master-signed verified list (re-run on the commit)
+2026-12-07_095048Z_node-go_2273c03,2026-12-07T09:50:48Z,node-go,2273c03,,cloud container,pass,16,0,7,Go node after main (cf1debdc) was merged in
+2026-12-07_095142Z_volunteer_2273c03,2026-12-07T09:51:42Z,volunteer,2273c03,,cloud container,pass,29,0,0,Setup after main was merged in
