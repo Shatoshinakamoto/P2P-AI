@@ -50,18 +50,18 @@ func TestGenStatsSpeedBound(t *testing.T) {
 
 func TestChatChunkCarriesNodeTimings(t *testing.T) {
 	final := Map{"type": "completed", "tokens": 5.0, "load_duration": 2e8, "prompt_eval_duration": 1e8, "eval_duration": 5e8}
-	o := chatChunk("m", "", nil, true, final, 3)
+	o := chatChunk("m", "", nil, "", true, final, 3)
 	for field, want := range map[string]any{"load_duration": int64(2e8), "prompt_eval_duration": int64(1e8), "eval_duration": int64(5e8), "eval_count": 5} {
 		eq(t, o[field], want, field)
 	}
 	// Untrusted numbers that are not whole numbers in [0, 2^53-1] are dropped, not clamped.
-	o = chatChunk("m", "", nil, true, Map{"tokens": 5.0, "load_duration": -5.0, "prompt_eval_duration": 0.5, "eval_duration": math.Pow(2, 60)}, 3)
+	o = chatChunk("m", "", nil, "", true, Map{"tokens": 5.0, "load_duration": -5.0, "prompt_eval_duration": 0.5, "eval_duration": math.Pow(2, 60)}, 3)
 	for _, field := range nodeTimingFields {
 		if v, ok := o[field]; ok {
 			t.Fatalf("bad %s kept as %v", field, v)
 		}
 	}
-	if o = chatChunk("m", "x", nil, false, nil, 0); o["load_duration"] != nil || o["eval_count"] != nil {
+	if o = chatChunk("m", "x", nil, "", false, nil, 0); o["load_duration"] != nil || o["eval_count"] != nil {
 		t.Fatalf("a token chunk carries final stats: %v", o)
 	}
 }

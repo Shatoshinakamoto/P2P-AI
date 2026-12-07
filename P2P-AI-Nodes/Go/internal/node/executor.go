@@ -506,6 +506,12 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 		if tc, ok := msg["tool_calls"].([]any); ok && len(tc) > 0 {
 			snd.toolCalls(tc)
 		}
+		// PRV-23b Think: the backend's "thinking" text goes out as reasoning, never into the answer or its hash. It is
+		// bounded like the answer: it counts toward the token cap below (CWE-770).
+		if th := str(msg, "thinking"); th != "" {
+			snd.reasoningText(th)
+			tokens++
+		}
 		if tok != "" {
 			text.WriteString(tok)
 			snd.token(tok)

@@ -176,8 +176,11 @@ hex is case-insensitive, so `A1B2…` and `a1b2…` are the same nonce and the s
 `{command_id, type, <body>}` where type is one of (closed set — the node itself never runs a shell, a program or a
 file operation for a command):
 `load_model{model:{name,digest}}`, `unload_model{digest}`,
-`run_inference{job_id, model_digest, prompt | prompt_gzip_b64, options{max_tokens,temperature,context_tokens},
-messages?, tools?, format?, files?[{name, gzip_b64, sha256}], origin?, gateway_request_id?}` (section 12),
+`run_inference{job_id, model_digest, prompt | prompt_gzip_b64, options{max_tokens,temperature,context_tokens,
+top_p?,top_k?,seed?,stop?}, messages?, tools?, format?, think?, files?[{name, gzip_b64, sha256}], origin?,
+gateway_request_id?}` (section 12; `top_p` 0..1, `top_k` integer 0..1000, `seed` integer |seed| <= 2^53, `stop` up to
+16 strings of at most 200 bytes, `think` a boolean; added 2026-12-07, Go node: a value out of range is left out, never
+passed to the backend; nodes that do not know a field ignore it),
 `cancel_job{job_id}`, `health_check{}`,
 `run_job{job_id, wall_s, steps[{argv[], cwd?, timeout_s?}], files?[{name, gzip_b64, sha256}],
 inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_on_failure?, origin?}`, `cancel_run{job_id}`,
@@ -393,7 +396,7 @@ the grant's copy and answers `{object:"foreman.test_run", grant_id, result}` (un
 The Go node offers the model `run_tests` only for such grants, forwards only `framework` and `cwd`, and counts runs.
 
 ### 3.3 JobEvent (`event` object)
-`{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
+`{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, reasoning?, result_gzip_b64?, result_sha256?,
 tokens?, token_events?, load_duration?, prompt_eval_duration?, eval_duration?, prompt_eval_count?,
 nexus_tokens?{original, packed, saved},
 error?{code,message}}`. Error codes = proto
@@ -407,6 +410,12 @@ request, so one can be lost; the gateway therefore checks the text it received a
 the count against `token_events`. On a mismatch a non-streamed answer is rebuilt from `result_gzip_b64` when it was sent
 and the count matches; otherwise the job fails as a node error (the gateway may try another node) and the client never
 gets a cut-off answer as a success (CWE-354). A node that sends neither field is not checked.
+
+**Reasoning** (`reasoning` in a `token` event; added 2026-12-07, Go node). A thinking model's reasoning text (Ollama's
+`message.thinking`) travels in a `token` event with an empty `token` and a `reasoning` string; an event never carries
+both. Reasoning is not part of the answer: it is not in `result_sha256` or `result_gzip_b64`, but its events count in
+`token_events`. The gateway caps one job's reasoning at 2 MiB (more is dropped, not the answer) and gives it to OpenAI
+clients as `reasoning_content` and to Ollama clients as `message.thinking`.
 
 **Token batching** (2026-12-04, ADR-055). A `token` event's `token` is any non-empty run of generated text, one token or
 many; the gateway concatenates them, so batching never changes `result_sha256`. A node sends a job's events one at a

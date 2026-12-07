@@ -81,6 +81,30 @@
 - `HistoryTest/runs/2026-12-07_080057Z_gateway-go_91b1e5e` (all 8 Go packages ok); NEXUS end to end 24/24 incl. a
   real restart: nexus-engine `HistoryTest/runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6`.
 
+## 2026-12-07 - API docs: foreman test-run route
+
+### Fixed
+- `POST /v1/node/foreman_test` (foreman grant-scoped test runs, PR 677) was missing from the API reference; it now has
+  a row in [api/node-port.md](api/node-port.md), and `scripts/check_api_docs.py` reports 0 missing routes.
+
+## 2026-12-07 - Chat answer options: sampling pass-through, Think, structured output, engine on the job (PRV-23b)
+
+### Fixed
+- `top_p`, `top_k`, `seed` and `stop` on a chat request were accepted but never reached the model: the gateway's
+  signed `run_inference` command and the Go node's Ollama call both dropped them. Both now pass them on, the node
+  re-checking each value (`samplingOptions`).
+
+### Added
+- `think` / `reasoning_effort` on chat requests; the Go node sends Ollama's `think` and returns `message.thinking` as
+  `reasoning` token events (NODE-SPEC 3.3); the gateway answers with `reasoning_content` (OpenAI) or
+  `message.thinking` (Ollama), never inside the answer text or its hash.
+- OpenAI `response_format` (`text`, `json_object`, `json_schema`) becomes the node's `format` (bounded).
+- `GET /v1/jobs/{id}` includes `engine`.
+- Docs: [features/chat-answer-options.md](features/chat-answer-options.md), NODE-SPEC section 3 and 3.3, `docs/api/gateway.md`.
+
+### Evidence
+- [gateway suite](../HistoryTest/runs/2026-12-07_082421Z_gateway-answer-options_9c14b6f/RUN.md), [node suite](../HistoryTest/runs/2026-12-07_082640Z_node-go-answer-options_9c14b6f/RUN.md)
+
 ## 2026-12-07 - Desktop UI smoke test green again
 
 ### Fixed

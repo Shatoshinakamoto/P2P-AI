@@ -115,11 +115,11 @@ func TestNexusTokensOfAndChatChunk(t *testing.T) {
 			t.Errorf("%s must be dropped", name)
 		}
 	}
-	c := chatChunk("m", "ok", nil, true, Map{"tokens": 3.0, nexusTokensField: good}, 9)
+	c := chatChunk("m", "ok", nil, "", true, Map{"tokens": 3.0, nexusTokensField: good}, 9)
 	if nexusTokensOf(c[nexusTokensField]) == nil {
 		t.Fatalf("final chunk must carry the validated ledger: %v", c)
 	}
-	c = chatChunk("m", "ok", nil, true, Map{"tokens": 3.0, nexusTokensField: Map{"original": "<b>"}}, 9)
+	c = chatChunk("m", "ok", nil, "", true, Map{"tokens": 3.0, nexusTokensField: Map{"original": "<b>"}}, 9)
 	if _, present := c[nexusTokensField]; present {
 		t.Fatal("an invalid ledger must not be passed on")
 	}

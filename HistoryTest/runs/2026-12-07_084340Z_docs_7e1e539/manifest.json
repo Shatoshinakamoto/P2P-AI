@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ce8b7ea9f293831ae4dd7b7ac2a88f23ee53c21a42a44a2daf2fa86436bee7ce",
+   "size": 1322
+  },
+  "command.txt": {
+   "sha256": "ba094e8999b76c6ca90ba5d2f6fae7666aa360fb9a0763d27e30b689f1c56d4e",
+   "size": 87
+  },
+  "environment.md": {
+   "sha256": "3d569197b9e178102a44768463354640e23b124eec2e1d70b15f5334fccc4043",
+   "size": 123
+  },
+  "logs/apidocs.log": {
+   "sha256": "20e673ca766790a4d07f79b2aef9ca8ce4fad88b41ded5ec6c037d23a48082b6",
+   "size": 428
+  },
+  "results/summary.txt": {
+   "sha256": "af48a53bbed1ca49adee99663697ff4d79f2866e7e36e83077990a545ff19f4f",
+   "size": 281
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b41593e87052b12216f3c082813fe6a1b64435776856a6a4d78166fd3e7bdff6",
+  "run_id": "2026-12-07_084113Z_node-go-answer-options_47a3704"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T08:43:40Z",
+  "commit": "7e1e539eab897d109e38f77796d95c5d3fde4d5e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:43:40Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_084340Z_docs_7e1e539",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "check_api_docs 409 routes 0 missing + its 15 unit tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -360,6 +360,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/reputation_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/rerun_failures_tool.go
 644 P2P-AI-Gateways/Go/internal/gateway/rerun_failures_tool_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/response_format.go
+644 P2P-AI-Gateways/Go/internal/gateway/response_format_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/route_ladder.go
 644 P2P-AI-Gateways/Go/internal/gateway/routing_combos.go
 644 P2P-AI-Gateways/Go/internal/gateway/routing_combos_test.go
@@ -615,6 +617,7 @@
 644 P2P-AI-Nodes/Go/internal/node/node.go
 644 P2P-AI-Nodes/Go/internal/node/ollama.go
 644 P2P-AI-Nodes/Go/internal/node/ollama_format_test.go
+644 P2P-AI-Nodes/Go/internal/node/ollama_sampling_test.go
 644 P2P-AI-Nodes/Go/internal/node/ollama_status_test.go
 644 P2P-AI-Nodes/Go/internal/node/output_limit.go
 644 P2P-AI-Nodes/Go/internal/node/phase_hints.go
