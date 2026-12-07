@@ -239,5 +239,5 @@ meaning.
 
 * Cloud run, Go node module `internal/reach` (12 TURN tests with an in-process pion TURN server over UDP and TCP,
   plus the whole package with `-race`), `internal/node`, `cmd/p2preach`, and the Go gateway packages:
-  [HistoryTest/runs/2026-12-07_091427Z_turn_97fd410](../../HistoryTest/runs/2026-12-07_091427Z_turn_97fd410/RUN.md) (pass: reach 12/12 TURN tests and the package with -race, node, p2preach, gateway `./...`, desktop connectivity 12/12); after merging main: [HistoryTest/runs/2026-12-07_092117Z_turn-merged_ea84097](../../HistoryTest/runs/2026-12-07_092117Z_turn-merged_ea84097/RUN.md) (pass).
+  [HistoryTest/runs/2026-12-07_091427Z_turn_97fd410](../../HistoryTest/runs/2026-12-07_091427Z_turn_97fd410/RUN.md) (pass: reach 12/12 TURN tests and the package with -race, node, p2preach, gateway `./...`, desktop connectivity 12/12); after merging main: [HistoryTest/runs/2026-12-07_092117Z_turn-merged_ea84097](../../HistoryTest/runs/2026-12-07_092117Z_turn-merged_ea84097/RUN.md) (pass); on main after PR 687: [HistoryTest/runs/2026-12-07_092555Z_turn-merged_daa64a6](../../HistoryTest/runs/2026-12-07_092555Z_turn-merged_daa64a6/RUN.md) (pass).
 * A PC run against a real coturn is still to come (the cloud-first merge policy of 2026-12-07).
