@@ -16,7 +16,8 @@
 //   - CWE-406, CWE-918: a dialer's candidates are kept only when they are its own source address, or private.
 //   - CWE-400, CWE-770, NIST SC-5: 4 KiB bodies with a read timeout, bounded registrations, 8 offers per gateway, one
 //     long poll per gateway, a per-source connect budget, fixed waits, stale state swept on every request.
-//   - CWE-20: every field is type-, pattern- and size-checked; unknown fields are refused.
+//   - CWE-20: every field is type-, pattern- and size-checked; unknown fields are refused (connect also takes the
+//     optional phase 7 turn_cands, at most 2 public candidates, and turn_lend, P2P-AI PR 688).
 //   - CWE-532: log lines carry gateway ids and outcomes, never addresses or tokens.
 // Dependencies: node:crypto (Ed25519, randomBytes, timingSafeEqual), node:net (isIP); ../../protocol/src/keys.ts.
 import { randomBytes, timingSafeEqual } from "node:crypto";
@@ -27,6 +28,8 @@ import { rateKey } from "./client_ip.js";
 
 const REG_PREFIX = "P2PREACH-RV-REG-V1";
 const MAX_BODY = 4096, MAX_ANSWER = 3072, TOKEN_TTL_S = 600, MAX_EXPIRY_S = 120, OFFERS_PER_GW = 8, MAX_CANDS = 8;
+/** Most TURN relayed candidates a dialer may offer (same as the Go service's maxTurnCands, phase 7). */
+const MAX_TURN_CANDS = 2;
 const ID_RE = /^[0-9a-f]{40}$/, NONCE_RE = /^[0-9a-f]{64}$/, OFFER_RE = /^[0-9a-f]{32}$/, TOKEN_RE = /^[0-9a-f]{64}$/;
 
 /** The exact byte string a gateway signs to register (shared vectors). */
@@ -104,7 +107,9 @@ export type RendezvousOptions = {
   log?: (line: string) => void;
 };
 
-type Offer = { offer_id: string; nonce: string; cands: string[] };
+// turn_cands / turn_lend (ADR-026 phase 7, P2P-AI PR 688): optional, present only when the dialer sent them, so a
+// gateway agent built before TURN sees the same offer bytes as before.
+type Offer = { offer_id: string; nonce: string; cands: string[]; turn_cands?: string[]; turn_lend?: boolean };
 type Gw = { token: string; expires: number; offers: Offer[]; waiter: ((o: Offer[]) => void) | null; pending: number };
 type Pending = { gateway: string; deliver: ((answer: unknown) => void) | null };
 
@@ -139,6 +144,33 @@ function readJson(req: IncomingMessage): Promise<Record<string, unknown> | null>
 function exactKeys(o: Record<string, unknown>, keys: string[]): boolean {
   const k = Object.keys(o);
   return k.length === keys.length && keys.every((x) => Object.prototype.hasOwnProperty.call(o, x));
+}
+
+/** True when o has every key in need, and any other key only from may (unknown fields still refused, CWE-20). */
+function keysWithin(o: Record<string, unknown>, need: string[], may: string[]): boolean {
+  const k = Object.keys(o);
+  return need.every((x) => Object.prototype.hasOwnProperty.call(o, x)) && k.every((x) => need.includes(x) || may.includes(x));
+}
+
+/**
+ * Checks a dialer's optional turn_cands (ADR-026 phase 7, as the Go service's keepTurnCands): an array of at most 2
+ * canonical ip:port candidates, no duplicates, each a public address (loopback only in tests).
+ * @param x the turn_cands value, or undefined when absent. @param allowLoopback tests only.
+ * @returns the list (empty when absent) or null when anything is wrong.
+ * SECURITY: a TURN relayed address is always public; private, loopback, link-local, multicast and unspecified targets
+ * are refused so the gateway is never steered at a private network through a TURN server (R4, CWE-406, CWE-918).
+ */
+function turnCands(x: unknown, allowLoopback: boolean): string[] | null {
+  if (x === undefined) return [];
+  if (!Array.isArray(x) || x.length > MAX_TURN_CANDS) return null;
+  const seen = new Set<string>();
+  for (const c of x as unknown[]) {
+    const p = typeof c === "string" ? parseCand(c) : null;
+    if (!p || seen.has(c as string) || !candAllowed(p.addr, allowLoopback)) return null;
+    if (isHostCand(p.addr) && !(allowLoopback && isLoopback(p.addr))) return null;
+    seen.add(c as string);
+  }
+  return x as string[];
 }
 
 export class Rendezvous {
@@ -279,10 +311,18 @@ export class Rendezvous {
     const src = srcAddr(srcRaw);
     if (!this.allowConnect(src)) { req.resume(); return err(res, 429, "rate_limited"); }
     const b = await readJson(req);
-    if (!b || !exactKeys(b, ["v", "gateway_id", "nonce", "cands"]) || b.v !== 1 || typeof b.gateway_id !== "string" ||
+    // turn_cands and turn_lend are optional (phase 7); any other extra field is still refused (CWE-20).
+    if (!b || !keysWithin(b, ["v", "gateway_id", "nonce", "cands"], ["turn_cands", "turn_lend"]) || b.v !== 1 || typeof b.gateway_id !== "string" ||
       !ID_RE.test(b.gateway_id) || typeof b.nonce !== "string" || !NONCE_RE.test(b.nonce) || !Array.isArray(b.cands) ||
       b.cands.length === 0 || b.cands.length > MAX_CANDS) return err(res, 400, "bad_request");
+    if (b.turn_lend !== undefined && typeof b.turn_lend !== "boolean") return err(res, 400, "bad_request");
     const id = b.gateway_id;
+    // SECURITY: relayed candidates pass only the TURN rules (at most 2, canonical, public: R4, CWE-406).
+    const tc = turnCands(b.turn_cands, this.o.allowLoopback);
+    if (tc === null) {
+      this.o.log(`reach rendezvous kind=connect gateway=${id} outcome=refused:turn_candidates`);
+      return err(res, 400, "bad_candidates");
+    }
     const seen = new Set<string>(), kept: string[] = [];
     for (const c of b.cands as unknown[]) {
       const p = typeof c === "string" ? parseCand(c) : null;
@@ -308,7 +348,10 @@ export class Rendezvous {
       const p: Pending = { gateway: id, deliver: (a) => { clearTimeout(timer); resolve(a); } };
       this.pending.set(offerId, p);
       res.on("close", () => { clearTimeout(timer); resolve(undefined); });
-      const offer = { offer_id: offerId, nonce: b.nonce as string, cands: kept };
+      const offer: Offer = { offer_id: offerId, nonce: b.nonce as string, cands: kept };
+      // Omitted when unused, as the Go service's omitempty fields, so older gateway agents see unchanged offers.
+      if (tc.length > 0) offer.turn_cands = tc;
+      if (b.turn_lend === true) offer.turn_lend = true;
       if (g.waiter) g.waiter([offer]); else g.offers.push(offer);
     });
     this.pending.delete(offerId);

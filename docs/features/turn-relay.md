@@ -76,7 +76,9 @@ connect that carries them, see section 6):
 | answer | `turn` | `{"urls": [...], "username": "...", "credential": "..."}`, covered by the signature |
 
 Code: `P2P-AI-Nodes/Go/internal/reach/turn.go` (TURN client side, credentials, gateway allocations, lending, dialer
-allocations), `punch.go` (answer and dial), `relayserver.go` and `rendezvous.go` (field checks).
+allocations), `punch.go` (answer and dial), `relayserver.go` and `rendezvous.go` (field checks). The directory's TypeScript rendezvous
+(`decentralized/directory/src/rendezvous.ts`, also copied into the master registry) takes the same two fields with the
+same rules since 2026-12-07.
 
 ## 3. How it is secure
 
@@ -220,7 +222,8 @@ meaning.
 * When a credential expires, connections on that allocation end and the node re-punches (or falls back to the relay).
   Long streams may see one reconnect per lifetime; raise `ttl` if that matters.
 * A rendezvous service older than this change refuses a connect that carries `turn_cands` or `turn_lend` (it rejects
-  unknown fields); the dialer then uses its next relay or rendezvous. Update rendezvous services first.
+  unknown fields); the dialer then uses its next relay or rendezvous. Update rendezvous services first: the Go hub and
+  gateway services from P2P-AI PR 688, the directory (TypeScript) one from 2026-12-07.
 * IPv4 TURN servers only; DTLS TURN (`turns:` over UDP) is not supported.
 * The volunteer Docker node (p2pegress) does not punch, so it gets no TURN; use the Go node or `p2preach dial`.
 
