@@ -539,6 +539,7 @@ var configSchema = []configSetting{
 	{"REACH_RENDEZVOUS_HOST", "discovery", "string", "", nil, nil, nil, "Host name (optional :port) that rendezvous registrations must sign. Empty = the request's Host header."},
 	{"SETTINGS_SHARES", "discovery", "enum", "off", nil, nil, []string{"off", "open", "keys"}, "Relay for NEXUS settings share codes (/v1/settings-shares/*): end-to-end encrypted blobs kept in memory up to 30 days. open = no key needed (home/LAN), keys = an API key is needed."},
 	{"SETTINGS_SHARES_MAX", "discovery", "integer", "2048", fp(1), fp(100000), nil, "Settings shares kept at once (also capped at 64 MiB in all)."},
+	{"SETTINGS_SHARES_DIR", "discovery", "string", "", nil, nil, nil, "Absolute folder that keeps settings shares across restarts (ciphertext and expiry only, owner-only files). Empty = memory only."},
 	{"REACH_RENDEZVOUS_MAX", "discovery", "integer", "1024", fp(1), fp(100000), nil, "Rendezvous registrations at once."},
 	{"REACH_SERVE", "discovery", "enum", "off", nil, nil, []string{"off", "on"}, "ADR-026 phase 6: run the connectivity agent inside the gateway (relay tunnel, hole punching) instead of a p2preach serve container, so nodes reach a gateway behind NAT by its relay name. Needs TLS and a key file."},
 	{"REACH_SERVE_RELAY", "discovery", "string", "", nil, nil, nil, "The one public https relay that holds this gateway's tunnel (usually the first of DISCOVERY_REACH_RELAYS)."},

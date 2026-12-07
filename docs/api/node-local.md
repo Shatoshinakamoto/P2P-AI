@@ -142,6 +142,10 @@ guard must allow. Source: each node's Ollama client (for example `P2P-AI-Nodes/G
 | `POST` | `/api/pull` | Download a model for a signed `load_model` (digest checked afterwards) |
 | `DELETE` | `/api/delete` | Remove an installed model, for example when a finished pull leaves the models above the disk quota |
 
+A Go node whose engine is the NEXUS proxy (`nexus-proxy`) also calls `POST /api/nexus/sessions/{id}/inject` on that proxy
+for a signed `inject_job` from its gateway (ADR-039 M9 inject relay, `P2P-AI-Nodes/Go/internal/node/nexus_inject.go`; the
+id is the proxy's own 32-hex session id, the body `{content, as, when, extend_tokens}`). It never goes to plain Ollama.
+
 All five nodes call `/api/embed` (for `embed`, since 2026-11-12). The
 Ollama guard also allows `/api/embeddings` and `/api/show` for other clients of the host Ollama.
 

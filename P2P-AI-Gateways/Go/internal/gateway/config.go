@@ -12,6 +12,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -642,6 +643,8 @@ type Config struct {
 	// NEXUS settings share codes relay (settings_shares.go): off | open | keys, and the share cap.
 	SettingsShares    string
 	SettingsSharesMax int
+	// SettingsSharesDir keeps settings shares on disk so they survive a restart (empty = memory only).
+	SettingsSharesDir string
 	// ADR-030 phase A2 (2026-11-17, docs/features/gateway-universal-accounts.md): accept universal account
 	// tokens from the account services (homes) listed in GATEWAY_ACCOUNTS_HOMES. GATEWAY_ACCOUNTS_ACCEPT off
 	// (default) | on. GATEWAY_ACCOUNTS_KEY (secret, 32+ characters, or GATEWAY_ACCOUNTS_KEY_FILE) derives each
@@ -1323,6 +1326,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ReachServeMaxConns = int(num("REACH_SERVE_MAX_CONNS", float64(c.ReachServeMaxConns)))
 	c.SettingsShares = strings.ToLower(strings.TrimSpace(g("SETTINGS_SHARES", "off")))
 	c.SettingsSharesMax = int(num("SETTINGS_SHARES_MAX", float64(c.SettingsSharesMax)))
+	c.SettingsSharesDir = strings.TrimSpace(g("SETTINGS_SHARES_DIR", ""))
 	c.AccountsAccept = strings.ToLower(strings.TrimSpace(g("ACCOUNTS_ACCEPT", "off")))
 	c.AccountsHomes = splitList(g("ACCOUNTS_HOMES", ""))
 	c.AccountsKey = g("ACCOUNTS_KEY", "")
@@ -1683,6 +1687,10 @@ func (c *Config) validateRules() error {
 	}
 	if c.SettingsSharesMax < 1 || c.SettingsSharesMax > 100000 {
 		return errors.New("GATEWAY_SETTINGS_SHARES_MAX must be 1-100000")
+	}
+	// SECURITY: an absolute folder only, so a relative path cannot land somewhere surprising (CWE-73).
+	if c.SettingsSharesDir != "" && !filepath.IsAbs(c.SettingsSharesDir) {
+		return errors.New("GATEWAY_SETTINGS_SHARES_DIR must be an absolute path")
 	}
 	if err := validReachRendezvousConfig(c); err != nil {
 		return err

@@ -68,6 +68,9 @@ func Authorize(p Policy, r PRequest, s PState) string {
 	switch r.Op {
 	case "HEALTH_CHECK", "CANCEL_JOB":
 		return "ok"
+	case "INJECT_JOB":
+		// ADR-039 M9: adds content to a job this policy already allowed (RUN_INFERENCE); from a trusted gateway only.
+		return "ok"
 	case "LOAD_MODEL":
 		if !hexDigest.MatchString(r.ModelDigest) {
 			return "bad_digest"

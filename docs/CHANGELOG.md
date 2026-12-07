@@ -12,6 +12,36 @@
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_080426Z_gateway-coord-federation_f8bce26`](../HistoryTest/runs/2026-12-07_080426Z_gateway-coord-federation_f8bce26/RUN.md)
 
+## 2026-12-07 - Settings-share relay: shares can survive a gateway restart
+
+### Added
+- `GATEWAY_SETTINGS_SHARES_DIR` (absolute path, empty = memory only as before): each share is kept as `<id>.nxe`
+  (ciphertext) and `<id>.json` (expiry, use limit, uses, revoke hash), written atomically, mode 0600 in a 0700 folder.
+  On start expired, used-up, damaged and stray files are removed. Admin UI shows the setting.
+- Tests `TestSettingsSharesSurviveRestart`, `TestSettingsSharesDirMustBeAbsolute`.
+
+### Changed
+- A GET now saves the new use count before answering; if that save fails the share is deleted (fail closed).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_080057Z_gateway-go_91b1e5e` (all 8 Go packages ok); NEXUS end to end 24/24 incl. a
+  real restart: nexus-engine `HistoryTest/runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6`.
+## 2026-12-07 - Routing setup: combos, pool picker, decision model and NEXUS inject relay (ADR-039 M9/M10)
+
+### Added
+- Go gateway `GATEWAY_ROUTING_SETUP_FILE`: owner routing setup with an `ollama` and a `nexus` setup of combos
+  (ordered models, fallback before the first byte, tiers `own`/`slot`/`standby`, per-combo request and token budgets,
+  RTK tool-output compression). Clients call `combo:<name>` or `combo:auto` (pool picker: rules, `nexus-first`, or a
+  local decision model that reads option-letter logprobs from a loopback Ollama, choice O8). Admin routes
+  `GET|PUT /v1/admin/routing/setup`, `POST /v1/admin/routing/setup/check`, `POST /v1/admin/routing/dry-run`.
+  Answers carry `X-P2P-Combo`, `X-P2P-Combo-Model` and `X-P2P-RTK-Saved`.
+- NEXUS mid-prompt injection relay: `nexus.inject_relay` + `"nexus_inject": true` on a streamed nexus combo request
+  returns `X-P2P-Nexus-Session`; `POST /v1/nexus/sessions/{id}/inject` (same key) reaches the serving node by a signed
+  `inject_job` command. Go node: capability `inject_relay_v1` (nexus-proxy engine), `inject_ready` job event,
+  `inject_job` command passed to the local proxy.
+- Docs: [features/gateway-routing-setup.md](features/gateway-routing-setup.md),
+  [configuration/gateway-routing-setup.md](configuration/gateway-routing-setup.md).
+  Evidence: `HistoryTest/runs/2026-12-07_072920Z_gateway_df0a588`, `HistoryTest/runs/2026-12-07_073135Z_node-go_df0a588`, after merging main: `HistoryTest/runs/2026-12-07_073537Z_gateway_58e4b06`, `HistoryTest/runs/2026-12-07_073811Z_node-go_58e4b06`.
 ## 2026-12-07 - Coordinator queues survive gateway restarts (CWF-16)
 
 ### Added

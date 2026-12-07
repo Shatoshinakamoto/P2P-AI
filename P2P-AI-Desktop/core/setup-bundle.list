@@ -133,6 +133,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/context_pool_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/context_pool_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/coord_queues.go
+644 P2P-AI-Gateways/Go/internal/gateway/coord_queues_file.go
+644 P2P-AI-Gateways/Go/internal/gateway/coord_queues_file_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/coord_queues_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/core.go
 644 P2P-AI-Gateways/Go/internal/gateway/credits.go
@@ -226,6 +228,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/master.go
 644 P2P-AI-Gateways/Go/internal/gateway/master_grants.go
 644 P2P-AI-Gateways/Go/internal/gateway/master_grants_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/master_owner.go
+644 P2P-AI-Gateways/Go/internal/gateway/master_owner_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/master_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/mcp_endpoint.go
 644 P2P-AI-Gateways/Go/internal/gateway/mcp_endpoint_test.go
@@ -347,10 +351,17 @@
 644 P2P-AI-Gateways/Go/internal/gateway/rerun_failures_tool.go
 644 P2P-AI-Gateways/Go/internal/gateway/rerun_failures_tool_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/route_ladder.go
+644 P2P-AI-Gateways/Go/internal/gateway/routing_combos.go
+644 P2P-AI-Gateways/Go/internal/gateway/routing_combos_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/routing_decider.go
+644 P2P-AI-Gateways/Go/internal/gateway/routing_inject.go
+644 P2P-AI-Gateways/Go/internal/gateway/routing_inject_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/routing_presets.go
 644 P2P-AI-Gateways/Go/internal/gateway/routing_presets_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/routing_profile.go
 644 P2P-AI-Gateways/Go/internal/gateway/routing_profile_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/routing_rtk.go
+644 P2P-AI-Gateways/Go/internal/gateway/routing_setup.go
 644 P2P-AI-Gateways/Go/internal/gateway/run_affinity.go
 644 P2P-AI-Gateways/Go/internal/gateway/run_affinity_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/run_bonus.go
@@ -395,6 +406,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/test_results.go
 644 P2P-AI-Gateways/Go/internal/gateway/test_results_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/testdata/master-grants/vector.json
+644 P2P-AI-Gateways/Go/internal/gateway/testdata/master-owner/vector.json
 644 P2P-AI-Gateways/Go/internal/gateway/testdata/routing-presets/chat-shadow-clusters.json
 644 P2P-AI-Gateways/Go/internal/gateway/testdata/routing-presets/run-auto-fit.json
 644 P2P-AI-Gateways/Go/internal/gateway/testdata/sandbox-info.codex-elevated.pc.json
@@ -581,6 +593,8 @@
 644 P2P-AI-Nodes/Go/internal/node/nexus_backend.go
 644 P2P-AI-Nodes/Go/internal/node/nexus_backend_test.go
 644 P2P-AI-Nodes/Go/internal/node/nexus_compat_test.go
+644 P2P-AI-Nodes/Go/internal/node/nexus_inject.go
+644 P2P-AI-Nodes/Go/internal/node/nexus_inject_test.go
 644 P2P-AI-Nodes/Go/internal/node/nexus_parity.go
 644 P2P-AI-Nodes/Go/internal/node/nexus_parity_test.go
 644 P2P-AI-Nodes/Go/internal/node/node.go
