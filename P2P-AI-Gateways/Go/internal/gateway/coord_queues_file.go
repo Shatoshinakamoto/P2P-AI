@@ -50,6 +50,7 @@ type coordFileResource struct {
 	Lease    int              `json:"lease_s"`
 	Created  int64            `json:"created"`
 	HeldS    map[string]int64 `json:"held_s,omitempty"`
+	Shared   bool             `json:"shared,omitempty"` // CWF-17: open to trusted federation members
 }
 
 // coordFileTicket is one live ticket as saved (times in Unix seconds).
@@ -129,9 +130,9 @@ func (b *coordBook) loadFile(keyExists func(string) bool, now time.Time) error {
 			return fmt.Errorf("resource %d is invalid", i)
 		}
 		cr := &coordResource{ID: fr.ID, Name: fr.Name, Order: fr.Order, Capacity: fr.Capacity, Lease: fr.Lease,
-			Created: time.Unix(fr.Created, 0), held: map[string]time.Duration{}}
+			Created: time.Unix(fr.Created, 0), Shared: fr.Shared, held: map[string]time.Duration{}}
 		for k, s := range fr.HeldS {
-			if k == "" || len(k) > 128 || s < 0 || s > 100*365*86400 {
+			if k == "" || len(k) > 160 || s < 0 || s > 100*365*86400 {
 				return fmt.Errorf("resource %d has an invalid held time", i)
 			}
 			cr.held[k] = time.Duration(s) * time.Second
@@ -145,11 +146,12 @@ func (b *coordBook) loadFile(keyExists func(string) bool, now time.Time) error {
 		cr := b.resources[ft.Resource]
 		note, okN := coordText(ft.Note, coordMaxNote, false)
 		if !coordTicketRe.MatchString(ft.ID) || cr == nil || !okN || note != ft.Note || ft.Units < 1 ||
-			ft.Units > cr.Capacity || ft.OwnerKey == "" || len(ft.OwnerKey) > 128 || b.tickets[ft.ID] != nil ||
+			ft.Units > cr.Capacity || ft.OwnerKey == "" || len(ft.OwnerKey) > 160 || b.tickets[ft.ID] != nil ||
 			(ft.State != "waiting" && ft.State != "held") || (ft.State == "held" && (ft.Granted == 0 || ft.Expires == 0)) {
 			return fmt.Errorf("ticket %d is invalid", i)
 		}
-		if !keyExists(ft.OwnerKey) {
+		// Member tickets ("fm:" owners, CWF-17) are not local keys; they end on their own when the member stops asking.
+		if !coordRemoteOwner(ft.OwnerKey) && !keyExists(ft.OwnerKey) {
 			dropped++ // SECURITY: a deleted key neither holds nor blocks a turn
 			continue
 		}
@@ -157,7 +159,7 @@ func (b *coordBook) loadFile(keyExists func(string) bool, now time.Time) error {
 			return fmt.Errorf("ticket %d exceeds the per-key cap", i)
 		}
 		t := &coordTicket{ID: ft.ID, OwnerKey: ft.OwnerKey, Resource: ft.Resource, Note: ft.Note, Units: ft.Units,
-			State: ft.State, Joined: time.Unix(ft.Joined, 0), changed: make(chan struct{})}
+			State: ft.State, Joined: time.Unix(ft.Joined, 0), LastSeen: now, changed: make(chan struct{})}
 		if ft.State == "held" {
 			t.Granted, t.Expires = time.Unix(ft.Granted, 0), time.Unix(ft.Expires, 0)
 			cr.holders = append(cr.holders, t)
@@ -192,7 +194,7 @@ func (b *coordBook) saveLocked() error {
 	doc := coordFileDoc{Format: coordFileFormat, Resources: []coordFileResource{}, Tickets: []coordFileTicket{}}
 	for _, cr := range b.resources {
 		fr := coordFileResource{ID: cr.ID, Name: cr.Name, Order: cr.Order, Capacity: cr.Capacity, Lease: cr.Lease,
-			Created: cr.Created.Unix()}
+			Created: cr.Created.Unix(), Shared: cr.Shared}
 		if len(cr.held) > 0 {
 			fr.HeldS = map[string]int64{}
 			for k, d := range cr.held {

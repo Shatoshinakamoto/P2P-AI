@@ -78,6 +78,7 @@ type coordTicket struct {
 	Joined, Granted, Expires     time.Time
 	Ended                        time.Time
 	Grants                       []string      // foreman grant ids tied to this ticket
+	LastSeen                     time.Time     // CWF-17: member-held tickets ("fm:" owners) end when idle (coord_federation.go)
 	changed                      chan struct{} // closed and replaced on every state change (wakes waiters)
 }
 
@@ -86,6 +87,7 @@ type coordResource struct {
 	ID, Name, Order string
 	Capacity, Lease int
 	Created         time.Time
+	Shared          bool           // CWF-17: trusted federation members may join (admin sets it; default false)
 	queue           []*coordTicket // waiting tickets, join order
 	holders         []*coordTicket
 	held            map[string]time.Duration // total held time per key (fair order)
@@ -130,7 +132,8 @@ func (g *Gateway) coordQueuesOn() bool { return g.Cfg.Fabric.CoordQueues == "on"
 // isCoordRoute reports whether p is one of this file's routes.
 func isCoordRoute(p string) bool {
 	return p == coordAdminRoute || strings.HasPrefix(p, coordAdminRoute+"/") || p == "/v1/coord/resources" ||
-		strings.HasPrefix(p, "/v1/coord/resources/") || strings.HasPrefix(p, "/v1/coord/tickets/")
+		strings.HasPrefix(p, "/v1/coord/resources/") || strings.HasPrefix(p, "/v1/coord/tickets/") ||
+		strings.HasPrefix(p, coordHubPrefix)
 }
 
 // coordText checks a name or note: trimmed, at most max bytes, printable, no control characters.
@@ -198,7 +201,7 @@ func (t *coordTicket) view(now time.Time, cr *coordResource) Map {
 // view shows a resource. admin adds the holders' and waiters' ticket ids (never to other keys: CWE-200).
 func (cr *coordResource) view(admin bool) Map {
 	v := Map{"object": "coord.resource", "id": cr.ID, "name": cr.Name, "capacity": cr.Capacity, "used": cr.used(),
-		"waiting": len(cr.queue), "holders": len(cr.holders), "lease_s": cr.Lease, "order": cr.Order}
+		"waiting": len(cr.queue), "holders": len(cr.holders), "lease_s": cr.Lease, "order": cr.Order, "shared": cr.Shared}
 	if admin {
 		ids := func(ts []*coordTicket) []string {
 			out := make([]string, 0, len(ts))
@@ -294,6 +297,14 @@ func (b *coordBook) sweepLocked(now time.Time) []string {
 	var revoke []string
 	for _, cr := range b.resources {
 		changed := false
+		for _, t := range append([]*coordTicket(nil), cr.queue...) {
+			if coordRemoteOwner(t.OwnerKey) && now.Sub(t.LastSeen) > coordRemoteIdle {
+				// CWF-17: a member that stopped waiting (left, lost its link) must not block the queue.
+				revoke = append(revoke, b.endLocked(t, "expired", now)...)
+				log.Printf("coord: member ticket %s on %s idle, ended", t.ID, cr.ID)
+				changed = true
+			}
+		}
 		for _, t := range append([]*coordTicket(nil), cr.holders...) {
 			if !now.Before(t.Expires) {
 				revoke = append(revoke, b.endLocked(t, "expired", now)...)
@@ -398,6 +409,8 @@ func (g *Gateway) handleCoord(w http.ResponseWriter, r *http.Request, ip string)
 		return g.coordJoin(w, r, b, k, strings.TrimSuffix(strings.TrimPrefix(p, "/v1/coord/resources/"), "/join"), now)
 	case strings.HasPrefix(p, "/v1/coord/tickets/"):
 		return g.coordTicketRoute(w, r, b, k, strings.TrimPrefix(p, "/v1/coord/tickets/"), now)
+	case strings.HasPrefix(p, coordHubPrefix):
+		return g.coordHubProxy(w, r, k, strings.TrimPrefix(p, coordHubPrefix)) // CWF-17 (coord_federation.go)
 	}
 	return newErr(404, "not found", "not_found")
 }
@@ -423,7 +436,7 @@ func (g *Gateway) coordAdmin(w http.ResponseWriter, r *http.Request, b *coordBoo
 			}
 			for key := range body {
 				switch key {
-				case "name", "capacity", "lease_s", "order":
+				case "name", "capacity", "lease_s", "order", "shared":
 				default:
 					return newErr(400, "unknown field", "invalid_request") // SECURITY: strict allow-list (CWE-20)
 				}
@@ -435,8 +448,12 @@ func (g *Gateway) coordAdmin(w http.ResponseWriter, r *http.Request, b *coordBoo
 			if v, has := body["order"]; has {
 				order, _ = v.(string)
 			}
-			if !okN || !okC || !okL || (order != "fifo" && order != "fair") {
-				return newErr(400, "name (1..80 printable characters), capacity 1..64, lease_s 60..86400 and order fifo|fair", "invalid_request")
+			shared, okS := false, true
+			if v, has := body["shared"]; has {
+				shared, okS = v.(bool)
+			}
+			if !okN || !okC || !okL || !okS || (order != "fifo" && order != "fair") {
+				return newErr(400, "name (1..80 printable characters), capacity 1..64, lease_s 60..86400, order fifo|fair and shared true|false", "invalid_request")
 			}
 			b.mu.Lock()
 			if len(b.resources) >= coordMaxResources {
@@ -450,7 +467,7 @@ func (g *Gateway) coordAdmin(w http.ResponseWriter, r *http.Request, b *coordBoo
 				}
 			}
 			cr := &coordResource{ID: "cr_" + randHex(6), Name: name, Order: order, Capacity: capacity, Lease: lease,
-				Created: now, held: map[string]time.Duration{}}
+				Created: now, Shared: shared, held: map[string]time.Duration{}}
 			b.resources[cr.ID] = cr
 			b.dirty = true
 			v := cr.view(true)
@@ -513,32 +530,47 @@ func (g *Gateway) coordJoin(w http.ResponseWriter, r *http.Request, b *coordBook
 	if cr == nil {
 		return newErr(404, "not found", "not_found")
 	}
-	if units > cr.Capacity {
-		return newErr(400, "units exceed the resource's capacity", "invalid_request")
+	t, e := b.joinLocked(cr, k.ID, units, note, now)
+	if e != nil {
+		return e
 	}
-	mine, live := 0, 0
+	send(w, http.StatusCreated, t.view(now, cr), nil)
+	return nil
+}
+
+// joinLocked adds a ticket for owner (a local key id, or "fm:<member>:<key>" for a federation member) and grants
+// it at once when it fits. Caller holds b.mu and has checked units and note.
+// Security: per-owner and total caps (CWE-770); ids from crypto/rand (CWE-330).
+func (b *coordBook) joinLocked(cr *coordResource, owner string, units int, note string, now time.Time) (*coordTicket, *apiErr) {
+	if units > cr.Capacity {
+		return nil, newErr(400, "units exceed the resource's capacity", "invalid_request")
+	}
+	mine, live, member := 0, 0, 0
+	prefix := coordMemberPrefix(owner)
 	for _, t := range b.tickets {
 		if t.Ended.IsZero() {
 			live++
-			if t.OwnerKey == k.ID {
+			if t.OwnerKey == owner {
 				mine++
+			}
+			if prefix != "" && strings.HasPrefix(t.OwnerKey, prefix) {
+				member++
 			}
 		}
 	}
-	if live >= coordMaxTickets || mine >= coordMaxPerKey {
+	if live >= coordMaxTickets || mine >= coordMaxPerKey || member >= coordMaxPerMember {
 		e := newErr(429, "too many open tickets; release one first", "rate_limit_exceeded")
 		e.retry = 60
-		return e
+		return nil, e
 	}
-	t := &coordTicket{ID: "ct_" + randHex(12), OwnerKey: k.ID, Resource: cr.ID, Note: note, Units: units,
-		State: "waiting", Joined: now, changed: make(chan struct{})}
+	t := &coordTicket{ID: "ct_" + randHex(12), OwnerKey: owner, Resource: cr.ID, Note: note, Units: units,
+		State: "waiting", Joined: now, LastSeen: now, changed: make(chan struct{})}
 	b.tickets[t.ID] = t
 	cr.queue = append(cr.queue, t)
 	b.dirty = true
 	b.grantLocked(cr, now)
 	log.Printf("coord: ticket %s joined %s (%d unit(s))", t.ID, cr.ID, units)
-	send(w, http.StatusCreated, t.view(now, cr), nil)
-	return nil
+	return t, nil
 }
 
 // coordTicketRoute: GET view, GET .../wait (long poll), POST .../renew, DELETE (release or leave). Owner only.
@@ -547,20 +579,50 @@ func (g *Gateway) coordTicketRoute(w http.ResponseWriter, r *http.Request, b *co
 	if !coordTicketRe.MatchString(id) || (action != "" && action != "wait" && action != "renew") {
 		return newErr(404, "not found", "not_found")
 	}
+	timeout := 30
+	if s := r.URL.Query().Get("timeout_s"); s != "" {
+		n, err := strconv.Atoi(s)
+		if err != nil || n < 0 || n > int(coordMaxWait/time.Second) {
+			return newErr(400, "timeout_s must be 0..50", "invalid_request")
+		}
+		timeout = n
+	}
+	op := ""
+	switch {
+	case action == "" && r.Method == http.MethodGet:
+		op = "view"
+	case action == "" && r.Method == http.MethodDelete:
+		op = "release"
+	case action == "renew" && r.Method == http.MethodPost:
+		op = "renew"
+	case action == "wait" && r.Method == http.MethodGet:
+		op = "wait"
+	default:
+		return newErr(405, "method not allowed", "method_not_allowed")
+	}
+	return g.coordTicketOp(w, r.Context(), b, k.ID, k.Role == "admin", id, op, timeout, now)
+}
+
+// coordTicketOp runs one ticket operation (view | release | renew | wait) for owner; admin may act on any local
+// ticket. Shared by local keys and federation members (coord_federation.go).
+// Security: owner-only; someone else's ticket id answers 404 like a missing one (CWE-639). Waits are bounded.
+func (g *Gateway) coordTicketOp(w http.ResponseWriter, ctx context.Context, b *coordBook, owner string, admin bool, id, op string, timeout int, now time.Time) *apiErr {
 	b.mu.Lock()
 	t := b.tickets[id]
-	// SECURITY: owner-only (admins see all); someone else's ticket id looks like a missing one (CWE-639).
-	if t == nil || (t.OwnerKey != k.ID && k.Role != "admin") {
+	if t == nil || (t.OwnerKey != owner && !(admin && !coordRemoteOwner(owner))) {
 		b.mu.Unlock()
 		return newErr(404, "not found", "not_found")
 	}
+	if t.OwnerKey == owner {
+		t.LastSeen = now // a member that keeps asking is still there
+	}
 	cr := b.resources[t.Resource]
-	switch {
-	case action == "" && r.Method == http.MethodGet:
+	switch op {
+	case "view":
 		v := t.view(now, cr)
 		b.mu.Unlock()
 		return ok(w, v)
-	case action == "" && r.Method == http.MethodDelete:
+	case "release":
 		var revoke []string
 		if t.Ended.IsZero() {
 			revoke = b.endLocked(t, "released", now)
@@ -573,7 +635,7 @@ func (g *Gateway) coordTicketRoute(w http.ResponseWriter, r *http.Request, b *co
 		b.mu.Unlock()
 		g.coordRevokeGrants(revoke)
 		return ok(w, v)
-	case action == "renew" && r.Method == http.MethodPost:
+	case "renew":
 		if t.State != "held" || cr == nil {
 			b.mu.Unlock()
 			return newErr(409, "only a held ticket can be renewed", "conflict")
@@ -583,16 +645,7 @@ func (g *Gateway) coordTicketRoute(w http.ResponseWriter, r *http.Request, b *co
 		v := t.view(now, cr)
 		b.mu.Unlock()
 		return ok(w, v)
-	case action == "wait" && r.Method == http.MethodGet:
-		timeout := 30
-		if s := r.URL.Query().Get("timeout_s"); s != "" {
-			n, err := strconv.Atoi(s)
-			if err != nil || n < 0 || n > int(coordMaxWait/time.Second) {
-				b.mu.Unlock()
-				return newErr(400, "timeout_s must be 0..50", "invalid_request")
-			}
-			timeout = n
-		}
+	case "wait":
 		if t.State != "waiting" { // already granted or ended: answer at once
 			v := t.view(now, cr)
 			b.mu.Unlock()
@@ -600,7 +653,7 @@ func (g *Gateway) coordTicketRoute(w http.ResponseWriter, r *http.Request, b *co
 		}
 		ch := t.changed
 		b.mu.Unlock()
-		return g.coordWait(w, r.Context(), b, t, ch, time.Duration(timeout)*time.Second)
+		return g.coordWait(w, ctx, b, t, ch, time.Duration(timeout)*time.Second)
 	}
 	b.mu.Unlock()
 	return newErr(405, "method not allowed", "method_not_allowed")

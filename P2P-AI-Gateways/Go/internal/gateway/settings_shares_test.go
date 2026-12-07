@@ -7,6 +7,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -138,5 +140,84 @@ func TestSettingsSharesConfigChecked(t *testing.T) {
 	c.SettingsShares = "everyone"
 	if err := c.Validate(); err == nil {
 		t.Fatal("unknown mode accepted")
+	}
+}
+
+// TestSettingsSharesSurviveRestart: with GATEWAY_SETTINGS_SHARES_DIR a share, its use count and a revoke all
+// outlive a restart; files are owner-only; expired, damaged and orphaned files are removed on load.
+func TestSettingsSharesSurviveRestart(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "shares")
+	e := setup(t, func(c *Config) { c.SettingsShares = "open"; c.SettingsSharesDir = dir })
+	if err := e.gw.InitErr(); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	if r, _ := shareReq(t, e, "PUT", shareID, envelope(), putHeaders(now.Add(time.Hour), 2)); r.StatusCode != 201 {
+		t.Fatalf("put %d", r.StatusCode)
+	}
+	if r, _ := shareReq(t, e, "GET", shareID, nil, nil); r.StatusCode != 200 {
+		t.Fatalf("get %d", r.StatusCode)
+	}
+	for _, f := range []string{shareID + ".nxe", shareID + ".json"} {
+		fi, err := os.Stat(filepath.Join(dir, f))
+		if err != nil || fi.Mode().Perm()&0o077 != 0 {
+			t.Fatalf("%s: %v %v", f, err, fi)
+		}
+	}
+	// A second share that will be revoked, an expired one, a damaged one and a stray envelope.
+	other := strings.Repeat("a", 32)
+	shareReq(t, e, "PUT", other, envelope(), putHeaders(now.Add(time.Hour), 0))
+	if r, _ := shareReq(t, e, "DELETE", other, nil, map[string]string{"X-Share-Revoke-Token": shareRevoke}); r.StatusCode != 204 {
+		t.Fatalf("revoke %d", r.StatusCode)
+	}
+	expired := strings.Repeat("b", 32)
+	_ = os.WriteFile(filepath.Join(dir, expired+".nxe"), envelope(), 0o600)
+	h := sha256.Sum256([]byte(shareRevoke))
+	_ = os.WriteFile(filepath.Join(dir, expired+".json"), []byte(`{"v":1,"expiresAt":1,"maxUses":0,"uses":0,"revokeHash":"`+hex.EncodeToString(h[:])+`"}`), 0o600)
+	damaged := strings.Repeat("c", 32)
+	_ = os.WriteFile(filepath.Join(dir, damaged+".nxe"), []byte("not an envelope at all, much too plain......"), 0o600)
+	_ = os.WriteFile(filepath.Join(dir, damaged+".json"), []byte(`{"v":1,"expiresAt":9999999999,"maxUses":0,"uses":0,"revokeHash":"`+hex.EncodeToString(h[:])+`"}`), 0o600)
+	stray := strings.Repeat("d", 32)
+	_ = os.WriteFile(filepath.Join(dir, stray+".nxe"), envelope(), 0o600)
+
+	// "Restart": a fresh store on the same folder.
+	s2 := newSettingsShares(10)
+	n, err := s2.openDir(dir)
+	if err != nil || n != 1 {
+		t.Fatalf("reload: n=%d err=%v", n, err)
+	}
+	it := s2.items[shareID]
+	if it == nil || it.uses != 1 || it.maxUses != 2 || !bytes.Equal(it.blob, envelope()) {
+		t.Fatalf("reloaded share wrong: %+v", it)
+	}
+	for _, id := range []string{other, expired, damaged, stray} {
+		if _, err := os.Stat(filepath.Join(dir, id+".nxe")); err == nil {
+			t.Fatalf("%s left on disk", id)
+		}
+	}
+	// The last allowed use after the restart deletes the files.
+	e.gw.shares = s2
+	if r, _ := shareReq(t, e, "GET", shareID, nil, nil); r.StatusCode != 200 {
+		t.Fatalf("get after restart %d", r.StatusCode)
+	}
+	if _, err := os.Stat(filepath.Join(dir, shareID+".json")); err == nil {
+		t.Fatal("used-up share still on disk")
+	}
+}
+
+func TestSettingsSharesDirMustBeAbsolute(t *testing.T) {
+	_, err := ConfigFromEnv(func(k string) string {
+		switch k {
+		case "GATEWAY_ADMIN_KEY":
+			return strings.Repeat("k", 24)
+		case "GATEWAY_SETTINGS_SHARES":
+			return "open"
+		case "GATEWAY_SETTINGS_SHARES_DIR":
+			return "relative/shares"
+		}
+		return ""
+	})
+	if err == nil || !strings.Contains(err.Error(), "SETTINGS_SHARES_DIR") {
+		t.Fatalf("relative dir accepted: %v", err)
 	}
 }

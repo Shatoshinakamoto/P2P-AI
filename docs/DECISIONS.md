@@ -1701,3 +1701,113 @@ need OAuth. The Go gateway has no OAuth client, no token store and no tool kind 
 * The gateway now holds third-party tokens; a gateway compromise exposes them (mitigated by encryption at rest, a
   separate key file, short-lived tokens, revoke on disconnect, off by default).
 * Docs: [features/chat-connectors-design.md](features/chat-connectors-design.md).
+
+## ADR-059 — Scheduled Prompts and Shared Ratings: Sealed Gateway Schedules, Ask-Only Unattended Runs, Opt-In Ratings (Accepted)
+
+* **Status:** Accepted 2026-12-07; the maintainer answered S1–S5 the same day (each as recommended, plus the other
+  options as opt-in settings).
+* **Deciders:** the maintainer; thread "Build private frontend and routing studio" (PRV-23l part 2).
+* **Sources:** P2P-AI-Private chat plan items H1 and C8; missions engine (ADR-022 X3); connector token store
+  (ADR-058 CN1); NIST SP 800-38D, SP 800-57.
+
+### Context
+
+The chat app keeps chats in the browser. Recurring prompts must run while the browser is closed, and operators want
+model-quality signals from people who agree to share ratings. The gateway has neither a per-key prompt scheduler
+nor a feedback route.
+
+### Decision
+
+1. Schedules are off by default (`GATEWAY_SCHEDULES`) and need their own 32-byte key file
+   (`GATEWAY_SCHEDULE_KEY_FILE`); prompts, instructions and answers are sealed with AES-256-GCM per field, with key
+   id + schedule id + field as additional data; `GATEWAY_SCHEDULE_PLAIN` is an operator option with a warning (S2 A+B).
+2. A schedule runs one Ask prompt by default (no tools, no files); read-only Plan runs and Auto runs are opt-in kinds,
+   Auto behind `GATEWAY_SCHEDULE_AUTO`, the owner's per-project opt-in and the Autopilot guard (S1 A+B+C).
+3. Repeat rules are hourly, daily, weekdays, weekly or once, in an IANA time zone, plus strict 5-field cron;
+   at least 1 hour apart (S3 A+B+C).
+4. Unattended prompts use trusted or private nodes by default, with `own`, `key` and `any` (after a warning) as
+   options (S4 A+B).
+5. Every run re-checks the key, model list, switch and caps; missed runs collapse into one late run; answers wait in
+   a per-schedule inbox (50 answers, 2 MiB, 30 days) until the app saves them.
+6. Ratings are off by default (`GATEWAY_FEEDBACK`) and opt-in in the app; a rating is up or down plus a reason from
+   a closed list, only for the key's own recent jobs, with no key id or node id stored; an optional redacted comment and a guarded
+   reputation feed are operator opt-ins (S5 A+B+C).
+
+### Consequences
+
+* Recurring prompts work with the browser closed; the gateway now holds those prompts and answers (sealed, separate
+  key file, off by default).
+* Operators get per-model up/down counts from people who opted in.
+* Docs: [features/chat-schedules-feedback-design.md](features/chat-schedules-feedback-design.md).
+
+## ADR-060 — Time-Boxed Approval Window and Run Trees for Agent Runs (Proposed)
+
+* **Status:** Proposed 2026-12-07; waits on the maintainer's answers to B1–B4.
+* **Deciders:** the maintainer; thread "Build private frontend and routing studio" (PRV-23g part 2).
+* **Sources:** P2P-AI-Private chat plan items A4 and A9; Autopilot auto-approve guard (`missions_approve_guard.go`).
+
+### Context
+
+Agent runs stop at every write for a person's approval, and runs started by missions or best-of-N attempts cannot
+be shown under their parent.
+
+### Decision (proposed)
+
+1. Off by default (`GATEWAY_APPROVAL_WINDOW`). A project owner or editor opens a window of 15, 30 or 60 minutes for
+   their key in one project; during it the gateway approves workspace writes that pass the Autopilot guard and
+   check commands from the project's list (argv only, sandbox runner). `net`, connector, person-only and unknown
+   calls still ask. The window ends on time, on request, on key or role loss and on restart. Every approval is
+   audited.
+2. Agent runs get a `parent` link (mission or run); gateway-started runs set it; a person may name a same-key
+   `parent_run`; children can be listed and a tree cancelled.
+
+### Consequences
+
+* Long runs can work through a short, visible window without a click per file.
+* Docs: [features/chat-bypass-subagents-design.md](features/chat-bypass-subagents-design.md).
+
+## ADR-061 — NEXUS Receipts, Token Savings and Chat Memory (Proposed)
+
+* **Status:** Proposed 2026-12-07; waits on the maintainer's answers to C1–C3.
+* **Deciders:** the maintainer; thread "Build private frontend and routing studio" (PRV-23i).
+* **Sources:** nexus-proxy exposed headers; node `nexus_backend.go` and `nexus_inject.go`; gateway `routing_inject.go`.
+
+### Context
+
+NEXUS answers carry `x-nexus-*` receipts, but only three token counts reach the gateway, and only as metrics.
+
+### Decision (proposed)
+
+1. The node forwards an allow-listed, bounded `nexus_receipt`; the gateway re-checks it and shows it with the
+   token counts on the job record of the job's own key and in the stream comment; `/v1/usage` adds saved tokens.
+2. Add to the answer uses the existing injection relay on NEXUS nodes and a stop-and-continue turn on Ollama nodes.
+3. Memories live in the browser's encrypted vault, shown and editable, used as labelled notes in later turns.
+
+### Consequences
+
+* People see per-answer savings and receipts without node identities leaking.
+* Docs: [features/chat-nexus-inspector-design.md](features/chat-nexus-inspector-design.md).
+
+## ADR-062 — Media Generation Jobs on NEXUS Nodes with Gateway Safeguards (Proposed)
+
+* **Status:** Proposed 2026-12-07; waits on the maintainer's answers to D1–D4.
+* **Deciders:** the maintainer; thread "Build private frontend and routing studio" (PRV-23k).
+* **Sources:** nexus-engine `docs/features/real-media-production.md`; P2P-AI-Private chat plan items V4 and V5.
+
+### Context
+
+NEXUS runtimes can make images and speech with a locked content gate and signed provenance marks; P2P-AI has no
+media path.
+
+### Decision (proposed)
+
+1. Off by default (`GATEWAY_MEDIA`). Media jobs (image and speech first) go to trusted or private nodes whose NEXUS
+   runtime offers the kind.
+2. The gateway runs its own locked child-safety prompt check before routing; the node's NEXUS gate runs again;
+   outputs need a provenance mark signed by the node's pinned NEXUS key, a matching digest and valid file magic.
+3. Outputs are the key's artifacts for 30 days; voice cloning and likeness are not offered over the network.
+
+### Consequences
+
+* People can create images and speech from the chat with marked, checked outputs.
+* Docs: [features/chat-media-jobs-design.md](features/chat-media-jobs-design.md).
