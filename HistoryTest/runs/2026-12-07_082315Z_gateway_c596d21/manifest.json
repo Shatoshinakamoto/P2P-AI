@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2eeb4e5bdac8b7f6c2788f93164c8c2264b23038275b0ef56f2cfaae225aa59d",
+   "size": 1321
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "fa100ff847dd20e93876eae9faea2246b7c72ee4b90b7477f50ec51dffbb1b09",
+   "size": 126
+  },
+  "logs/m677-gw.log": {
+   "sha256": "7d3382e19284549c5b08334aa96e7062ad61232586b134166f01867632563bbd",
+   "size": 73
+  },
+  "results/summary.txt": {
+   "sha256": "e134546cfc1ba138a35868246df2e0f37252674395bdcd675896e82446cb9443",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b521e43eaf115c252ea32d559deb0f2a66499b070afbbe4c078c8376783c900e",
+  "run_id": "2026-12-07_081944Z_gateway_d4042de"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "PR 677",
+  "collected_utc": "2026-12-07T08:23:15Z",
+  "commit": "c596d21bbc2125e6bf7c58a2e78f9f20bfa03626",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:23:15Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_082315Z_gateway_c596d21",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 677 after merging main 725ec9cc: full gateway package (cloud)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -537,6 +537,9 @@ func TestRegistrarRegistersHeartbeatsAndReregisters(t *testing.T) {
 	if regs < 2 || deletes != 1 {
 		t.Fatalf("regs=%d beats=%d deletes=%d", regs, beats, deletes)
 	}
+	if se, _ := lastBody["stage_engines"].([]any); len(se) != 1 || se[0] != "cpp" {
+		t.Fatalf("register body lacks stage_engines [cpp]: %v", lastBody) // ADR-038 E5
+	}
 	if lastBody["kind"] != "distributed" || lastBody["models"].([]any)[0] != "qwen2.5:32b-split" {
 		t.Fatalf("register body %v", lastBody)
 	}
@@ -588,5 +591,76 @@ func TestHeadArgsRaiseModelCapToFileSize(t *testing.T) {
 	}
 	if a := strings.Join(h.Args("/tmp/p", "/tmp/q", 32), " "); strings.Contains(a, "--max-model-bytes") {
 		t.Fatalf("small model: unexpected --max-model-bytes: %s", a)
+	}
+}
+
+// ---- ADR-038 E5: head stage engine (cpp | nexus).
+
+func TestHeadEngineConfig(t *testing.T) {
+	c := mustCfg(t, validConfigJSON())
+	if c.Head.Engine != EngineCPP || c.Head.Binary != "p2p_stage_head" {
+		t.Fatalf("default engine/binary: %q %q", c.Head.Engine, c.Head.Binary)
+	}
+	if bin, pre := c.HeadCommand(); bin != "p2p_stage_head" || len(pre) != 0 {
+		t.Fatalf("cpp command: %q %v", bin, pre)
+	}
+	m := validConfigJSON()
+	m["head"].(map[string]any)["engine"] = "nexus"
+	n := mustCfg(t, m)
+	if bin, pre := n.HeadCommand(); bin != "nexus-runtime" || strings.Join(pre, " ") != "stage head" {
+		t.Fatalf("nexus command: %q %v", bin, pre)
+	}
+	// An explicit binary is kept for nexus (e.g. a full path).
+	m["head"].(map[string]any)["binary"] = "/opt/nexus/nexus-runtime"
+	if bin, _ := mustCfg(t, m).HeadCommand(); bin != "/opt/nexus/nexus-runtime" {
+		t.Fatalf("explicit binary lost: %q", bin)
+	}
+	// The --engine override is validated like the file's value and picks the matching default binary.
+	raw, _ := json.Marshal(validConfigJSON())
+	o, err := parseConfig(raw, "nexus")
+	if err != nil || o.Head.Engine != EngineNexus || o.Head.Binary != "nexus-runtime" {
+		t.Fatalf("override: %v %+v", err, o)
+	}
+	bad := map[string]func(h map[string]any){
+		"unknown engine":  func(h map[string]any) { h["engine"] = "ollama" },
+		"injection":       func(h map[string]any) { h["engine"] = "cpp;rm -rf /" },
+		"nexus on cuda":   func(h map[string]any) { h["engine"] = "nexus"; h["backend"] = "cuda" },
+		"engine not text": func(h map[string]any) { h["engine"] = 7 },
+	}
+	for name, f := range bad {
+		m := validConfigJSON()
+		f(m["head"].(map[string]any))
+		b, _ := json.Marshal(m)
+		if _, err := ParseConfig(b); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	if _, err := parseConfig(raw, "ollama"); err == nil {
+		t.Error("bad override accepted")
+	}
+}
+
+func TestHeadRunnerNexusCommandLine(t *testing.T) {
+	// A fake "nexus-runtime" that records its arguments: the head must be started as `stage head <C++ flags>`.
+	dir := t.TempDir()
+	argsFile := filepath.Join(dir, "args.txt")
+	script := filepath.Join(dir, "nexus-runtime")
+	body := "#!/bin/sh\nprintf '%s\\n' \"$@\" > " + argsFile + "\necho 'hello'\n"
+	if err := os.WriteFile(script, []byte(body), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	m := validConfigJSON()
+	m["head"].(map[string]any)["engine"] = "nexus"
+	m["head"].(map[string]any)["binary"] = script
+	m["head"].(map[string]any)["mode"] = "per_request"
+	h := &HeadRunner{Cfg: mustCfg(t, m)}
+	_, _ = h.Run(context.Background(), strings.Repeat("A", 16), []Turn{{Role: "user", Content: "hi"}}, 4)
+	got, err := os.ReadFile(argsFile)
+	if err != nil {
+		t.Skip("fake head did not run (no /bin/sh)")
+	}
+	lines := strings.Split(strings.TrimSpace(string(got)), "\n")
+	if len(lines) < 3 || lines[0] != "stage" || lines[1] != "head" || lines[2] != "--connect" {
+		t.Fatalf("nexus head argv: %v", lines)
 	}
 }

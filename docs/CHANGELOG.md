@@ -19,6 +19,53 @@
 
 Evidence: `HistoryTest/runs/2026-12-07_080857Z_native-web_f4ea4a3`, `HistoryTest/runs/2026-12-07_080912Z_native-web_f4ea4a3`, `HistoryTest/runs/2026-12-07_081321Z_native-web_f21b8fc`.
 
+## 2026-12-07 - Split sessions choose NEXUS Engine or the C++ stages (ADR-038 E5)
+
+### Added
+- Gateway pipelines file: `engine` (`auto` | `cpp` | `nexus`, default `auto`) and `fallback_head_node`. `auto` puts
+  NEXUS heads first only when the gateway's parity pass list has the model name and digest, else C++ heads; a head
+  that fails before answering is retried once on the fallback head (`sharded_pipelines.go`,
+  [configuration/gateway-sharded-pipelines.md](configuration/gateway-sharded-pipelines.md)).
+- `POST /v1/nodes/register`: optional `stage_engines` for `distributed` nodes (`cpp`, `nexus`), kept in the shared
+  registry and shown in `/v1/status`.
+- p2pshard: `head.engine` and `--engine cpp|nexus`; `nexus` runs `nexus-runtime stage head` with the same flags and
+  registers `stage_engines`.
+- p2psplit: `--engine auto|cpp|nexus` on `init`, `run` and `check`; `split/run.json` records the engine used and why;
+  the tail stage accepts the NEXUS worker's ready line.
+- Desktop Split page: an Engine tile (setting and last start).
+
+### Changed
+- The p2psplit helper CA no longer has a URI name constraint (rustls, used by the NEXUS stage, refuses one); DNS and
+  IP constraints stay. Setups made before this keep working with the C++ stages; `init` again to use NEXUS.
+
+### Evidence
+- [`2026-12-07_082119Z_gateway_6cf0685`](../HistoryTest/runs/2026-12-07_082119Z_gateway_6cf0685/RUN.md) gateway Go suite pass; [`2026-12-07_082358Z_node-go_6cf0685`](../HistoryTest/runs/2026-12-07_082358Z_node-go_6cf0685/RUN.md) Go node
+  suite pass; [`2026-12-07_082454Z_desktop_6cf0685`](../HistoryTest/runs/2026-12-07_082454Z_desktop_6cf0685/RUN.md) desktop core split_info 7/7 + typecheck.
+- [`2026-12-07_082510Z_split-nexus-interop_6cf0685`](../HistoryTest/runs/2026-12-07_082510Z_split-nexus-interop_6cf0685/RUN.md): the new split CA with every NEXUS/C++ pairing on qwen2.5 0.5B, 8/8.
+- [`2026-12-07_082511Z_desktop-ui-smoke_6cf0685`](../HistoryTest/runs/2026-12-07_082511Z_desktop-ui-smoke_6cf0685/RUN.md): desktop UI smoke **fail**, the same on main (Models R3 check), so the
+  Split page check is not reached.
+## 2026-12-07 - Foreman grants: grant-scoped test runs and shard pairing (NR-10 follow-ups)
+
+### Added
+- `max_test_runs` on `POST /v1/foreman/grants` (0..50, default 0) and `POST /v1/node/foreman_test`
+  (`foreman_tests.go`): a foreman loop may run the project's tests (six fixed frameworks) on its grant's copy. The
+  gateway builds and signs the `run_job` exactly like a direct `run_tests` call; exec, workspace tools, project role
+  and owner key are checked at grant time and on every run. The Go node offers `run_tests` to its model only for such
+  grants and forwards only `framework` and `cwd`.
+- Hub-side routing on member shards (`federation_hub_shard_route.go`, NR-6/NR-13): a Federation Hub with automatic
+  clusters on orders member gateways inside each tier by their shard summaries (a free shard of the request's trust
+  class first). Ordering only; project placement still leads.
+- Desktop **Task boards** panel on the Gateway page (`core/src/boards.rs`, command `fabric_boards`,
+  `components/Boards.tsx`): read-only list of the gateway's NR-11 boards and one board's tasks
+  ([features/desktop-boards-page.md](features/desktop-boards-page.md)).
+- Foreman shard pairing (`foreman_pairing.go`): with automatic clusters on, a grant's model calls start in the model
+  shard paired with its tools node's shard; the home and other routing state keyed by the grant end with the grant.
+
+Evidence: `HistoryTest/runs/2026-12-07_072954Z_gateway_c4d139c` (cloud; full gateway and Go node suites, pass).
+Later in the batch: `HistoryTest/runs/2026-12-07_081319Z_gateway_f2dc16b` (gateway suite, desktop core 184/184) and
+`HistoryTest/runs/2026-12-07_081319Z_desktop_f2dc16b` (desktop view; ui-smoke failures match main's).
+
+## 2026-12-07 - Coordinator queues across federation members (CWF-17)
 ## 2026-12-07 - Codex Linux sandbox backend `codex-linux` (ADR-039 M11)
 
 ### Added

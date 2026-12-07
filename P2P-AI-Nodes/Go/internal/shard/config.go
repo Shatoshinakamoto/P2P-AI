@@ -87,6 +87,25 @@ type Head struct {
 	Layers string `json:"layers"`
 	// LoadTimeoutS bounds the resident head's start and layer load, seconds (10-3600, default 900).
 	LoadTimeoutS int `json:"load_timeout_s"`
+	// Engine is the head's stage engine (ADR-038 E5): "cpp" (default, P2P-AI-Distributed p2p_stage_head) or
+	// "nexus" (NEXUS Engine `nexus-runtime stage head`, same flags and protocol). p2pshard advertises it to the
+	// gateway as stage_engines. `p2pshard serve --engine` overrides it.
+	Engine string `json:"engine"`
+}
+
+// Stage engines (closed allow-list, CWE-20).
+const (
+	EngineCPP   = "cpp"
+	EngineNexus = "nexus"
+)
+
+// HeadCommand returns the program and the leading arguments for the head: p2p_stage_head itself for cpp, or
+// `nexus-runtime stage head` for nexus. SECURITY: fixed words plus the validated config path (CWE-78, CWE-88).
+func (c *Config) HeadCommand() (string, []string) {
+	if c.Head.Engine == EngineNexus {
+		return c.Head.Binary, []string{"stage", "head"}
+	}
+	return c.Head.Binary, nil
 }
 
 // Model names the one model this head serves.
@@ -117,16 +136,25 @@ type Config struct {
 
 // LoadConfig reads and validates the config file at path.
 func LoadConfig(path string) (*Config, error) {
+	return LoadConfigEngine(path, "")
+}
+
+// LoadConfigEngine is LoadConfig with an optional head.engine override ("" = keep the file's; `p2pshard --engine`).
+// The override is applied before defaults and validation, so it is checked like the file's own value (CWE-20).
+func LoadConfigEngine(path, engine string) (*Config, error) {
 	raw, err := readBounded(path, MaxConfigBytes)
 	if err != nil {
 		return nil, fmt.Errorf("config: %w", err)
 	}
-	return ParseConfig(raw)
+	return parseConfig(raw, engine)
 }
 
 // ParseConfig decodes raw strictly (unknown fields, trailing data refused), fills defaults and validates every
 // field. SECURITY: fail closed on any problem (NIST CM-6, CWE-20).
-func ParseConfig(raw []byte) (*Config, error) {
+func ParseConfig(raw []byte) (*Config, error) { return parseConfig(raw, "") }
+
+// parseConfig is ParseConfig with an optional head.engine override (see LoadConfigEngine).
+func parseConfig(raw []byte, engine string) (*Config, error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
 	c := &Config{}
@@ -139,8 +167,17 @@ func ParseConfig(raw []byte) (*Config, error) {
 	if c.Listen == "" {
 		c.Listen = "127.0.0.1:11500"
 	}
+	if engine != "" {
+		c.Head.Engine = engine
+	}
+	if c.Head.Engine == "" {
+		c.Head.Engine = EngineCPP
+	}
 	if c.Head.Binary == "" {
 		c.Head.Binary = "p2p_stage_head"
+		if c.Head.Engine == EngineNexus {
+			c.Head.Binary = "nexus-runtime"
+		}
 	}
 	if c.Head.Backend == "" {
 		c.Head.Backend = "cpu"
@@ -226,6 +263,11 @@ func (c *Config) validate() error {
 		return bad("head.layers", "must be BEGIN:END with BEGIN < END, resident mode only")
 	case h.LoadTimeoutS < 10 || h.LoadTimeoutS > 3600:
 		return bad("head.load_timeout_s", "must be 10-3600")
+	case h.Engine != EngineCPP && h.Engine != EngineNexus:
+		return bad("head.engine", "must be cpp or nexus")
+	case h.Engine == EngineNexus && h.Backend != "cpu":
+		// The NEXUS stage runs on the CPU only for now (its --backend accepts cpu); refuse here, not at the first request.
+		return bad("head.backend", "must be cpu with head.engine nexus")
 	}
 	switch h.Backend {
 	case "cpu", "vulkan", "rocm", "hip", "cuda", "metal":

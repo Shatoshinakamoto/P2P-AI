@@ -1,0 +1,11 @@
+id: 2026-12-07_082511Z_desktop-ui-smoke_6cf0685
+verdict: fail
+verdict_reason: Fails on main the same way; the Split engine stat is covered only by core split_info tests and the typecheck
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6cf06858905696079e7012bd98c9c00e102d5d44
+machine: cloud

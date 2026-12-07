@@ -1,0 +1,11 @@
+id: 2026-12-07_081319Z_gateway_f2dc16b
+verdict: pass
+verdict_reason: not recorded
+passed: 185
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f2dc16bb27d5b2288efc6ea30cd0538fb178857f
+machine: cloud

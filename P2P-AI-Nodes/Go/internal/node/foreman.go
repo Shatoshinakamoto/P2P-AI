@@ -21,7 +21,10 @@ package node
 //   - Bounded (CWE-400, CWE-770): at most foremanMaxRuns loops at once, max_calls steps (also capped here), the
 //     grant's expiry as a hard deadline, at most foremanMaxToolCalls tool calls per step, message history capped by
 //     bytes (oldest tool results are shortened first), goal and summary length caps.
-//   - No command execution: the loop has no shell or sandbox-run tool; running tests stays a gateway-signed run_job.
+//   - No command execution here: the loop has no shell. A grant with max_test_runs (1-50, set by the grant's owner)
+//     adds one run_tests tool whose call goes to the gateway (POST /v1/node/foreman_test {grant_id, framework, cwd?});
+//     the gateway builds, signs and counts the run_job (gateway foreman_tests.go), and the runner verifies it. The
+//     node forwards only the two allow-listed arguments and counts runs too (defence in depth, CWE-770).
 //   - Logs carry the grant id, step counts and fixed outcomes only, never the goal, prompts or answers (CWE-532).
 // Dependencies: standard library only.
 
@@ -44,7 +47,12 @@ const (
 	foremanMaxSummary   = 8 << 10
 	foremanMaxHistory   = 512 << 10 // bytes of message history sent per call
 	foremanMaxResult    = 32 << 10  // bytes of one tool result kept in the history
+	foremanMaxTestRuns  = 50        // per grant; the gateway enforces its own count too
 )
+
+// foremanTestFrameworks are the frameworks the gateway's run_tests accepts (gateway node_workspace_sandbox.go
+// testFrameworks). Checked here first so a bad value never leaves the node.
+var foremanTestFrameworks = []string{"cargo", "go", "make", "npm", "pytest", "unittest"}
 
 // foremanFeature is listed in capabilities "features" when the operator set "foreman": true.
 const foremanFeature = "foreman_v1"
@@ -58,7 +66,7 @@ const foremanSystemPrompt = "You are an agent working in a project folder throug
 
 // foremanTools are the tool definitions offered to the model (a subset of fs-workspace; the toolkit checks the
 // full schemas again).
-func foremanTools(readOnly bool) []map[string]any {
+func foremanTools(readOnly, tests bool) []map[string]any {
 	fn := func(name, desc string, props map[string]any, req ...string) map[string]any {
 		return map[string]any{"type": "function", "function": map[string]any{"name": name, "description": desc,
 			"parameters": map[string]any{"type": "object", "properties": props, "required": req}}}
@@ -70,6 +78,15 @@ func foremanTools(readOnly bool) []map[string]any {
 		fn("read_file", "Read a text file of the project.", map[string]any{"path": s("File path")}, "path"),
 		fn("search_text", "Find lines containing text.", map[string]any{"query": s("Text to find"), "path": s("Folder to search (\"\" = all)")}, "query"),
 		fn("find_files", "Find files by a pattern such as *.go or src/**/*.ts.", map[string]any{"pattern": s("Pattern")}, "pattern"),
+	}
+	if tests {
+		fw := make([]any, len(foremanTestFrameworks))
+		for i, f := range foremanTestFrameworks {
+			fw[i] = f
+		}
+		out = append(out, fn("run_tests", "Run the project's tests in the sandbox (no network) and get the output.",
+			map[string]any{"framework": map[string]any{"type": "string", "enum": fw, "description": "Test framework"},
+				"cwd": s("Folder to run in (\"\" = project root)")}, "framework"))
 	}
 	if !readOnly {
 		out = append(out, fn("write_file", "Create or replace a text file of the project.", map[string]any{"path": s("File path"),
@@ -108,12 +125,18 @@ type foremanGrant struct {
 	ID, Model, Goal, Workspace string
 	MaxCalls                   int
 	Expires                    time.Time
+	// MaxTestRuns > 0 lets the loop offer run_tests (grant-scoped test runs); testRuns counts the calls sent.
+	MaxTestRuns, testRuns int
 }
 
 func parseForemanGrant(body map[string]any, now time.Time) (*foremanGrant, string) {
 	g := &foremanGrant{ID: str(body, "grant_id"), Model: str(body, "model"), Goal: str(body, "goal"), Workspace: str(body, "workspace_id")}
 	exp := intField(body, "expires_at", 0)
 	g.MaxCalls = intField(body, "max_calls", 0)
+	g.MaxTestRuns = intField(body, "max_test_runs", -1)
+	if _, has := body["max_test_runs"]; !has {
+		g.MaxTestRuns = 0
+	}
 	switch {
 	case !foremanGrantIDRe.MatchString(g.ID):
 		return nil, "invalid grant id"
@@ -125,6 +148,8 @@ func parseForemanGrant(body map[string]any, now time.Time) (*foremanGrant, strin
 		return nil, "invalid workspace id" // SECURITY: the node's own '.'-folders are never a grant's workspace (CWE-22)
 	case g.MaxCalls < 1:
 		return nil, "invalid budget"
+	case g.MaxTestRuns < 0 || g.MaxTestRuns > foremanMaxTestRuns || (g.MaxTestRuns > 0 && g.Workspace == ""):
+		return nil, "invalid max_test_runs" // SECURITY: tests run only on the grant's own project copy (CWE-20)
 	case exp <= int(now.Unix()):
 		return nil, "the grant has expired"
 	}
@@ -197,7 +222,7 @@ func (n *Node) foremanLoop(ctx context.Context, g *foremanGrant) (string, int, s
 	msgs := []map[string]any{{"role": "system", "content": foremanSystemPrompt}, {"role": "user", "content": g.Goal}}
 	var tools []map[string]any
 	if g.Workspace != "" {
-		tools = foremanTools(n.Tools != nil && n.Tools.cfg.ReadOnly)
+		tools = foremanTools(n.Tools != nil && n.Tools.cfg.ReadOnly, g.MaxTestRuns > 0)
 	}
 	last := ""
 	for step := 1; step <= g.MaxCalls; step++ {
@@ -244,6 +269,10 @@ func (n *Node) foremanLoop(ctx context.Context, g *foremanGrant) (string, int, s
 				break
 			}
 			name, args := toolCallParts(c)
+			if name == "run_tests" && g.MaxTestRuns > 0 {
+				msgs = append(msgs, toolMsg(name, n.foremanTestRun(ctx, g, args)))
+				continue
+			}
 			msgs = append(msgs, toolMsg(name, n.foremanTool(g.Workspace, name, args)))
 		}
 	}
@@ -264,6 +293,62 @@ func (n *Node) foremanTool(ws, name string, args map[string]any) map[string]any 
 			code = se.code
 		}
 		return map[string]any{"error": code} // fixed code only (CWE-209)
+	}
+	return out
+}
+
+// foremanTestRun asks the gateway to run the project's tests under grant g (gateway foreman_tests.go).
+//
+// SECURITY: only framework (from the fixed list) and cwd (a bounded string; the gateway checks the path) are
+// forwarded, never other model arguments (CWE-20, CWE-78); the run count is checked here before any request
+// (CWE-770); failures come back as fixed codes (CWE-209). The gateway's answer is the runner's evidence, which goes
+// back to the model marked untrusted by toolMsg (OWASP LLM01).
+func (n *Node) foremanTestRun(ctx context.Context, g *foremanGrant, args map[string]any) map[string]any {
+	if g.testRuns >= g.MaxTestRuns {
+		return map[string]any{"error": "budget_exhausted"}
+	}
+	fw, _ := args["framework"].(string)
+	known := false
+	for _, f := range foremanTestFrameworks {
+		known = known || f == fw
+	}
+	if !known {
+		return map[string]any{"error": "invalid_argument"}
+	}
+	body := map[string]any{"grant_id": g.ID, "framework": fw}
+	if v, has := args["cwd"]; has {
+		cwd, isStr := v.(string)
+		if !isStr || len(cwd) > 4096 {
+			return map[string]any{"error": "invalid_argument"}
+		}
+		if cwd != "" {
+			body["cwd"] = cwd
+		}
+	}
+	g.testRuns++
+	res, err := n.authedCtx(ctx, "/v1/node/foreman_test", body)
+	if err != nil {
+		var he *HTTPError
+		code := "unavailable"
+		if errors.As(err, &he) {
+			switch he.Status {
+			case 400:
+				code = "invalid_argument"
+			case 403:
+				code = "permission_denied"
+			case 409:
+				code = "failed_precondition"
+			case 410:
+				code = "grant_ended"
+			case 429:
+				code = "budget_exhausted"
+			}
+		}
+		return map[string]any{"error": code}
+	}
+	out, _ := res["result"].(map[string]any)
+	if out == nil {
+		return map[string]any{"error": "internal"}
 	}
 	return out
 }

@@ -1056,6 +1056,10 @@ type Node struct {
 	CPUCores                                     int
 	Models                                       []string
 	AcceptsGzip, IsStatic                        bool
+	// StageEngines lists the split-session stage engines a "distributed" head node runs ("cpp", "nexus"; ADR-038 E5,
+	// sharded_pipelines.go). A node CLAIM from registration, allow-listed; empty = a C++ head. It only narrows or
+	// orders a pipeline's configured heads.
+	StageEngines []string
 	// ServesPublic is the node's own opt-in to public-network work (capabilities field
 	// serve_public_network, strict boolean, default false). It only ever restricts: a node cannot
 	// widen its level by claiming it (ADR-021, design 4.1).
@@ -1307,7 +1311,7 @@ func (r *Registry) mergeShared(sn *sharedNode, now float64) *Node {
 		rec := sn.rec
 		n = &Node{ID: rec.ID, Name: rec.Name, Kind: rec.Kind, Endpoint: rec.Endpoint, TokenHash: rec.TokenHash,
 			VRAMGB: rec.VRAMGB, RAMGB: rec.RAMGB, CPUCores: rec.CPUCores, AcceptsGzip: rec.AcceptsGzip,
-			Cluster: r.assign(rec.Kind, rec.VRAMGB), LastSeen: lastSeen, seenAt: sn.seen}
+			StageEngines: rec.StageEngines, Cluster: r.assign(rec.Kind, rec.VRAMGB), LastSeen: lastSeen, seenAt: sn.seen}
 		r.Nodes[n.ID] = n
 	}
 	if sn.seen > n.seenAt {

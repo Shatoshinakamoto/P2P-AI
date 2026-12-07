@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "12fde6acc4dfc5d4695d0db74667864fb5c60ea2b1815c37475fee49eb022a2f",
+   "size": 1479
+  },
+  "command.txt": {
+   "sha256": "b668839f360ec1dac0917b84039c757c7d9d9295f98c7813043b947db132c3d0",
+   "size": 186
+  },
+  "environment.md": {
+   "sha256": "30c363073ad139c74085bb6069c3381b52f99508f0b7d583169ff6ff7ebf9f3b",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a7d730e4c22086be02d82ffcc4a99a43eab144b4449b2b34b0af9d0412e6f385",
+   "size": 132
+  },
+  "results/summary.txt": {
+   "sha256": "bcba7a60e84b39b73e1624d22fa753b5b5289e4c643e7ad9f9f0b9b65e8392e4",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fd17cdcc483f4a768eaeab3f48772b6547fefe8de8b9eddf0a8e5db471dad6c7",
+  "run_id": "2026-12-07_082358Z_node-go_6cf0685"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6cf06858905696079e7012bd98c9c00e102d5d44",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:24:54Z",
+  "dirty": false,
+  "duration_s": 4.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_082454Z_desktop_6cf0685",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-038 E5: desktop core split_info tests + app typecheck",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

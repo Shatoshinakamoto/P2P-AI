@@ -19,6 +19,72 @@
 - **Why it is acceptable:** three separate explicit opt-ins (CISA Secure by Design, NIST CM-7); signed commands still bind every fetch to the gateway (CWE-345); the default stays brokered. Use only on a machine with nothing private on it and no reachable private services.
 - **Verification:** `HistoryTest/runs/2026-12-07_080912Z_native-web_f4ea4a3` (unsandboxed with both opt-ins, 13/13 pass); `TestWebUnconfinedRunnerNeedsOptIn`, `TestParseNetCapsUnconfined` in `HistoryTest/runs/2026-12-07_081321Z_native-web_f21b8fc` (refused without opt-ins — pass).
 
+## 2026-12-07 — Split-session engine choice and split CA without URI constraint (ADR-038 E5)
+
+- **Type:** hardening (new routing option) and a reviewed relaxation (CA name constraint)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-295, CWE-807, CWE-426
+- **Severity:** no CVSS (no vulnerability fixed); no new dependency
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{sharded_pipelines,server,core,shared_registry,nexus_parity}.go`,
+  `P2P-AI-Nodes/Go/internal/shard/*`, `P2P-AI-Nodes/Go/internal/splitlocal/{pki,run,state}.go`,
+  `P2P-AI-Desktop/core/src/split.rs`, `P2P-AI-Desktop/app/src/pages/Split.tsx`
+- **What changed:** pipelines may fix or auto-pick the head's stage engine. `stage_engines` is a node claim: closed
+  allow-list, distributed nodes only, at most two values; it only narrows or orders the operator's configured heads,
+  and auto prefers NEXUS only on the gateway's own parity list (NIST AC-6, CWE-807). A fixed engine never falls back
+  to the other (fail closed). The engine is the head node's own setting, not a request field, so a client cannot pick
+  it. p2pshard and p2psplit validate `--engine` against the same allow-list and build argv from fixed words plus
+  config paths (CWE-78, CWE-88). The desktop shows only allow-listed engine words from `split/run.json` (CWE-79).
+- **Accepted risk:** the p2psplit CA lost its URI name constraint, because rustls refuses CAs with URI constraints.
+  The CA keeps critical DNS (`host.docker.internal`, `host.containers.internal`) and IP (127.0.0.0/8) constraints; its
+  private key is discarded at the end of `init`, so it can issue nothing more; the stages accept only the two peer
+  ids in their trust files. Net effect: no new certificate can ever claim another URI under this CA.
+- **Why it is secure now:** NIST AC-3 (only configured heads get the model and its plans), AC-6, SC-23; CWE controls above.
+- **Verification:** `HistoryTest/runs/2026-12-07_082119Z_gateway_6cf0685`, `2026-12-07_082358Z_node-go_6cf0685`, `2026-12-07_082454Z_desktop_6cf0685`, `2026-12-07_082510Z_split-nexus-interop_6cf0685` (pass); `2026-12-07_082511Z_desktop-ui-smoke_6cf0685` (UI smoke fails on main too).
+## 2026-12-07 — Foreman test runs stay gateway-signed and owner-gated (NR-10 follow-ups)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-78, CWE-88, CWE-20, CWE-22, CWE-367, CWE-639, CWE-770, CWE-636
+- **Severity:** none (new opt-in capability, default off)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/foreman_tests.go`, `foreman_pairing.go`, `foreman.go`,
+  `federation_hub_shard_route.go` (member summaries only reorder members inside a tier: NIST AC-4, SC-5),
+  `P2P-AI-Desktop/core/src/boards.rs` + `components/Boards.tsx` (read-only boards panel: board text from other
+  gateways and models is cleaned in Rust and shown as text only, board names allow-listed before any path: CWE-79,
+  CWE-22, OWASP LLM01),
+  `node_attach.go`; `P2P-AI-Nodes/Go/internal/node/foreman.go`
+- **What changed:** a foreman grant may include test runs. The tools node never builds or signs a job: it names one of
+  six frameworks and a folder; the gateway re-checks exec, workspace tools, project role, owner key, the grant's peer,
+  budget and copy identity on every run, then signs a normal `run_job` the runner verifies. Grant shard pairing only
+  reorders inside a tier and never crosses trust classes. Routing state keyed by a grant is dropped when it ends.
+- **Why it is secure now:** least privilege and deny by default (NIST AC-3, AC-6, CM-7), the gateway stays the only
+  signer (ADR-001), bounded per-grant budgets (CWE-770), no command text from the node or model (CWE-78).
+- **Verification:** `go test ./internal/gateway/ -run Foreman` and `go test ./internal/node/ -run Foreman`; full
+  packages pass in `HistoryTest/runs/2026-12-07_072954Z_gateway_c4d139c`.
+
+## 2026-12-07 — Federated coordinator queues stay in each member's namespace (CWF-17)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-522, CWE-639, CWE-770)
+- **Severity:** n/a (new opt-in setting, off by default)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/coord_federation.go`, `coord_queues.go`, `federation_hub.go`, `federation_member.go`
+- **What changed:** the hub's `POST /v1/member/coord` takes a live session of an approved member at trust
+  "trusted" only, builds the ticket owner `fm:<member_id>:<key_id>` from the session (key ids may not contain `:`),
+  lists and joins only resources an admin marked `shared`, applies the local join checks plus per-member caps (64
+  tickets, 32 concurrent waits), and ends a member's waiting ticket after 5 idle minutes. Member gateways forward
+  only the caller's key id and accept only capped JSON answers. Accepted risk: a trusted member can act for any of
+  its own keys inside its namespace.
+- **Why it is secure now:** deny-by-default sharing and owner isolation across sites (NIST AC-3, AC-4, AC-6).
+- **Verification:** `go test -run TestCoord ./internal/gateway` (13 pass) and `go test ./...` all ok:
+  HistoryTest/runs/2026-12-07_080426Z_gateway-coord-federation_f8bce26.
+## 2026-12-07 — Settings-share relay disk copy (GATEWAY_SETTINGS_SHARES_DIR)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-276, CWE-312, CWE-367, CWE-400
+- **Severity:** none (new opt-in setting, off by default)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/settings_shares.go`, `config.go`, `server.go`, `admin_ui.go`
+- **What changed:** shares can be kept on disk. The folder must be an absolute path; file names are only the
+  32-hex lookup id; files are owner-only (0600 in 0700) and written by temp file + rename; reads are size-capped;
+  damaged or stray files are dropped on start; the use count is saved before a share is handed out and the share is
+  deleted if that fails, so a crash cannot reset a use limit.
+- **Why it is secure now:** only ciphertext and a revoke-token hash are stored (NIST SC-28); path and permission
+  controls (CWE-22, CWE-276); fail closed on write errors (SI-10, SC-24).
+- **Verification:** `go test ./...` in `P2P-AI-Gateways/Go` [`2026-12-07_080057Z_gateway-go_91b1e5e`](../HistoryTest/runs/2026-12-07_080057Z_gateway-go_91b1e5e/RUN.md);
+  end to end restart check in nexus-engine (24/24), which also checks no plaintext is on disk.
 ## 2026-12-07 — Codex Linux sandbox backend: system bubblewrap only (ADR-039 M11)
 
 - **Type:** hardening (new backend built to the controls below); accepted risk (see below)

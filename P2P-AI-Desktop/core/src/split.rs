@@ -42,6 +42,13 @@ pub struct SplitInfo {
     pub head_gpu: u64,
     pub tail_gpu: u64,
     pub model_bytes: u64,
+    /// The stage engine chosen at init (ADR-038 E5): "auto", "cpp" or "nexus" (empty state field = "auto").
+    pub engine: String,
+    /// The engine the helper used at its last start (`split/run.json`), "cpp" or "nexus"; empty before the first
+    /// start. Allow-listed here, so the page never shows other text from the file.
+    pub last_engine: String,
+    /// Why the helper chose `last_engine` (fixed helper text, cleaned and bounded).
+    pub last_engine_reason: String,
     /// The last lines of the helper's, the tail's and p2pshard's logs, cleaned.
     pub helper_log: Vec<String>,
     pub tail_log: Vec<String>,
@@ -141,6 +148,23 @@ pub fn info(setup: &Path) -> SplitInfo {
     out.head_gpu = num(&v, "head_gpu");
     out.tail_gpu = num(&v, "tail_gpu");
     out.model_bytes = num(&v, "model_bytes");
+    // SECURITY: closed allow-lists for the engine words (CWE-20); anything else shows as the default.
+    out.engine = match text(&v, "engine", 8).as_str() {
+        e @ ("cpp" | "nexus") => e.to_string(),
+        _ => "auto".to_string(),
+    };
+    let run = setup.join("split").join("run.json");
+    if let Some(r) = std::fs::metadata(&run)
+        .ok()
+        .filter(|m| m.is_file() && m.len() <= 4096)
+        .and_then(|_| std::fs::read_to_string(&run).ok())
+        .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
+    {
+        if let e @ ("cpp" | "nexus") = text(&r, "engine", 8).as_str() {
+            out.last_engine = e.to_string();
+            out.last_engine_reason = text(&r, "reason", 160);
+        }
+    }
     let logs = setup.join("split").join("logs");
     out.helper_log = read_tail(&logs.join("helper.log"), MAX_LOG)
         .map(|t| log_lines(&t))
