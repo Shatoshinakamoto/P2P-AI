@@ -13,6 +13,21 @@
   **Show anyway** checkbox (not saved) lifts the greying and the shell check for that session.
   ([features/hardware-gating.md](features/hardware-gating.md)).
 
+## 2026-12-07 - Shared CRDT task boards over the federation link (NR-11 step 2)
+
+### Added
+- `P2P-AI-Gateways/Go/internal/gateway/fabric_boards.go`: task boards for admins (`GATEWAY_FABRIC_BOARDS=local`),
+  routes `GET/POST /v1/admin/fabric/boards[/{name}]` (add, set, claim, remove, share, unshare, delete), optional
+  `GATEWAY_FABRIC_BOARDS_FILE`.
+- `federation_boards.go`: `GATEWAY_FABRIC_BOARDS=shared` exchanges boards an admin shared with the hub
+  (`POST /v1/member/boards`, hello feature `boards_v1`), signed and sequenced both ways; members converge through
+  the hub in one round each.
+- `internal/syncfabric/board_checked.go`: `DecodeBoard`, `Board.Encode`/`Digest`, `MergeChecked`, `Open`.
+- Hooks: Gateway fields `boards`/`boardsOnce`, admin route case, hub route and hello feature, member heartbeat call
+  and hello flag, `FabricConfig.Boards`/`BoardsFile`.
+- Docs: `docs/features/sync-fabric.md`, `docs/configuration/nexus-fabric.md`, NR-11 row of the restructure plan.
+  Evidence: `HistoryTest/runs/2026-12-07_033202Z_gateway_11f298d`.
+
 ## 2026-12-06 - Dev-Orchestrator slots: enrollment, class measurement, leases (ADR-039 M3b-M3d)
 
 ### Added

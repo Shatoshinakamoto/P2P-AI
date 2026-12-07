@@ -473,6 +473,8 @@ type fedMember struct {
 	expOffSession string
 	// NR-11 inventory digests (federation_inventory.go).
 	inv memberInventory
+	// hubBoards: the hub announced boards_v1 at hello (NR-11 shared boards, federation_boards.go).
+	hubBoards bool
 }
 
 // newFedMember loads the federation secrets and builds the hub client. The link starts with
@@ -720,6 +722,8 @@ func (m *fedMember) connect(ctx context.Context) error {
 	m.hubTrace = slices.Contains(hello.Features, fedTraceFeature)
 	m.hubShards = slices.Contains(hello.Features, fedShardsFeature)
 	m.noteInventoryHello(hello.Features) // NR-11 (federation_inventory.go)
+	// NR-11 shared boards (federation_boards.go)
+	m.hubBoards = slices.Contains(hello.Features, fedBoardsFeature)
 	m.hubAccounts = slices.Contains(hello.Features, fedAccountsFeature)
 	m.mu.Unlock()
 	m.audit("joined", "", "", Map{"hub_id": hello.HubID, "member_id": m.memberID})
@@ -763,6 +767,7 @@ func (m *fedMember) heartbeat(ctx context.Context) error {
 	m.mu.Unlock()
 	m.inventoryAnswer(data, invRoot)
 	m.shareExperience(ctx, tok) // opt-in; at most one small call every ten minutes (experience_share.go)
+	m.syncBoards(ctx, tok)      // NR-11 shared boards, opt-in, at most every 15 s (federation_boards.go)
 	for i, raw := range hb.Commands {
 		if i >= fedCommandsPerHeartbeat {
 			// SECURITY: bounded work per heartbeat (CWE-770); the rest are not run.

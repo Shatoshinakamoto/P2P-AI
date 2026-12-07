@@ -154,8 +154,11 @@
 644 P2P-AI-Gateways/Go/internal/gateway/experience_share.go
 644 P2P-AI-Gateways/Go/internal/gateway/experience_share_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/experience_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/fabric_boards.go
+644 P2P-AI-Gateways/Go/internal/gateway/fabric_boards_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/failover_wait.go
 644 P2P-AI-Gateways/Go/internal/gateway/failover_wait_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/federation_boards.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_accounts.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_accounts_test.go
@@ -398,6 +401,8 @@
 644 P2P-AI-Gateways/Go/internal/licence/licence.go
 644 P2P-AI-Gateways/Go/internal/licence/licence_test.go
 644 P2P-AI-Gateways/Go/internal/syncfabric/board.go
+644 P2P-AI-Gateways/Go/internal/syncfabric/board_checked.go
+644 P2P-AI-Gateways/Go/internal/syncfabric/board_checked_test.go
 644 P2P-AI-Gateways/Go/internal/syncfabric/crdt.go
 644 P2P-AI-Gateways/Go/internal/syncfabric/doc.go
 644 P2P-AI-Gateways/Go/internal/syncfabric/envelope.go
