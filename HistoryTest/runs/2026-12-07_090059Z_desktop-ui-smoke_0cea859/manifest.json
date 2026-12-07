@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0e09a599c6ab83cef1451b93ac29b813db32a0fa552ec0d0653c5c92ee8309e2",
+   "size": 1742
+  },
+  "command.txt": {
+   "sha256": "b88c19aa02eb510f5373ef73176ee65a7c0f98cd61b4192f5c2c9ccf8f2f122e",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "7c13945cb0d4318b0c2e1001039f0ee74ef080951c32cdd0653289f1285dd7c0",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "d302dffd737a2f6828e6f8077b57327ae201ee8ce119bfb8669f2b5042ce5277",
+   "size": 23359
+  },
+  "results/summary.txt": {
+   "sha256": "d30e7c668e59380849516ee464565370699b5ef9e847cfff325c9759ef73a4a5",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "054e08a4564782e2031dc4ba078c227651ee6eae427f2714f9af252e0052299a",
+  "run_id": "2026-12-07_085713Z_nexus-parity_42967e2"
+ },
+ "run": {
+  "area": "desktop-ui-smoke",
+  "branch_or_pr": "claude/project-thread-hkmdqq",
+  "collected_utc": "",
+  "commit": "0cea8597b0c09e5e3b9b46f7cc0c9926562c26ba",
+  "count_unit": "",
+  "date_utc": "2026-12-07T09:00:59Z",
+  "dirty": false,
+  "duration_s": 90.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_090059Z_desktop-ui-smoke_0cea859",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W1 NEXUS runtime thread (E5 Split tile re-check)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop UI smoke on main + NR-8 (re-check of the E5 Split page Engine tile)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
