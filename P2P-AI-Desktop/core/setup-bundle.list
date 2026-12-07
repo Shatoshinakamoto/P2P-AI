@@ -267,6 +267,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/missions_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/models_catalog.go
 644 P2P-AI-Gateways/Go/internal/gateway/models_catalog_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/native_lane.go
+644 P2P-AI-Gateways/Go/internal/gateway/native_lane_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/net_browse.go
 644 P2P-AI-Gateways/Go/internal/gateway/net_browse_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/net_lookup.go
@@ -594,6 +596,8 @@
 644 P2P-AI-Nodes/Go/internal/node/models.go
 644 P2P-AI-Nodes/Go/internal/node/modelwork.go
 644 P2P-AI-Nodes/Go/internal/node/modelwork_test.go
+644 P2P-AI-Nodes/Go/internal/node/native_lane.go
+644 P2P-AI-Nodes/Go/internal/node/native_lane_test.go
 644 P2P-AI-Nodes/Go/internal/node/netpolicy.go
 644 P2P-AI-Nodes/Go/internal/node/netpolicy_test.go
 644 P2P-AI-Nodes/Go/internal/node/nexus_backend.go
