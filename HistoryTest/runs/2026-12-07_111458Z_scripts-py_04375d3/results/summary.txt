@@ -1,0 +1,11 @@
+id: 2026-12-07_111458Z_scripts-py_04375d3
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 16
+failed: 2
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 111.8
+commit: 04375d3d65b58eaf7f5bedf0489c553870038bf1
+machine: cloud

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "579f8687152234fc65f8229aae79866dc31fb93f8c34ec7cf834e0f975605f9a",
+   "size": 1404
+  },
+  "command.txt": {
+   "sha256": "c6f0243300f29b2a7408f158687114f6478cfb170017772634a20517f10147e9",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "a12a3d00b4a2a4bf20a2855b27ce3f9aa053b2d552196319496db32342f4a706",
+   "size": 213
+  },
+  "logs/output.log": {
+   "sha256": "63ba5aee19e93f14032371d4f8303d7357e60a7034d8e50a178db515318a347c",
+   "size": 8182
+  },
+  "results/summary.txt": {
+   "sha256": "4bd4c2706416368abf3c839ed0eee7f23cb176a4d3fdaf79d8d3d0a05280ad5a",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b95321f0de556dcf40117dfe546e6a8981bb2b8a62bc93e0ee8e44d8148d80cb",
+  "run_id": "2026-12-07_111350Z_web_04375d3"
+ },
+ "run": {
+  "area": "decentralized-directory",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "04375d3d65b58eaf7f5bedf0489c553870038bf1",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T11:14:10Z",
+  "dirty": false,
+  "duration_s": 5.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_111410Z_decentralized-directory_04375d3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 35,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "main verification 2026-12-07",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "main verification: decentralized/directory npm test",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
