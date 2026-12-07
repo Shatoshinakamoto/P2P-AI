@@ -1,3 +1,13 @@
+## 2026-12-07 - Helper approval cards announced on the parent run (ADR-060 BW3 prep)
+
+### Added
+- `run_tree.go`: while the parent waits for a helper, each new helper approval card emits `run.child_waiting
+  {step, call, child_run, approval_id, tool}` on the parent's stream (names only; arguments stay on the helper run),
+  so an app that watches only the parent can show and decide it against the helper's run id.
+
+### Evidence
+- EVIDENCE_PLACEHOLDER
+
 ## 2026-12-07 - Approval window, run trees and helper agents on the Go gateway (ADR-060 BW1 + BW2)
 
 ### Added

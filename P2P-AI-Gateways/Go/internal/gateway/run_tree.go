@@ -220,10 +220,20 @@ func (g *Gateway) agentSpawnCall(ctx context.Context, run *agentRun, step, n int
 	log.Printf("agent runs: %s started helper %s (key %s)", run.ID, child.ID, run.KeyID)
 	g.agents.emit(run.ID, "run.child_started", "", Map{"step": step, "call": n, "child_run": child.ID, "tools": len(toolNames)}, nil)
 	// Wait for the child; the parent's end (cancel, deadline, stop) ends the child too.
+	// A helper's approval card lives on the helper's own run. The parent's stream says
+	// run.child_waiting once per new card so an app watching only the parent can show and
+	// decide it (against the helper's run id; the approval route checks the key as usual).
+	lastWaiting := ""
 	for {
 		_, terminal, changed := g.agents.watch(child.ID)
 		if terminal {
 			break
+		}
+		if a := g.agents.pendingApproval(child.ID); a != nil && a.ID != lastWaiting {
+			lastWaiting = a.ID
+			// SECURITY: names only (tool, ids); the arguments stay on the helper's run (CWE-200).
+			g.agents.emit(run.ID, "run.child_waiting", "", Map{"step": step, "call": n, "child_run": child.ID,
+				"approval_id": a.ID, "tool": a.Tool}, nil)
 		}
 		select {
 		case <-ctx.Done():

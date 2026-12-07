@@ -59,6 +59,9 @@ sequenceDiagram
   (`child_steps`) and its calls against the parent's `max_tool_calls`. The parent waits; ending the parent ends the
   helper. The helper's answer returns to the parent's model as data. A helper that read web pages or connector data
   marks the parent the same way.
+* Events on the parent: `run.child_started`, `run.child_finished`, and `run.child_waiting {child_run, approval_id,
+  tool}` each time a helper shows a new approval card. The card itself (with arguments) is read and decided on the
+  helper's run: `GET|POST /v1/agents/runs/{child_run}/approvals`, with the usual key check.
 
 ## 3. How it is secure
 
@@ -126,6 +129,8 @@ Go standard library and the repository's own `internal/flow` package. No new thi
   `net`, `connector`, `web_content`, `versions`, ...).
 * `spawn_off` (403): `GATEWAY_SPAWN_AGENT` is off. `budget_exhausted` in a tool result: the parent has no steps, calls
   or time left for a helper. `child_limit`: 4 helpers already ran.
+* A helper seems stuck: it is waiting for an approval. The parent's events show `run.child_waiting`; decide the card
+  on the helper's run id, not the parent's.
 
 ## 8. Test evidence
 
