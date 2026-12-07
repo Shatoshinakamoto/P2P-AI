@@ -155,7 +155,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-12-07 03:49:24 | volunteer | `25ad5a0` | pass | [Volunteer setup scripts (ADR-039 M4)](runs/2026-12-07_034924Z_volunteer_25ad5a0/RUN.md) |
 | 2026-12-07 03:49:18 | desktop | `25ad5a0` | pass | [Desktop app: tsc, node tests, Tauri fmt/clippy/tests (ADR-039 M4)](runs/2026-12-07_034918Z_desktop_25ad5a0/RUN.md) |
 | 2026-12-07 03:49:03 | desktop | `25ad5a0` | pass | [Desktop core fmt, clippy, tests (ADR-039 M4)](runs/2026-12-07_034903Z_desktop_25ad5a0/RUN.md) |
+| 2026-12-07 03:48:19 | gateway | `5670c1a` | pass | [NR-14: engine routing shadow mode and offline replay](runs/2026-12-07_034819Z_gateway_5670c1a/RUN.md) |
 | 2026-12-07 03:48:12 | node-go | `25ad5a0` | pass | [Go node vet + tests (ADR-039 M4: join-file role, upstream states)](runs/2026-12-07_034812Z_node-go_25ad5a0/RUN.md) |
+| 2026-12-07 03:37:59 | gateway | `cb67e5b` | pass | [NR-11 step 3: foreman grants claim and release board tasks](runs/2026-12-07_033759Z_gateway_cb67e5b/RUN.md) |
+| 2026-12-07 03:32:02 | gateway | `11f298d` | pass | [NR-11 step 2: shared CRDT task boards over the federation link](runs/2026-12-07_033202Z_gateway_11f298d/RUN.md) |
 | 2026-12-07 00:39:03 | local-ci | `8eb89d2` | pass | [PC local-ci on PR 664 after merging main: 4/4 pass](runs/2026-12-07_003903Z_local-ci_8eb89d2/RUN.md) |
 | 2026-12-06 23:51:52 | node-go | `eaeeed3` | pass | [Go node tests after merging main into PR 664](runs/2026-12-06_235152Z_node-go_eaeeed3/RUN.md) |
 | 2026-12-06 23:49:17 | gateway | `eaeeed3` | pass | [Gateway Go tests after merging main into PR 664](runs/2026-12-06_234917Z_gateway_eaeeed3/RUN.md) |

@@ -12,7 +12,7 @@ these is a secret). Read once at start-up; change them by restarting the gateway
 
 | Name | Type | Default | Allowed | Required | Description | Security impact / recommended |
 |---|---|---|---|---|---|---|
-| `GATEWAY_ENGINE_ROUTING` | word | `off` | `off`, `auto` | no | `auto` turns on the heavy/light classifier and the `X-P2P-Engine-Policy` and `X-P2P-Route` request headers | Only reorders/narrows planned nodes (NIST AC-4). `off` until EV-1 trace tuning; then `auto` |
+| `GATEWAY_ENGINE_ROUTING` | word | `off` | `off`, `auto`, `shadow` | no | `auto` turns on the heavy/light classifier and the `X-P2P-Engine-Policy` and `X-P2P-Route` request headers; `shadow` (NR-14) routes as `off` and records what `auto` would do ([shadow and replay](../features/engine-routing-shadow-and-replay.md)) | Only reorders/narrows planned nodes (NIST AC-4). `off` until EV-1 trace tuning; then `auto` |
 | `GATEWAY_AUTO_CLUSTERS` | word | `off` | `off`, `engine`, `total` | no | `engine`: shards per pool (ollama, nexus, mixed, tools). `total`: one pool `any` | Trust class is always part of the key |
 | `GATEWAY_CLUSTER_SIZE_OLLAMA` | int | 8 | 1..256 | no | Shard size for the ollama pool (engine mode) | Smaller shards = smaller blast radius |
 | `GATEWAY_CLUSTER_SIZE_NEXUS` | int | 8 | 1..256 | no | Shard size for the nexus pool (engine mode) | — |
@@ -24,6 +24,9 @@ these is a secret). Read once at start-up; change them by restarting the gateway
 | `GATEWAY_CLUSTER_MAX_SHARDS` | int | 64 | 1..1024 | no | Shards per (tier, pool, trust class); beyond it new nodes stay unplaced (still routed by tier) | Bounds state (CWE-770) |
 | `GATEWAY_CLUSTER_REBALANCE_SEC` | seconds | 900 | 60..86400 | no | How often uneven shards are evened out (one idle move per pool) | Busy nodes never move |
 | `GATEWAY_FABRIC_INVENTORY_SYNC` | off\|on | off | off, on | no | NR-11: send federation capacity records as an inventory digest while unchanged (both hub and member must be on; [sync fabric](../features/sync-fabric.md)) | The hub recomputes every root and reuses only data it validated in the same session (CWE-345) |
+| `GATEWAY_FABRIC_BOARDS` | off\|local\|shared | off | off, local, shared | no | NR-11: CRDT task boards for admins (`local`); `shared` also syncs boards an admin shared over the federation link (hub and member must both be `shared`; [sync fabric](../features/sync-fabric.md)) | Per-board opt-in; trusted members only; signed, sequenced, capped (NIST AC-4, CWE-345, CWE-400). Secure default: off, or local unless two Dev-Orchestrators must share work |
+| `GATEWAY_FABRIC_BOARDS_FILE` | path | (empty) | writable file path | no | Keeps boards across restarts (mode 0600, atomic replace); empty keeps them in memory | Holds work plans: protect like other gateway state; a corrupt file fails closed (503) |
+| `GATEWAY_ENGINE_SHADOW_FILE` | path | (empty) | writable file path | no | With `shadow`: JSONL trace of request features for `engine-replay` | Counts only (no text or ids), 0600, append-only, stops at 64 MiB (CWE-532, CWE-400) |
 | `GATEWAY_FOREMAN` | off\|on | off | off, on | no | NR-10: run grants for tools nodes that run agent loops themselves ([foreman run grants](../features/foreman-run-grants.md)) | Grants are bound to one node, budgeted and revocable; calls use the owner's trust and quota (NIST AC-4, AC-6) |
 
 Size settings are validated only when `GATEWAY_AUTO_CLUSTERS` is not `off`.

@@ -9,6 +9,44 @@
 - **Accepted risk:** node approval is off on a Dev-Orchestrator, because a slot node waiting for approval would hold a place without working; measurement, caps, leases, per-address limits, public trust for slot nodes and the key block list are the gate. A slot invitation is not a secret: anyone holding it can try for a slot under those rules.
 - **Verification:** `HistoryTest/runs/2026-12-07_034812Z_node-go_25ad5a0`, `HistoryTest/runs/2026-12-07_034903Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034918Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034924Z_volunteer_25ad5a0` (all pass, cloud). PC local-ci run pending on the PR.
 
+## 2026-12-07 — Engine routing shadow mode and replay (NR-14)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-532, CWE-359, CWE-400, CWE-20
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** gateway `engine_shadow.go`, `engine_replay.go`, `cmd/engine-replay`; off by default
+- **What changed:**
+  * Shadow mode never changes routing.
+  * Its trace holds counts and labels only, is 0600 and append-only, and stops at 64 MiB.
+  * Replay inputs are closed and bounded.
+  * Threshold proposals must win on a held-out tail and are never applied automatically.
+- **Why it is secure now:** NIST AC-4 (routing unchanged), AU-9 and data minimisation (no text or ids in the trace),
+  and the EV-1 guardrail (ADR-022 review).
+- **Verification:** `go vet`, plus the full gateway and syncfabric suites, pass: `HistoryTest/runs/2026-12-07_034819Z_gateway_5670c1a`.
+
+## 2026-12-07 — Foreman grants on board tasks (NR-11 step 3)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for NIST AC-3/AC-4 and OWASP LLM01
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** gateway `foreman_boards.go`, `foreman.go` hooks; off unless both GATEWAY_FOREMAN and GATEWAY_FABRIC_BOARDS are on
+- **What changed:** board tasks for grants need an admin key and an unclaimed task; only the node's fixed status word
+  reaches the board (never the model-written summary, which would spread prompt injection to every gateway sharing it).
+- **Why it is secure now:** deny by default and no takeover of other holders' work (AC-3, AC-4); untrusted model
+  text kept off shared state (LLM01).
+- **Verification:** `go vet` + full gateway and syncfabric suites pass: `HistoryTest/runs/2026-12-07_033759Z_gateway_cb67e5b`.
+
+## 2026-12-07 — Shared task boards over the federation link (NR-11 step 2)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-294, CWE-20, CWE-400, CWE-770, CWE-359
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** gateway `fabric_boards.go`, `federation_boards.go`, `internal/syncfabric/board_checked.go`; off by default
+- **What changed:** boards are admin-only and off by default; sharing is per board; only approved `trusted` members
+  take part; every board crossing the link is an Ed25519-signed, sequenced envelope checked against the member file
+  or the pinned hub keys; incoming boards pass `MergeChecked` (allow-lists, caps, no stamps over 60 s ahead); rate
+  gate 5 s, 8 boards per call, 256 KiB per board, 64 boards; a corrupt boards file fails closed.
+- **Why it is secure now:** NIST AC-3/AC-4/AC-6 (deny by default, per-board opt-in), SI-7/SC-8 (signed state),
+  SC-5 (caps and rate gate).
+- **Verification:** `go vet` + `go test -count=1 ./internal/gateway ./internal/syncfabric` pass: `HistoryTest/runs/2026-12-07_033202Z_gateway_11f298d`.
+
 ## 2026-12-06 — Dev-Orchestrator slot enrollment with measured classes and leases (ADR-039 M3b-M3d)
 
 - **Type:** hardening (new admission path built to the controls below)

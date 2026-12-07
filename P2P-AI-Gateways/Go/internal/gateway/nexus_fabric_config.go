@@ -41,6 +41,15 @@ type FabricConfig struct {
 	// Foreman (off|on, default off; GATEWAY_FOREMAN): NR-10 run grants for tools nodes that run agent loops
 	// themselves and make model calls through the gateway (foreman.go).
 	Foreman string
+	// Boards (off|local|shared, default off; GATEWAY_FABRIC_BOARDS): NR-11 task boards (fabric_boards.go). local
+	// gives this gateway's admins CRDT boards; shared also syncs boards marked shared over the federation link
+	// (federation_boards.go), and on a hub relays them between trusted members. Both sides must say shared.
+	Boards string
+	// BoardsFile (GATEWAY_FABRIC_BOARDS_FILE, optional): where boards are kept across restarts (mode 0600).
+	BoardsFile string
+	// ShadowFile (GATEWAY_ENGINE_SHADOW_FILE, optional): with GATEWAY_ENGINE_ROUTING=shadow, a JSONL trace of
+	// request features and the engine pool auto would pick (engine_shadow.go; counts only, mode 0600, 64 MiB cap).
+	ShadowFile string
 }
 
 // defaultFabric returns the documented defaults (all features off). SizeMixed equals SizeNexus, as when read from the
@@ -84,6 +93,9 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.RebalanceSec = numv("CLUSTER_REBALANCE_SEC", f.RebalanceSec)
 	f.InventorySync = strings.ToLower(strings.TrimSpace(g("FABRIC_INVENTORY_SYNC", "off")))
 	f.Foreman = strings.ToLower(strings.TrimSpace(g("FOREMAN", "off")))
+	f.Boards = strings.ToLower(strings.TrimSpace(g("FABRIC_BOARDS", "off")))
+	f.BoardsFile = strings.TrimSpace(g("FABRIC_BOARDS_FILE", ""))
+	f.ShadowFile = strings.TrimSpace(g("ENGINE_SHADOW_FILE", ""))
 	return f, firstErr
 }
 
@@ -91,9 +103,9 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 // DefaultConfig do) is valid and means off.
 func (f FabricConfig) validate() error {
 	switch f.EngineRouting {
-	case "", "off", "auto":
+	case "", "off", "auto", "shadow": // shadow: NR-14, route as off and record what auto would do
 	default:
-		return errors.New("GATEWAY_ENGINE_ROUTING must be off or auto")
+		return errors.New("GATEWAY_ENGINE_ROUTING must be off, auto or shadow")
 	}
 	switch f.InventorySync {
 	case "", "off", "on":
@@ -104,6 +116,11 @@ func (f FabricConfig) validate() error {
 	case "", "off", "on":
 	default:
 		return errors.New("GATEWAY_FOREMAN must be off or on")
+	}
+	switch f.Boards {
+	case "", "off", "local", "shared":
+	default:
+		return errors.New("GATEWAY_FABRIC_BOARDS must be off, local or shared")
 	}
 	switch f.AutoClusters {
 	case "", "off":

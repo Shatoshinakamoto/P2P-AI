@@ -19,6 +19,42 @@
 ### Changed
 - Desktop core `ollama.rs`: a plain string instead of `format!` without arguments (clippy).
 
+## 2026-12-07 - Engine routing shadow mode and offline replay (NR-14)
+
+### Added
+- `GATEWAY_ENGINE_ROUTING=shadow`: routes as `off` and records what `auto` would do. Counters are at
+  `GET /v1/admin/engine/shadow`. `GATEWAY_ENGINE_SHADOW_FILE` writes a counts-only JSONL trace (0600, 64 MiB cap).
+  File: `engine_shadow.go`; hooks in `engineRoute`, the config and the admin route.
+- `engine_replay.go` and `cmd/engine-replay`: replay a trace against a fleet file. They compare off with auto and
+  give an EV-1 threshold proposal checked on a held-out tail (proposal only).
+- Docs: `docs/features/engine-routing-shadow-and-replay.md`, `docs/commands/engine-replay.md`,
+  `nexus-fabric.md` rows, the NR-14 row and the README index. Evidence: `HistoryTest/runs/2026-12-07_034819Z_gateway_5670c1a`.
+
+## 2026-12-07 - Foreman grants claim and release board tasks (NR-11 step 3)
+
+### Added
+- `P2P-AI-Gateways/Go/internal/gateway/foreman_boards.go`: `POST /v1/foreman/grants` takes an optional
+  `board_task {board, task}` (admin keys, boards on). The grant claims the task. The node's report writes only its
+  status word; failed, stopped, budget and revoke release the task. A held task is refused with 409 `task_claimed`.
+- Hooks in `foreman.go`: the allowed field, the parse, the claim after issue, the release on revoke and on report,
+  and `board_task` in the grant view.
+- Docs: `docs/features/foreman-run-grants.md`, `sync-fabric.md`, NR-11 row. Evidence: `HistoryTest/runs/2026-12-07_033759Z_gateway_cb67e5b`.
+
+## 2026-12-07 - Shared CRDT task boards over the federation link (NR-11 step 2)
+
+### Added
+- `P2P-AI-Gateways/Go/internal/gateway/fabric_boards.go`: task boards for admins (`GATEWAY_FABRIC_BOARDS=local`),
+  routes `GET/POST /v1/admin/fabric/boards[/{name}]` (add, set, claim, remove, share, unshare, delete), optional
+  `GATEWAY_FABRIC_BOARDS_FILE`.
+- `federation_boards.go`: `GATEWAY_FABRIC_BOARDS=shared` exchanges boards an admin shared with the hub
+  (`POST /v1/member/boards`, hello feature `boards_v1`), signed and sequenced both ways; members converge through
+  the hub in one round each.
+- `internal/syncfabric/board_checked.go`: `DecodeBoard`, `Board.Encode`/`Digest`, `MergeChecked`, `Open`.
+- Hooks: Gateway fields `boards`/`boardsOnce`, admin route case, hub route and hello feature, member heartbeat call
+  and hello flag, `FabricConfig.Boards`/`BoardsFile`.
+- Docs: `docs/features/sync-fabric.md`, `docs/configuration/nexus-fabric.md`, NR-11 row of the restructure plan.
+  Evidence: `HistoryTest/runs/2026-12-07_033202Z_gateway_11f298d`.
+
 ## 2026-12-06 - Dev-Orchestrator slots: enrollment, class measurement, leases (ADR-039 M3b-M3d)
 
 ### Added
