@@ -1,0 +1,24 @@
+{
+  "connectors": [
+    {
+      "id": "github",
+      "name": "GitHub",
+      "mcp_url": "https://api.githubcopilot.com/mcp/readonly",
+      "client_id": "REPLACE-WITH-YOUR-OAUTH-APP-CLIENT-ID",
+      "client_secret_file": "/run/secrets/github-oauth-client-secret",
+      "scopes": ["repo", "read:org"],
+      "tools": [
+        "get_file_contents", "get_commit", "list_commits", "list_branches", "search_code", "search_repositories",
+        "issue_read", "list_issues", "search_issues",
+        "pull_request_read", "list_pull_requests", "search_pull_requests"
+      ],
+      "read_tools": [
+        "get_file_contents", "get_commit", "list_commits", "list_branches", "search_code", "search_repositories",
+        "issue_read", "list_issues", "search_issues",
+        "pull_request_read", "list_pull_requests", "search_pull_requests"
+      ],
+      "read_only": true,
+      "max_result_bytes": 65536
+    }
+  ]
+}

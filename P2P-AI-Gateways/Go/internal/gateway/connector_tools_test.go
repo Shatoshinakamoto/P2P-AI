@@ -13,6 +13,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -227,8 +229,35 @@ func TestConnectorSettingsRoute(t *testing.T) {
 	if r := e.call("GET", "/v1/connectors/settings", other, nil); r.json["connector_trust"] != "trusted" {
 		t.Fatalf("other key: %s", r.text)
 	}
-	if _, err := loadConnectorCatalog(writeTemp(t, "c.json", []byte(`[{"id":"settings","name":"S","mcp_url":"https://mcp.example.com/","client_id":"x"}]`)), false); err == nil {
-		t.Fatal("reserved id accepted")
+	for _, id := range []string{"settings", "oauth"} {
+		doc := `{"connectors":[{"id":"` + id + `","name":"S","mcp_url":"https://mcp.example.com/","client_id":"x"}]}`
+		if _, err := loadConnectorCatalog(writeTemp(t, "c.json", []byte(doc)), false); err == nil || !strings.Contains(err.Error(), "reserved") {
+			t.Fatalf("reserved id %s: %v", id, err)
+		}
+	}
+}
+
+// TestGitHubCatalogExample loads the shipped GitHub example (CN3) the way the gateway does: it must pass every catalog
+// check with a client secret file in place, stay read-only, use the server's read-only address and list read tools only.
+func TestGitHubCatalogExample(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "deploy", "connectors", "github.example.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	secret := writeTemp(t, "secret", []byte("s3cret\n"))
+	doc := strings.Replace(string(b), "/run/secrets/github-oauth-client-secret", secret, 1)
+	cat, err := loadConnectorCatalog(writeTemp(t, "github.json", []byte(doc)), false)
+	if err != nil {
+		t.Fatalf("example: %v", err)
+	}
+	c := cat["github"]
+	if c == nil || !c.ReadOnly || !strings.HasSuffix(c.MCPURL, "/mcp/readonly") || len(c.Tools) != len(c.ReadTools) || c.clientSecret != "s3cret" {
+		t.Fatalf("github entry: %+v", c)
+	}
+	for _, tool := range c.Tools {
+		if connectorModelName("github", tool) == "" {
+			t.Fatalf("tool %s has no model name", tool)
+		}
 	}
 }
 

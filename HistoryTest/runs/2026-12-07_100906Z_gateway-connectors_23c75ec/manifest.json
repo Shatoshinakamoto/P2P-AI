@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e9ebee80db46445a31bb9d6569a78baea1b7b8f04f69f47faade9c37f8b6be37",
+   "size": 1527
+  },
+  "command.txt": {
+   "sha256": "3d10345ea65d0e9360a0071add59c0a9e72e9a7dbb39c675089b39ac70f11d55",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "c2ec9eaecedf278e6d9e05a6fb75b83d67b991b2983a65e338bcb463ae6d04a1",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "d3c1b9fbe643478d1b0b73605fd5e986d246eabcf9a95f7126efcc1a8c7d079c",
+   "size": 30330
+  },
+  "results/summary.txt": {
+   "sha256": "520a29ae69933d185c4a4528f9807271fbc63f260f2bafae6708a25fdd96e7a2",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "46a2cc961e086434168fc9d4abd7d601c866db4ed32788eb680a733b3953aacd",
+  "run_id": "2026-12-07_100556Z_gateway-connectors_1e80df7"
+ },
+ "run": {
+  "area": "gateway-connectors",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "23c75ec38167f370e9148f8008e0e29b63069145",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T10:09:06Z",
+  "dirty": false,
+  "duration_s": 1.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_100906Z_gateway-connectors_23c75ec",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CN3 GitHub example + all connector tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

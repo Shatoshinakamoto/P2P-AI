@@ -1,3 +1,18 @@
+## 2026-12-07 - Remote connectors CN3: GitHub example entry (ADR-058)
+
+### Added
+- `deploy/connectors/github.example.json`: GitHub's read-only remote MCP server (`/mcp/readonly`), scopes `repo` and
+  `read:org`, the read tools of the repos, issues and pull request toolsets, `read_only: true`.
+- GitHub setup steps, every entry's reason and the GitHub-specific risks in [files/connectors.md](files/connectors.md).
+- Test `TestGitHubCatalogExample` loads the example through the gateway's catalog checks.
+
+### Fixed
+- The reserved-id test now uses the catalog's real format and checks the reason.
+
+### Evidence
+- [`2026-12-07_100906Z_gateway-connectors_23c75ec`](../HistoryTest/runs/2026-12-07_100906Z_gateway-connectors_23c75ec/RUN.md) connector tests incl. the GitHub example, 14/14 pass.
+- After merging main (PR 697): [`2026-12-07_101209Z_gateway-connectors_5e0307d`](../HistoryTest/runs/2026-12-07_101209Z_gateway-connectors_5e0307d/RUN.md) same tests, 14/14 pass.
+
 ## 2026-12-07 - Network councils (ADR-038 E9c)
 
 ### Added
