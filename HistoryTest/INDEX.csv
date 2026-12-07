@@ -1812,3 +1812,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_093906Z_gateway_4e8d90c,2026-12-07T09:39:06Z,gateway,4e8d90c,claude/project-thread-hkmdqq (E9a),cloud container,pass,1,0,0,E9a sweep jobs: Go gateway package tests
 2026-12-07_094008Z_gateway-connectors_3e22c2b,2026-12-07T09:40:08Z,gateway-connectors,3e22c2b,,cloud container,pass,7,0,0,CN1 after merging main: connector + schema tests
 2026-12-07_094030Z_gateway-connectors_3e22c2b,2026-12-07T09:40:30Z,gateway-connectors,3e22c2b,,cloud container,pass,8,0,3,CN1 after merging main: Go gateway full suite
+2026-12-07_094422Z_gateway_47c3d0c,2026-12-07T09:44:22Z,gateway,47c3d0c,PR 693,cloud container,pass,1,0,0,E9a gateway tests after merging main (688-692)
