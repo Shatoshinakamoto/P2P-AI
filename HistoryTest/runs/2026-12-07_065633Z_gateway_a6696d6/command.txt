@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Gateways/Go`, as an argument list (no shell)
+bash -c set -euo pipefail; go vet ./internal/accounts ./internal/gateway; GOOS=windows go vet ./internal/accounts ./internal/gateway; GOOS=windows go test -c -o /tmp/acc.exe ./internal/accounts; GOOS=windows go test -c -o /tmp/gw.exe ./internal/gateway; go test -count=1 -timeout 20m ./internal/accounts ./internal/gateway
