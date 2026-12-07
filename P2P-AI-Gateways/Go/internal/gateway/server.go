@@ -3134,7 +3134,8 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	} else {
 		finals = routed
 	}
-	finals = g.fitRoute(c, finals) // NR-15 fit-card order inside each tier, GATEWAY_FIT_ROUTING=on only (fit_routing.go)
+	finals = g.fitRoute(c, finals)   // NR-15 fit-card order inside each tier, GATEWAY_FIT_ROUTING=on only (fit_routing.go)
+	finals = g.phaseRoute(c, finals) // P11-5 / P11-7 decode hints inside each tier, GATEWAY_PHASE_ROUTING=on only
 	if len(finals) == 0 && trust != TrustPublic {
 		// SECURITY: fail closed, never fall back to a lower level (NIST SC-24, CWE-636). The
 		// planner is asked again without the filter only to choose the error code; that answer

@@ -1161,6 +1161,9 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 	// NR-5 until-solved / ladder-bounce: a test result moves the run's rung (run_route.go). Only the validated
 	// boolean is read; the event holds a configured tier name and a fixed direction word (CWE-117, CWE-532).
 	noteRunTestResult(run.ID, t.Name, isErr) // P11-8: "solved" = completed with the last test passing (run_bonus.go)
+	if !isErr {
+		noteRunLastTool(run.ID, t.Name) // P11-5: the step after a read_file is copy-heavy (phase_routing.go)
+	}
 	if ran != nil && !isErr {
 		g.noteRunToolCall(run.ID, ran.peerID, ran.node)
 	}

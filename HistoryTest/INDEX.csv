@@ -1704,7 +1704,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_070026Z_gateway_e5c0f28,2026-12-07T07:00:26Z,gateway,e5c0f28,PR-665,cloud container,pass,8,0,3,Go gateway vet + tests on 665 after NR-15 merged in
 2026-12-07_070146Z_gateway_52c1d7d,2026-12-07T07:01:46Z,gateway,52c1d7d,claude/project-thread-hlp7xw,cloud container,pass,2,0,0,After merging main: vet (linux+windows) and the fixed tests
 2026-12-07_070305Z_node-go_e5c0f28,2026-12-07T07:03:05Z,node-go,e5c0f28,PR-665,cloud container,pass,12,0,7,Go node vet + tests on 665 after NR-15 merged in
+2026-12-07_070412Z_gateway_2b64b14,2026-12-07T07:04:12Z,gateway,2b64b14,"p11-phase (local, goes to the P11-5/P11-7 PR after 666)",cloud container,pass,339,0,,Phase routing P11-5/P11-7: gateway + Go node tests (cloud)
 2026-12-07_070536Z_gateway_d0a42dd,2026-12-07T07:05:36Z,gateway,d0a42dd,claude/project-thread-hlp7xw,cloud container,pass,2,0,0,After merging main 911513e3 (PR 665): full accounts + gateway suites
 2026-12-07_070833Z_gateway_9b798aa,2026-12-07T07:08:33Z,gateway,9b798aa,PR 666,cloud container,pass,1,0,,PR 666 after merging main 911513e3 (M4 + NR-15): full gateway package (cloud)
 2026-12-07_071225Z_native-sandbox_eb8d42f,2026-12-07T07:12:25Z,native-sandbox,eb8d42f,,cloud container,pass,21,0,0,"PR 667 re-check after merging main (PRs 665, 666): gateway flow+gateway, p2psandbox, desktop core+shell, release scripts"
+2026-12-07_071408Z_gateway_ec1c740,2026-12-07T07:14:08Z,gateway,ec1c740,claude/project-thread-vvj6e2 (phase routing PR),cloud container,pass,9,0,,Phase routing P11-5/P11-7 on main 447cd169: full gateway + Go node packages (cloud)
 2026-12-07_072815Z_gateway_6770fab,2026-12-07T07:28:15Z,gateway,6770fab,PR 668,cloud container,pass,2,0,0,Before merge: full accounts + gateway suites on main 11455cc8 + PR 668
+2026-12-07_073506Z_gateway_b4d3f44,2026-12-07T07:35:06Z,gateway,b4d3f44,PR 669,cloud container,pass,2,0,,PR 669 after merging main b4d9557c: full gateway package + Go node package (cloud)

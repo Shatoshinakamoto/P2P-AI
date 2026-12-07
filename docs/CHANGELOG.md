@@ -1,3 +1,12 @@
+## 2026-12-07 - Phase routing: eco nodes for short prompts, draftless decoding for copy-heavy tool turns (P11-5, P11-7)
+
+### Added
+- Go node keys `power_mode` (`eco`) and `draftless_spec` (`ngram`, `prompt_lookup`, `mtp`, `grammar_jump`)
+  (`P2P-AI-Nodes/Go/internal/node/phase_hints.go`): strictly validated, sent in capabilities only when set.
+- `GATEWAY_PHASE_ROUTING` (default `off`; `phase_routing.go`): with `on`, inside the existing ranking tiers the gateway
+  prefers eco-mode nodes for prompts under 2048 tokens and draftless-decoding nodes for prompts over 8192 tokens or
+  agent-run turns right after a file-reading tool. Never moves a call across tiers, never changes GPU power
+  ([features/phase-routing.md](features/phase-routing.md)).
 ## 2026-12-07 - Go gateway tests pass on Windows again (main b2cb323 follow-up)
 
 ### Fixed

@@ -1,3 +1,15 @@
+## 2026-12-07 — Phase routing hints are allow-listed and rank-only (P11-5, P11-7)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (input validation), CWE-400 (resource exhaustion)
+- **Severity:** none (new opt-in feature, off by default)
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/phase_hints.go`, `P2P-AI-Gateways/Go/internal/gateway/phase_routing.go`
+- **What changed:** node `power_mode` and `draftless_spec` accept only fixed allow-listed values (at most 4, no
+  repeats) or the node refuses to start. The gateway reads the capability hints with the same allow-list, drops
+  anything else, and uses them only to reorder nodes inside one ranking tier. The per-run "last tool" memory is
+  bounded and cleared with the run's route.
+- **Why it is secure now:** a node cannot claim its way across trust or speed tiers (OWASP API4/API8, NIST SI-10);
+  the hint grants no credits or capacity, and the app never writes GPU power settings.
+- **Verification:** `go test ./internal/node/` and `go test ./internal/gateway/` (phase tests); HistoryTest run below.
 ## 2026-12-07 — Shadow trace file handle closed on shutdown; LF-pinned token vectors
 
 - **Type:** patch
