@@ -126,8 +126,11 @@
 644 P2P-AI-Gateways/Go/internal/gateway/compose_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/config.go
 644 P2P-AI-Gateways/Go/internal/gateway/config_secretfile_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/connector_mcp.go
 644 P2P-AI-Gateways/Go/internal/gateway/connector_oauth.go
 644 P2P-AI-Gateways/Go/internal/gateway/connector_store.go
+644 P2P-AI-Gateways/Go/internal/gateway/connector_tools.go
+644 P2P-AI-Gateways/Go/internal/gateway/connector_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/connectors.go
 644 P2P-AI-Gateways/Go/internal/gateway/connectors_api.go
 644 P2P-AI-Gateways/Go/internal/gateway/connectors_test.go
