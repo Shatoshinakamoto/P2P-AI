@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e8ba399946350aa0f9a595b8d0a3322ffbb634df44242efbfae27307f95b4765",
+   "size": 1527
+  },
+  "command.txt": {
+   "sha256": "680341a7fbb413a314257dd1b85785aef47bc4b00a5030aebfd194746ffb681f",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "6618b70897e6e1e6d12761665199f3eb4ce7a75c84d36604899af777d71d0966",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "eeb2ee9fa4654d24028c56503a6aac4b18a49d4d7a96396c6f461bc96b422631",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "11859318ea83e0f69ed2d91675d97cf9da80d10ed6e5c84c5e6cc706a004f169",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e1caa29849b2be91c192c22eb9730040876f02dac005409eddda2de9b2e04aac",
+  "run_id": "2026-12-07_195052Z_gateway_ed37e02"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-s9djwn",
+  "collected_utc": "",
+  "commit": "1c5b78e8dadfbab2f8f14a915f36ef7f231ccc6c",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T20:04:13Z",
+  "dirty": false,
+  "duration_s": 166.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_200413Z_gateway_1c5b78e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway Go suite after chat channels bridge and browser bundle (PRV-23m)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

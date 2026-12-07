@@ -135,8 +135,8 @@ func TestToolBundlesFollowGatewayPolicy(t *testing.T) {
 	f, _ := newToolNode(t, ae, toolCaps(false))
 	owner, _, pid := copiedProject(t, ae)
 	list := mustStatus(t, ae.call("GET", "/v1/agents/bundles", owner, nil), 200, "bundles").json["data"].([]any)
-	// Sorted by name: desktop-commander comes before dev-core.
-	if len(list) != len(toolBundles) || list[0].(map[string]any)["name"] != "desktop-commander" {
+	// Sorted by name: browser, then desktop-commander before dev-core.
+	if len(list) != len(toolBundles) || list[0].(map[string]any)["name"] != "browser" || list[1].(map[string]any)["name"] != "desktop-commander" {
 		t.Fatalf("bundles: %v", list)
 	}
 	for _, x := range list {

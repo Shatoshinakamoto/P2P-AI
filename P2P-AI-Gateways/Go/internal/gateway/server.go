@@ -187,6 +187,8 @@ type Gateway struct {
 	// opSigner is the one operator signer (NR-18), made by sharedOperatorSigner; nil when no feature uses it.
 	opSigner *operatorSigner
 	opOnce   sync.Once
+	// channels is the chat channel bridge (channels.go); nil unless GATEWAY_CHANNELS=on.
+	channels *channelBridge
 	// hub is the federation hub (federation_hub.go), nil unless GATEWAY_FEDERATION_HUB=on.
 	hub  *fedHub
 	stop chan struct{}
@@ -276,6 +278,9 @@ func New(cfg Config) *Gateway {
 		} else if err := g.initChatMemory(); err != nil {
 			// SECURITY: fail closed on a chat-memory key that cannot be read (CWE-636).
 			g.initErr = fmt.Errorf("chat memory: %w", err)
+		} else if err := g.initChannels(); err != nil {
+			// SECURITY: fail closed on a damaged links file or an unreadable bot token (CWE-636).
+			g.initErr = fmt.Errorf("channels: %w", err)
 		}
 		g.media = newMediaJobs() // ADR-062: the table exists always; the routes answer media_off unless GATEWAY_MEDIA
 		if cfg.MCPEndpoint {
@@ -790,6 +795,9 @@ func (g *Gateway) Close() {
 	if g.scheds != nil {
 		g.scheds.close() // stops the schedule clock and cancels scheduled runs in flight (schedules.go)
 	}
+	if g.channels != nil {
+		g.channels.close() // stops the Telegram poll and waits for channel answers in flight (channels.go)
+	}
 	if g.missions != nil {
 		g.missions.close() // stops the clock and any cycle in flight, then saves
 	}
@@ -1221,6 +1229,10 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 	}
 	// Scheduled prompts and shared ratings (schedules_api.go, feedback.go, ADR-059).
 	if handled, e := g.scheduleRoute(w, r, ip); handled {
+		return e
+	}
+	// Chat channels (channels.go, PRV-23m H3): keyed link routes plus the signed Slack and Discord webhooks.
+	if handled, e := g.channelRoute(w, r, ip); handled {
 		return e
 	}
 	if handled, e := g.feedbackRoute(w, r, ip); handled {

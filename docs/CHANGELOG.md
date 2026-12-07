@@ -1,3 +1,13 @@
+## 2026-12-07 - Chat channels and the browser tool bundle (PRV-23m H3, A10)
+
+### Added
+- Gateway: chat channels bridge (`GATEWAY_CHANNELS=on`, off by default): Telegram (long polling), Slack (Events API,
+  `POST /v1/channels/slack/events`) and Discord (interactions, `POST /v1/channels/discord/interactions`). Accounts link
+  to a key with a one-time code (`POST /v1/channels/links`, `GET /v1/channels`, `DELETE /v1/channels/links/{id}`).
+  Ask only: no tools, approvals or connectors. Docs: [features/chat-channels.md](features/chat-channels.md).
+- Gateway: tool bundle `browser` (`web_search`, `web_fetch`, `web_browse`) for the chat's Browse mode.
+- Test run: [2026-12-07_200413Z_gateway_1c5b78e](../HistoryTest/runs/2026-12-07_200413Z_gateway_1c5b78e/RUN.md).
+
 ## 2026-12-07 - Open federation hub joins name a signed-in operator (NR-18 follow-up, B3b)
 
 ### Added

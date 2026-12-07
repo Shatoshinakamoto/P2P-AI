@@ -17,6 +17,7 @@ model. A run names `"bundle": "dev-core"` instead of listing the tools.
 | `dev-multi-os` | 0.2.0 | Work in the operating-system environments the network offers | `environments`, `os_info`, `toolchains`, `packages_list`, `read_file`, `list_files`, `search_text`, `write_file`, `replace_in_file`, `run_command`, `test_matrix`, `run_python`, `diagnostics`, `git_status`, `git_diff`, `suggest_tools` (0.2.0, 2026-11-12: `test_matrix` replaces `run_tests`, which it runs on the copy too; [test-matrix.md](test-matrix.md)) |
 | `desktop-commander` | 0.1.0 | Desktop Commander's terminal, process and file tools, in the sandbox (added 2026-11-12) | `read_file`, `list_files`, `stat_file`, `find_files`, `search_text`, `write_file`, `make_directory`, `move_path`, `replace_in_file`, `run_command`, `process_start`, `process_read`, `process_write`, `process_stop`, `process_list`, `session_close` |
 | `review` | 0.1.0 | Read and review a project without changing it | `read_file`, `list_files`, `find_files`, `search_text`, `find_definition`, `context_search`, `context_outline`, `workspace_diff`, `git_status`, `git_diff`, `git_log`, `git_show`, `git_blame`, `diagnostics`, `lookup_docs` |
+| `browser` | 0.1.0 | Search, read and click through websites, no logins, uploads or downloads (added 2026-12-07 for the chat's Browse mode, PRV-23m A10). Needs `GATEWAY_NET_TOOLS` for the key; every new site and any typed text waits for the run owner ([web-browse.md](web-browse.md)) | `web_search`, `web_fetch`, `web_browse` |
 
 ### 1.1 The `desktop-commander` bundle
 

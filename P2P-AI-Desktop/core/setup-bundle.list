@@ -113,6 +113,9 @@
 644 P2P-AI-Gateways/Go/internal/gateway/catalog_routes_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/certreload.go
 644 P2P-AI-Gateways/Go/internal/gateway/certreload_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/channels.go
+644 P2P-AI-Gateways/Go/internal/gateway/channels_platforms.go
+644 P2P-AI-Gateways/Go/internal/gateway/channels_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/chat_memory.go
 644 P2P-AI-Gateways/Go/internal/gateway/chat_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/client_ip.go
