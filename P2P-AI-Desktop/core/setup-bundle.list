@@ -600,6 +600,8 @@
 644 P2P-AI-Nodes/Go/internal/node/lifecycle.go
 644 P2P-AI-Nodes/Go/internal/node/lifecycle_test.go
 644 P2P-AI-Nodes/Go/internal/node/limits_caps_test.go
+644 P2P-AI-Nodes/Go/internal/node/master_list.go
+644 P2P-AI-Nodes/Go/internal/node/master_list_test.go
 644 P2P-AI-Nodes/Go/internal/node/master_origin_test.go
 644 P2P-AI-Nodes/Go/internal/node/mem.go
 644 P2P-AI-Nodes/Go/internal/node/mem_test.go
@@ -657,6 +659,7 @@
 644 P2P-AI-Nodes/Go/internal/node/sys_other.go
 644 P2P-AI-Nodes/Go/internal/node/sys_windows.go
 644 P2P-AI-Nodes/Go/internal/node/testdata/fit/nexus-fit-qwen2.5-0.5b.json
+644 P2P-AI-Nodes/Go/internal/node/testdata/verified-list-vector.json
 644 P2P-AI-Nodes/Go/internal/node/toolhost.go
 644 P2P-AI-Nodes/Go/internal/node/toolhost_documents_test.go
 644 P2P-AI-Nodes/Go/internal/node/toolhost_linux.go

@@ -1803,3 +1803,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_093237Z_volunteer_01ab6ed,2026-12-07T09:32:37Z,volunteer,01ab6ed,claude/project-thread-b9erpn,cloud container,pass,122,0,0,ADR-039 follow-up after main 0f7a1131 merged in: volunteer setup suites
 2026-12-07_093302Z_gateway_01ab6ed,2026-12-07T09:33:02Z,gateway,01ab6ed,claude/project-thread-b9erpn,cloud container,pass,8,0,3,ADR-039 follow-up after main 0f7a1131 merged in: Go gateway vet + all tests
 2026-12-07_093557Z_desktop_01ab6ed,2026-12-07T09:35:57Z,desktop,01ab6ed,claude/project-thread-b9erpn,cloud container,pass,46,0,0,"ADR-039 follow-up after main 0f7a1131 merged in: desktop core, app, Tauri"
+2026-12-07_094550Z_node-go_4c4af4f,2026-12-07T09:45:50Z,node-go,4c4af4f,,cloud container,pass,16,0,7,Go node: master-signed verified-hub list (ADR-039 follow-up)
+2026-12-07_094654Z_volunteer_4c4af4f,2026-12-07T09:46:54Z,volunteer,4c4af4f,,cloud container,fail,28,1,0,Setup: --master-root-keys and the options catalogue (ADR-039 follow-up)
+2026-12-07_094714Z_volunteer_4096583,2026-12-07T09:47:14Z,volunteer,4096583,,cloud container,fail,28,1,0,Setup: --master-root-keys and the options catalogue (re-run)
+2026-12-07_094735Z_volunteer_1ea7925,2026-12-07T09:47:35Z,volunteer,1ea7925,,cloud container,pass,29,0,0,Setup: --master-root-keys and the options catalogue (re-run)
+2026-12-07_094936Z_api-docs_1ea7925,2026-12-07T09:49:36Z,api-docs,1ea7925,,cloud container,pass,,,,API docs check after the master-signed verified list

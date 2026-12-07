@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cb632d806fcda37eff97b5946166b06cf58b118df24548986613509f4fe3f098",
+   "size": 1707
+  },
+  "command.txt": {
+   "sha256": "1bd93cb0b50e1c08693ce4ee5e0b61b13f9b77d89eba76197738c9623b8953c3",
+   "size": 215
+  },
+  "environment.md": {
+   "sha256": "1d300cf3d73611b54dedb3e498bb958fcdab0a54f594c382e2935fbf978f3f73",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "952bbf7d0a5a0d207159a506ddcd98bcd6bdc234f1b7ac09f7bd9378affc7d84",
+   "size": 2940
+  },
+  "results/summary.txt": {
+   "sha256": "5e553ca0406f499a35577da7a878cfc6495c90950f550e532a80f79680d8e019",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4cf44b0c6b736925ea991fb6829f403a3fd7b889d922a66e5d5c1119acb8c2f8",
+  "run_id": "2026-12-07_094550Z_node-go_4c4af4f"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4c4af4f4ca9f129bf705a73503b579923abd0407",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T09:46:54Z",
+  "dirty": false,
+  "duration_s": 7.4,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_094654Z_volunteer_4c4af4f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 28,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Setup: --master-root-keys and the options catalogue (ADR-039 follow-up)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

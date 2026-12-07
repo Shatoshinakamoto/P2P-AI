@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "71f51321c60a244d1111a3f14c4c1f95f6d636c14bbd9fc9991b4250dff42edc",
+   "size": 1626
+  },
+  "command.txt": {
+   "sha256": "1bd93cb0b50e1c08693ce4ee5e0b61b13f9b77d89eba76197738c9623b8953c3",
+   "size": 215
+  },
+  "environment.md": {
+   "sha256": "07033cbc46740e37c822a893b9bde033c41f102f51f34621f96e70336ab7ba2b",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "93faa863023331f82a5bb9c388cf2de1fff13349e3d579c73fb519cb045d2ce8",
+   "size": 2940
+  },
+  "results/summary.txt": {
+   "sha256": "c7782d0a8fd5241b23645af4da0820345ff2a5e0e73fcaa8d8899a57f4c585d6",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e17322af041df5da46cd1c1819d70b0e1507536b6756e3d88fcca4976caed422",
+  "run_id": "2026-12-07_094654Z_volunteer_4c4af4f"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4096583b9bb5d262b37ce8c2fe5061cdff3eb361",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T09:47:14Z",
+  "dirty": false,
+  "duration_s": 7.6,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_094714Z_volunteer_4096583",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 28,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Setup: --master-root-keys and the options catalogue (re-run)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

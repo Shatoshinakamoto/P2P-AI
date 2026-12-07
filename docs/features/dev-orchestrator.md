@@ -165,7 +165,8 @@ keys. It is `404` on a plain gateway. The desktop slot board (M4) reads it.
   Plain gateways are unchanged.
 - **The verified list.** `GET /v1/adverts` answers `{"adverts": [...], "operator_verified": [ids]}`: the advert ids
   (40 hex) that this directory saw published with a valid operator token. It never names the person (CWE-359). It is
-  the directory's own statement, not signed; a node trusts it only as far as it trusts the directory it configured.
+  the directory's own statement, not signed. The master registry also serves the same ids signed (section 2.9); a
+  node with `master_root_keys` trusts only that.
 - **The node pick.** With `help_dev_orchestrators: "auto"` a Go node can look for a hub: `p2pnode --join-pick-orch`
   keeps only signed `dev-orchestrator` adverts that a directory names as verified (unless
   `help_dev_allow_unverified`, which needs `auto` too), that have an open place this node fits (`open_slots`: tools
@@ -192,6 +193,35 @@ keys. It is `404` on a plain gateway. The desktop slot board (M4) reads it.
 - **Desktop app.** The slot board panel has **Release** (asks once more) on each slot node and **Unblock** on each
   blocked key.
 
+### 2.9 The master-signed verified list (follow-up, 2026-12-07)
+
+- **Registry.** The master registry (P2P-AI-Private, with its online key `REGISTRY_ONLINE_KEY_FILE`) serves
+  `GET /v1/adverts/verified`: the same advert ids as `operator_verified`, as a master-signed list of kind
+  `verified_adverts_list` in the format of `/v1/stuns` and `/v1/gateways` (online key certified by the offline root
+  key for at most 120 days; the list lives one hour). Without an online key the route answers 503, never an unsigned
+  list.
+- **Node.** A Go node with `master_root_keys` (one root public key, or two during a rotation) counts a hub as
+  account-verified only when a configured directory serves a valid signed list naming it
+  (`P2P-AI-Nodes/Go/internal/node/master_list.go`). The unsigned `operator_verified` field is then not read at all. A
+  directory without the signed list (for example the public `decentralized/directory`) verifies nobody for that node.
+  Discovery entries carry `master_signed: true` when the verification came from the signed list. Without the setting
+  the M5 behaviour stays (the directory's own word).
+- **Setup.** `setup.sh --master-root-keys K[,K]` puts the keys into the `--also-join auto-orch` pick config and into
+  `.env` as `P2P_MASTER_ROOT_KEYS` (which the desktop already reads for the P2P-AI-Stuns list).
+- **Keys.** Until the master goes live (ADR-032 phase 6) no release builds in a root key; the setting is empty and
+  nodes keep the M5 behaviour.
+
+```mermaid
+sequenceDiagram
+  participant N as Go node (master_root_keys)
+  participant R as Master registry
+  N->>R: GET /v1/adverts (signed adverts; operator_verified ignored)
+  N->>R: GET /v1/adverts/verified
+  R-->>N: {list: verified_adverts_list, sig (online key), cert, cert_sig (root key)}
+  N->>N: root key -> cert -> online key -> list; kind, 1 h life, 40-hex ids
+  N->>N: pick only hubs in the signed list, with a place, answering the probe
+```
+
 ## 3. How it is secure
 
 | Threat | Control | Standard |
@@ -208,6 +238,7 @@ keys. It is `404` on a plain gateway. The desktop slot board (M4) reads it.
 | Someone else lifts blocks or evicts helpers (2.8) | Unblock and release need the full admin key; scoped keys refused; every use logged | NIST AC-3, AC-6, AU-2 |
 | Anonymous or mass-listed Dev-Orchestrators (M5) | Listing needs a signed-in operator; one Dev-Orchestrator per person; nodes pick only ids the directory verified | NIST IA-2, SC-5, CWE-770 |
 | A node helps a hub its owner never chose (M5) | The discovery pick runs only with `help_dev_orchestrators: auto`; no token is sent to a picked hub; the hub sees a public-trust slot node | NIST AC-6, CWE-522 |
+| A hostile directory or a TLS-intercepting middlebox marks a hub as verified (2.9) | With `master_root_keys` only a list signed by the master's online key, certified by a pinned root key, counts; kind, life and id shape are checked; duplicate keys and extra fields refused; one bad id voids the list | CWE-345, CWE-347, CWE-294, CWE-694, NIST SP 800-57 |
 | The verified list exposes who runs a hub (M5) | It holds advert ids only, never the operator's pairwise id | CWE-359 |
 | A malformed advert breaks nodes or other gateways | Built in the exact shape `advertRoleOK` checks, values clamped to `[0, cap]`; a test signs one and runs it through the strict parser | CWE-20 |
 
@@ -296,9 +327,12 @@ None added: Go standard library only.
   measurement and per-address limits are the gate); send owner files, which carry the token, privately.
 - **A relayed (NAT) gateway or Dev-Orchestrator cannot be an extra upstream yet** (`--also-join` refuses a relay
   name); the hub needs a public host or port forward for helpers who already serve another gateway.
-- **The verified list is not signed** (M5): a node takes it from the directories it configured. A hostile directory
-  could name an unverified hub; the hub still has to sign its advert and answer the probe, and the node joins as a
-  public-trust slot node. `TODO(security):` let the master sign `operator_verified` with its online key.
+- **The verified list is signed only by the master registry** (section 2.9). A node without `master_root_keys` still
+  takes the unsigned `operator_verified` from the directories it configured, so a hostile directory could name an
+  unverified hub (it still has to sign its advert and answer the probe, and the node joins as a public-trust slot
+  node). Set `master_root_keys` once the master is live; until then no release builds in a root key.
+- **A signed list is good for up to one hour**: a hub whose operator record ended can stay "verified" until the list
+  expires.
 - **The master lists no Dev-Orchestrator until `MASTER_OPERATOR=on`** (the account service's issuer and keys set).
 - **Release ends the helper's session without warning it**; the node waits 10 minutes, then may take a free place
   again. A node that keeps coming back can only be kept out by its key being blocked (an over-claim) or the pool
@@ -318,6 +352,9 @@ None added: Go standard library only.
 | Node stays `measuring` | It does not list `model_info_v1`, or is not approved yet; see the board and the gateway log. |
 | Directory answers 401 `operator_required` to a Dev-Orchestrator | Turn on the operator sign-in (`GATEWAY_DISCOVERY_OPERATOR=on`, [operator-identity-and-limits.md](operator-identity-and-limits.md)). |
 | `p2pnode --join-pick-orch` says `not account-verified` | The hub's directory did not see an operator token for it; ask its owner to sign it in. |
+| The pick lists `<directory> verified list: bad_cert` | `master_root_keys` does not match the registry's root key, or the directory is not the master registry; take the keys from the project. |
+| The pick lists `<directory> verified list: status 503` or `status 404` | That directory serves no signed list (no online key, or not the master registry); with `master_root_keys` it verifies nobody. |
+| The pick lists `<directory> verified list: list_expired` or `cert_expired` | The node's clock is off, or the registry's online certificate ran out; check the time, then tell the registry operator. |
 | `p2pnode --join-pick-orch` says `no open place for this node` | All places for your node's role are taken; try later or another hub. |
 | Explain shows `slot class is being measured (ADR-039 M3c)` | Wait for the measurement (up to a few minutes for big models). |
 
@@ -338,3 +375,4 @@ None added: Go standard library only.
   PC: `HistoryTest/runs/2026-12-07_064132Z_local-ci_6fc0ac5` (fail: two Windows-only gateway test issues from main, fixed in this PR).
 - M5 cloud: `HistoryTest/runs/2026-12-07_071403Z_directory_ddb6f13` (directory 34/34), `HistoryTest/runs/2026-12-07_071415Z_node-go_ddb6f13` (Go node, `discovery_orch_test.go`), `HistoryTest/runs/2026-12-07_071503Z_volunteer_ddb6f13` (setup 117/117, `test_auto_orch`); master registry in P2P-AI-Private `HistoryTest/runs/2026-12-07_071535Z_registry_192f9d3` (65/65), `HistoryTest/runs/2026-12-07_071627Z_registry_2f57b0e` (79/79).
 - Kept blocks, unblock and release (section 2.8): `HistoryTest/runs/2026-12-07_092629Z_gateway_781193c` (Go gateway vet + all 8 packages pass), `HistoryTest/runs/2026-12-07_092909Z_desktop_781193c` (desktop core, app and Tauri: fmt, clippy, 193 Rust tests and the app tests pass), `HistoryTest/runs/2026-12-07_093027Z_volunteer_781193c` (fail: only `test_volunteer_options.py`, 3 tests, from main PR 683's `--offer-relay`; red on main too; the other suites pass); after main (0f7a1131, with the `--offer-relay` options fix) was merged in, all pass: `HistoryTest/runs/2026-12-07_093237Z_volunteer_01ab6ed`, `HistoryTest/runs/2026-12-07_093302Z_gateway_01ab6ed`, `HistoryTest/runs/2026-12-07_093557Z_desktop_01ab6ed`.
+- Master-signed verified list (section 2.9): `HistoryTest/runs/2026-12-07_094550Z_node-go_4c4af4f` (Go node vet + all packages pass, `master_list_test.go`), `HistoryTest/runs/2026-12-07_094654Z_volunteer_4c4af4f` and `HistoryTest/runs/2026-12-07_094714Z_volunteer_4096583` (fail: only the options catalogue rule, the root-keys regex was inline instead of `root_keys_re`), `HistoryTest/runs/2026-12-07_094735Z_volunteer_1ea7925` (setup upstreams 9/9, options 20/20 and the catalogue check pass), `HistoryTest/runs/2026-12-07_094936Z_api-docs_1ea7925` (API docs 0 missing); master registry in P2P-AI-Private (85/85, see its HistoryTest).
