@@ -41,7 +41,8 @@ the signed `tls_pin_sha256` (the gateway's TLS leaf, `GATEWAY_DISCOVERY_TLS_PIN=
 gateway trusting that leaf alone, and in auto mode joins it with `tls.pin_sha256` and `tls.pin_only` taken from the
 advert (an operator pin is refused in auto mode); when the advertised pin of the gateway in use changes, the next check
 rejoins with the new one. Go entries carry `tls_pin_sha256` and `relays`. `p2pnode --join-pick` runs one auto-mode pick
-and prints it as `key=value` lines; the volunteer setup's `--join auto` uses it once and locks the node's relay to
+and prints it as `key=value` lines (with `rendezvous` since 2026-12-07; rendezvous-only gateways only with
+`--join-pick-punch`); the volunteer setup's `--join auto` uses it once and locks the node's relay to
 that gateway ([desktop-config-gateway-sandbox.md](desktop-config-gateway-sandbox.md) section 2.5).
 `p2pnode --join-pick-orch` (Go node, ADR-039 M5) does the same for Dev-Orchestrators: it needs
 `help_dev_orchestrators: "auto"`, keeps only hubs the directory lists in `operator_verified` (the answer's advert ids

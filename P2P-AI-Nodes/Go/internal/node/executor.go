@@ -483,7 +483,7 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 	stopped := ""
 	var final map[string]any // Ollama's done chunk, for the backend timings (NODE-SPEC 3.3)
 	// ADR-039 M9: an injectable stream's first proxy line opens its relay session (nexus_inject.go).
-	inject := wantsInject(body) && e.ol.Engine() == "nexus-proxy"
+	inject := wantsInject(body) && e.ol.Engine() == "nexus-proxy" && !IsNativeModel(model) // NR-8: proxy only
 	if inject {
 		defer injects.drop(id)
 	}

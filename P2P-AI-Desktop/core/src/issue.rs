@@ -9,7 +9,7 @@
 //! | `gateway_id` | `.env`, `P2P_GATEWAY_ID` |
 //! | `gateway_url` | `.env`, `P2P_PUBLIC_HOST`, as `https://<host>:8090`; without one, `P2P_REACH_NAME` (a gateway behind NAT, setup.sh `--relay`) |
 //! | `reach_relays` | `.env`, `P2P_REACH_RELAY`, only with `P2P_REACH_NAME` |
-//! | `reach_rendezvous` | `.env`, `P2P_REACH_RENDEZVOUS` (comma separated, setup.sh `--rendezvous`), only with `reach_relays` |
+//! | `reach_rendezvous` | `.env`, `P2P_REACH_RENDEZVOUS` (comma separated, setup.sh `--rendezvous`), only with `P2P_REACH_NAME`; alone for a rendezvous-only gateway |
 //! | `gateway_pubkey_hex` | `gateway/gateway_public_key_hex` (copied out of the running gateway by setup.sh) |
 //! | `tls_pins` | SHA-256 of the DER of the first certificate in `tls/server/tls.crt` |
 //! | `ca_pem` | `gateway/ca.pem` (the local CA's public certificate) |
@@ -226,6 +226,9 @@ pub fn issue_with(dir: &Path, now_unix: i64, hours: u32, slot: bool) -> Result<I
         Some(h) => (h, Vec::new()),
         None => match (env_value(&env, "P2P_REACH_NAME"), env_value(&env, "P2P_REACH_RELAY")) {
             (Some(n), Some(r)) if crate::join::is_reach_host(&n) => (n, vec![r]),
+            // Rendezvous-only (setup.sh --rendezvous without --relay, 2026-12-07): no relay; the rendezvous list is
+            // added below and is then required.
+            (Some(n), None) if crate::join::is_reach_host(&n) => (n, Vec::new()),
             _ => {
                 return Err(IssueError::Missing(
                     "this setup has no public host name or relay; set up again with the Gateway role and a public \
@@ -287,8 +290,10 @@ pub fn issue_with(dir: &Path, now_unix: i64, hours: u32, slot: bool) -> Result<I
     }
     // Only a gateway behind NAT carries the field, so files for ordinary gateways stay readable by older apps,
     // which refuse unknown fields.
-    if !relays.is_empty() {
-        doc["reach_relays"] = json!(relays);
+    if crate::join::is_reach_host(&host) {
+        if !relays.is_empty() {
+            doc["reach_relays"] = json!(relays);
+        }
         // Phase 3b: the gateway's rendezvous services; the field is left out when there are none, for older apps.
         let rv: Vec<String> = env_value(&env, "P2P_REACH_RENDEZVOUS")
             .map(|v| {
@@ -300,6 +305,11 @@ pub fn issue_with(dir: &Path, now_unix: i64, hours: u32, slot: bool) -> Result<I
             .unwrap_or_default();
         if !rv.is_empty() {
             doc["reach_rendezvous"] = json!(rv);
+        } else if relays.is_empty() {
+            // A relay name with neither a relay nor a rendezvous service: nothing could reach this gateway.
+            return Err(IssueError::Missing(
+                "this setup has a relay name but no relay or rendezvous service; set up again with --relay or --rendezvous",
+            ));
         }
     }
     let text = serde_json::to_string_pretty(&doc)

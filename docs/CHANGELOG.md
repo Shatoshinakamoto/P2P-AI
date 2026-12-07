@@ -30,6 +30,61 @@
 ### Security
 - See SECURITY-LOG 2026-12-07 (operator-run TURN) and the accepted risk for TURN's HMAC-SHA-1. Evidence: `HistoryTest/runs/2026-12-07_091427Z_turn_97fd410` (pass).
 
+## 2026-12-07 - Volunteer setup and desktop app: rendezvous-only gateways (ADR-026, option C follow-up)
+
+### Added
+- `setup.sh --rendezvous URL[,...]` without `--relay`: this computer's gateway runs the connectivity agent with no
+  relay and is reached by hole punching only (named `<id>.reach.p2p-ai.invalid`, like a relayed gateway). Nodes join
+  with `--gateway-rendezvous` alone. Both need STUN servers (refused with `--stun off`)
+  ([features/reach-rendezvous.md](features/reach-rendezvous.md) section 4.2).
+- `p2pnode --join-pick-punch`: `--join-pick` may then pick a rendezvous-only gateway; the pick lines gain
+  `rendezvous=`. `setup.sh --join auto` passes it when STUN servers are set.
+- Desktop app: join files with `reach_rendezvous` and no `reach_relays` are issued and imported; the Built-in engine
+  joins such gateways with a punch-only node.json `reach` block and the public STUN set.
+- `options.json`: the `--offer-relay` option (missing since PR 683, so `volunteer_options.py check` failed).
+
+### Changed
+- `--rendezvous` no longer needs `--relay`, and `--gateway-rendezvous` no longer needs `--gateway-relays`.
+- `compose.reach-gateway.yml`: `P2P_REACH_RELAY` may be empty (rendezvous-only); the agent refuses to start with
+  neither a relay nor a rendezvous service.
+- `--join-pick-orch` never prints a punch-only Dev-Orchestrator (extra upstreams behind NAT are not supported yet).
+
+### Security
+- See SECURITY-LOG 2026-12-07 (rendezvous-only gateways in the volunteer setup). Evidence: `HistoryTest/runs/2026-12-07_090844Z_reach-c-setup_0517f1a` (pass: setup tests
+  68/68, Go node package, desktop core and clippy, UI smoke 80/80).
+
+## 2026-12-07 - Remote connectors and GitHub design (ADR-058, accepted)
+
+### Added
+- Design page [features/chat-connectors-design.md](features/chat-connectors-design.md) and ADR-058 (accepted):
+  operator-listed remote MCP connectors, the gateway as OAuth 2.1 client with tokens encrypted at rest and never
+  leaving the gateway, a `connector` toolkit kind with approved calls in agent runs, GitHub read-only first. Docs
+  only; choices C1-C5 answered by the maintainer the same day.
+## 2026-12-07 - Native NEXUS lane in the Go node (NR-8)
+
+### Added
+- Go node: `nexus_runtime_url`, `nexus_runtime_token_file`, `nexus_runtime_tls` start a native lane against
+  `nexus-runtime serve --profile p2p-ai`. Runtime containers that the parity pass list pins (`runtime_model`,
+  `runtime_digest`, engine version) are served as `nexus/<name>` models; the lane is advertised as
+  `engines` kind `nexus-native` plus a `nexus_native` record ([features/nexus-native-lane.md](features/nexus-native-lane.md)).
+- Gateway: a node's `nexus/` models are routed only when the gateway's own pass list confirms them; `GET /v1/models`
+  adds `p2p.engine` (`nexus-native` or `ollama`) and `p2p.engines` (lane kinds of the providers).
+- Parity pass list: optional `runtime_model` + `runtime_digest` pair; `scripts/nexus_parity_gate.py run` records the
+  runtime container digest and `add` writes the pair; shared vectors `valid-native-pin.json`, `invalid-native-half.json`.
+
+### Changed
+- `model_engine: nexus-runtime` is still refused, now with a message pointing to the native lane keys.
+- Go node: Ollama models named `nexus/...` are no longer advertised or served (the namespace belongs to the runtime).
+
+### Evidence
+- [`2026-12-07_085349Z_gateway_42967e2`](../HistoryTest/runs/2026-12-07_085349Z_gateway_42967e2/RUN.md) gateway Go suite pass;
+  [`2026-12-07_085610Z_node-go_42967e2`](../HistoryTest/runs/2026-12-07_085610Z_node-go_42967e2/RUN.md) node Go suite pass.
+- [`2026-12-07_085704Z_nexus-native-live_42967e2`](../HistoryTest/runs/2026-12-07_085704Z_nexus-native-live_42967e2/RUN.md):
+  node native lane on a real nexus-runtime (qwen2.5 0.5B q8_0), pass.
+- [`2026-12-07_090059Z_desktop-ui-smoke_0cea859`](../HistoryTest/runs/2026-12-07_090059Z_desktop-ui-smoke_0cea859/RUN.md):
+  desktop UI smoke 80/80 after the ui-smoke fix (PR 680), including the E5 Split page Engine tile ("C++ runtime") in
+  both themes, which the E5 run could not reach.
+- [`2026-12-07_085713Z_nexus-parity_42967e2`](../HistoryTest/runs/2026-12-07_085713Z_nexus-parity_42967e2/RUN.md) parity gate script 26/26.
 ## 2026-12-07 - Rendezvous-only adverts: gateways with no relay can be found through discovery (ADR-026, option C)
 
 ### Added

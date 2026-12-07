@@ -146,6 +146,10 @@ type catalogModel struct {
 	// EmbedNodes counts providers that can take embeddings (api_embeddings.go embedCapable): the
 	// HTTP nodes plus attached nodes that list "embed_v1".
 	EmbedNodes int
+	// Engine is the model's engine (NR-8): "nexus-native" for a `nexus/` model, else "ollama".
+	Engine string
+	// Engines is the lane kinds of its providers that can run it (ollama, nexus-proxy, nexus-native), sorted.
+	Engines []string
 }
 
 // loadedDigests copies the model -> digest map of each attached peer.
@@ -182,6 +186,7 @@ func (g *Gateway) catalogFor(k *APIKey, req *Requirements) []catalogModel {
 	type agg struct {
 		providers, http, embeds int
 		clusters                map[string]bool
+		engines                 map[string]bool // NR-8: lane kinds of the providers that can run it
 		peers                   []string
 	}
 	byID := map[string]*agg{}
@@ -217,7 +222,7 @@ func (g *Gateway) catalogFor(k *APIKey, req *Requirements) []catalogModel {
 			}
 			a := byID[m]
 			if a == nil {
-				a = &agg{clusters: map[string]bool{}}
+				a = &agg{clusters: map[string]bool{}, engines: map[string]bool{}}
 				byID[m] = a
 			}
 			// ADR-039 M2: a node on standby for another upstream stays listed (it frees up when its main upstream
@@ -227,6 +232,9 @@ func (g *Gateway) catalogFor(k *APIKey, req *Requirements) []catalogModel {
 				a.providers++
 			}
 			a.clusters[n.Cluster] = true
+			for _, k := range modelLaneKinds(n, m) {
+				a.engines[k] = true
+			}
 			if n.Attached {
 				a.peers = append(a.peers, n.attachPeer)
 				if n.Embeds {
@@ -248,7 +256,8 @@ func (g *Gateway) catalogFor(k *APIKey, req *Requirements) []catalogModel {
 		if k != nil && !k.MayUse(id) {
 			continue
 		}
-		c := catalogModel{ID: id, Providers: a.providers, HTTPNodes: a.http, EmbedNodes: a.embeds, Clusters: []string{}, Digests: []string{}}
+		c := catalogModel{ID: id, Providers: a.providers, HTTPNodes: a.http, EmbedNodes: a.embeds, Clusters: []string{}, Digests: []string{},
+			Engine: catalogEngine(id), Engines: sortedSet(a.engines)}
 		for cl := range a.clusters {
 			c.Clusters = append(c.Clusters, cl)
 		}
@@ -280,7 +289,8 @@ func (g *Gateway) catalogEntry(k *APIKey, model string) (catalogModel, bool) {
 // openAIModel is one OpenAI model object with the namespaced p2p extension.
 func (g *Gateway) openAIModel(c catalogModel) Map {
 	return Map{"id": c.ID, "object": "model", "created": g.started.Unix(), "owned_by": "p2p-network",
-		"p2p": Map{"providers": c.Providers, "clusters": c.Clusters, "digests": c.Digests, "embeddings": c.EmbedNodes > 0}}
+		"p2p": Map{"providers": c.Providers, "clusters": c.Clusters, "digests": c.Digests, "embeddings": c.EmbedNodes > 0,
+			"engine": c.Engine, "engines": c.Engines}}
 }
 
 // sendCacheable sends a JSON body with an ETag and answers 304 when the client already has it.

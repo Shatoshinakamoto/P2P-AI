@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Go/internal/node`, as an argument list (no shell)
+go test -run TestNativeLiveRuntime -count=1 -v .

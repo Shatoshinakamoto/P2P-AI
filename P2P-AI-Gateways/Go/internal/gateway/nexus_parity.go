@@ -52,10 +52,15 @@ var (
 	parityDateRe     = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 	parityEvidenceRe = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}_\d{6}Z_[a-z0-9][a-z0-9-]{0,63}_[0-9a-f]{7,40}$`)
 	parityEntryKeys  = []string{"model", "ollama_digest", "engine_version", "nexus_ref", "policy", "passed", "expires", "evidence"}
+	// parityNativeKeys are optional (NR-8), both or neither: the converted container the native runtime serves (its
+	// name and its own 64-hex digest), so the native lane runs exactly the container that passed (ADR-038 X1).
+	parityNativeKeys = []string{"runtime_model", "runtime_digest"}
+	parityRuntimeRe  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:+-]{0,127}$`)
 )
 
 type parityEntry struct {
 	model, digest, engineVersion string
+	runtimeModel, runtimeDigest  string    // optional native pin (NR-8); empty for an Ollama-only entry
 	expires                      time.Time // first day the entry no longer counts (UTC midnight)
 }
 
@@ -112,9 +117,9 @@ func parseParityList(data []byte) (*parityList, error) {
 		if err != nil {
 			return nil, fmt.Errorf("pass list entries[%d]: %v", i, err)
 		}
-		key := e.model + "\x00" + e.digest + "\x00" + e.engineVersion
+		key := e.model + "\x00" + e.digest + "\x00" + e.engineVersion + "\x00" + e.runtimeDigest
 		if seen[key] {
-			return nil, fmt.Errorf("pass list entries[%d] repeats an earlier model, digest and engine_version", i)
+			return nil, fmt.Errorf("pass list entries[%d] repeats an earlier model, digest, engine_version and runtime_digest", i)
 		}
 		seen[key] = true
 		l.entries = append(l.entries, e)
@@ -124,11 +129,16 @@ func parseParityList(data []byte) (*parityList, error) {
 
 // parseParityEntry checks one entry: exactly the known keys (no case folding), each a string of the allowed shape.
 func parseParityEntry(m map[string]json.RawMessage) (parityEntry, error) {
-	if m == nil || len(m) != len(parityEntryKeys) {
-		return parityEntry{}, errors.New("must have exactly the keys " + strings.Join(parityEntryKeys, ", "))
+	keys := parityEntryKeys
+	if _, native := m["runtime_model"]; native {
+		keys = append(append([]string{}, parityEntryKeys...), parityNativeKeys...)
+	}
+	if m == nil || len(m) != len(keys) {
+		return parityEntry{}, errors.New("must have exactly the keys " + strings.Join(parityEntryKeys, ", ") +
+			" (plus runtime_model and runtime_digest together)")
 	}
 	s := map[string]string{}
-	for _, k := range parityEntryKeys {
+	for _, k := range keys {
 		v, ok := m[k]
 		if !ok {
 			return parityEntry{}, fmt.Errorf("missing %s", k)
@@ -153,7 +163,11 @@ func parseParityEntry(m map[string]json.RawMessage) (parityEntry, error) {
 	if !expires.After(passed) || expires.Sub(passed) > parityMaxValidDays*24*time.Hour {
 		return parityEntry{}, fmt.Errorf("expires must be after passed and at most %d days later", parityMaxValidDays)
 	}
-	return parityEntry{model: s["model"], digest: s["ollama_digest"], engineVersion: s["engine_version"], expires: expires}, nil
+	if len(keys) > len(parityEntryKeys) && (!parityRuntimeRe.MatchString(s["runtime_model"]) || !parityDigestRe.MatchString(s["runtime_digest"])) {
+		return parityEntry{}, errors.New("runtime_model or runtime_digest has a bad shape")
+	}
+	return parityEntry{model: s["model"], digest: s["ollama_digest"], engineVersion: s["engine_version"], expires: expires,
+		runtimeModel: s["runtime_model"], runtimeDigest: s["runtime_digest"]}, nil
 }
 
 // parityDate parses YYYY-MM-DD as UTC midnight; time.Parse also refuses impossible dates.
@@ -171,6 +185,21 @@ func (l *parityList) match(model, digest, engineVersion string, now time.Time) b
 	}
 	for _, e := range l.entries {
 		if e.model == model && e.digest == digest && e.engineVersion == engineVersion && now.Before(e.expires) {
+			return true
+		}
+	}
+	return false
+}
+
+// matchNative reports whether the native runtime container runtimeModel with digest passed with engineVersion and
+// is still valid at now (NR-8). Only entries with the native pin count. nil matches nothing (NIST SI-7).
+func (l *parityList) matchNative(runtimeModel, digest, engineVersion string, now time.Time) bool {
+	if l == nil || engineVersion == "" || digest == "" {
+		return false
+	}
+	for _, e := range l.entries {
+		if e.runtimeDigest != "" && e.runtimeModel == runtimeModel && e.runtimeDigest == digest &&
+			e.engineVersion == engineVersion && now.Before(e.expires) {
 			return true
 		}
 	}

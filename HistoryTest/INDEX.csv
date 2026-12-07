@@ -1781,4 +1781,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_084113Z_node-go-answer-options_47a3704,2026-12-07T08:41:13Z,node-go-answer-options,47a3704,PR 681,cloud container,pass,15,0,7,Go node suite after merging main (PR 681)
 2026-12-07_084340Z_docs_7e1e539,2026-12-07T08:43:40Z,docs,7e1e539,,cloud container,pass,,,,check_api_docs 409 routes 0 missing + its 15 unit tests
 2026-12-07_084438Z_reach-abc-merged_22832f6,2026-12-07T08:44:38Z,reach-abc-merged,22832f6,683,cloud container,pass,4,0,0,"A+B+C after merging main: Go node, lanfind, gateway packages"
+2026-12-07_085349Z_gateway_42967e2,2026-12-07T08:53:49Z,gateway,42967e2,claude/project-thread-hkmdqq,cloud container,pass,8,0,3,NR-8 gateway: full Go gateway suite with native-lane routing and /v1/models engine
+2026-12-07_085610Z_node-go_42967e2,2026-12-07T08:56:10Z,node-go,42967e2,claude/project-thread-hkmdqq,cloud container,pass,13,0,8,NR-8 node: full Go node suite with the native NEXUS lane
+2026-12-07_085704Z_nexus-native-live_42967e2,2026-12-07T08:57:04Z,nexus-native-live,42967e2,claude/project-thread-hkmdqq,cloud container,pass,1,0,0,NR-8 live: Go node native lane against a real nexus-runtime (qwen2.5 0.5B q8_0 .nexus)
+2026-12-07_085713Z_nexus-parity_42967e2,2026-12-07T08:57:13Z,nexus-parity,42967e2,claude/project-thread-hkmdqq,cloud container,pass,26,0,0,NR-8 parity gate script: native pin (runtime_model + runtime_digest)
+2026-12-07_090059Z_desktop-ui-smoke_0cea859,2026-12-07T09:00:59Z,desktop-ui-smoke,0cea859,claude/project-thread-hkmdqq,cloud container,pass,,,,Desktop UI smoke on main + NR-8 (re-check of the E5 Split page Engine tile)
+2026-12-07_090844Z_reach-c-setup_0517f1a,2026-12-07T09:08:44Z,reach-c-setup,0517f1a,claude/project-thread-1k8n99,cloud container,pass,68,0,0,"Rendezvous-only gateways: setup.sh, p2pnode pick, desktop core and UI smoke"
+2026-12-07_091156Z_reach-c-setup-merged_84e3834,2026-12-07T09:11:56Z,reach-c-setup-merged,84e3834,claude/project-thread-1k8n99,cloud container,pass,33,0,0,Type C setup follow-up after merging main: Go node package and setup reach/join tests
 2026-12-07_091427Z_turn_97fd410,2026-12-07T09:14:27Z,turn,97fd410,claude/project-thread-td7ao6,cloud container,pass,12,0,0,"Operator-run TURN (ADR-026 phase 7): node, gateway and desktop tests"

@@ -255,8 +255,10 @@ Own gateway (roles both and gateway):
                        gateways behind NAT on this public TCP+UDP PORT (1024-65535; forward it on your router when
                        this computer is behind NAT). Needs --public-host (this computer's public name or IP). Setup
                        prints the pinned relay URL https://HOST:PORT/pin/<sha256> to give to those gateways
-  --rendezvous LIST    with --relay: 1-4 https rendezvous URLs, comma separated, that also carry the hole-punch
-                       signaling, as a fallback when the relay cannot (EXPERIMENTAL, ADR-026 phase 3b)
+  --rendezvous LIST    1-4 https rendezvous URLs, comma separated, that carry the hole-punch signaling (EXPERIMENTAL,
+                       ADR-026 phase 3b). With --relay a fallback when the relay cannot; alone (rendezvous-only)
+                       nodes reach this gateway by hole punching only, with no relay fallback: needs --serve-nodes
+                       and STUN (not --stun off), and fails when either side is behind a symmetric NAT
   --open-enrollment    "Let nodes from the public network join" (ADR-037 P4, EXPERIMENTAL; roles both and gateway,
                        needs --serve-nodes and a public --public-host): nodes attach without the token, always at
                        trust public, at most 20 at a time and still behind your approval; the gateway publishes a
@@ -292,7 +294,9 @@ Remote gateway (role node, instead of the own gateway):
                        relay connect to that one address (default: public addresses only)
   --gateway-relays LIST  the relays of a gateway behind NAT, 1-4 https URLs separated by commas; needed when
                        --gateway-url is https://<id>.reach.p2p-ai.invalid:PORT (EXPERIMENTAL, ADR-026)
-  --gateway-rendezvous LIST  with --gateway-relays: the gateway's rendezvous services, 1-4 https URLs (phase 3b)
+  --gateway-rendezvous LIST  the gateway's rendezvous services, 1-4 https URLs (phase 3b): beside --gateway-relays a
+                       fallback; alone, for a rendezvous-only gateway, this node punches to it (needs STUN, not
+                       --stun off)
 Connectivity (any role):
   --master on|off      share this computer with the P2P-AI master gateway (default off: opt in, ADR-037). on: this
                        gateway registers with the master, is auto-discoverable through it, and its nodes may run
@@ -516,9 +520,10 @@ if [ "$role" = gateway ]; then
     [ "$serve_public" = 0 ] || die 1 "--role gateway runs no node: --serve-public-network is for roles both and node"
     [ "$hardware" = auto ] && [ "$apply_ollama" = 0 ] \
         || die 1 "--role gateway runs no node: --hardware and --apply-ollama-settings are for roles both and node"
-    # Nodes on other machines check the certificate's names; behind NAT (--relay) the relay name is added instead.
-    [ -n "$public_host" ] || [ -n "$relay" ] \
-        || die 1 "--role gateway needs --public-host (the DNS name or IPv4 address nodes will connect to) or --relay"
+    # Nodes on other machines check the certificate's names; behind NAT (--relay, or --rendezvous alone for a gateway
+    # reached by hole punching only) the relay name is added instead.
+    [ -n "$public_host" ] || [ -n "$relay$rendezvous" ] \
+        || die 1 "--role gateway needs --public-host (the DNS name or IPv4 address nodes will connect to), --relay or --rendezvous"
     linux="off" serve_nodes=1
 fi
 case "$linux" in base|dev-core-debian12|dev-core-ubi9|dev-core-ubuntu2604|dev-data-debian12|dev-systems-debian12|dev-web-debian12|desktop-commander-debian12|dev-all-debian12|off) ;; *) die 2 "--linux: base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-data-debian12, dev-systems-debian12, dev-web-debian12, desktop-commander-debian12, dev-all-debian12 or off" ;; esac
@@ -602,14 +607,14 @@ check_https_list() {
     done
     return 0
 }
-# SECURITY: rendezvous URLs follow the relay rules (https host[:port] only, CWE-918, CWE-319); they are a fallback for
-# the punch signaling only and are refused without relays, so a setup always keeps the relay path (ADR-026 phase 3b).
+# SECURITY: rendezvous URLs follow the relay rules (https host[:port] only, CWE-918, CWE-319). Beside a relay they are a
+# fallback for the punch signaling (ADR-026 phase 3b). Alone (rendezvous-only, 2026-12-07) they are the only signaling
+# and the gateway is reached by hole punching only, with no relay fallback; that needs STUN servers, checked below once
+# --stun is resolved, so a setup never ends up with a gateway nothing can reach (fail closed, NIST CM-6).
 if [ -n "$rendezvous" ]; then
-    [ -n "$relay" ] || die 1 "--rendezvous needs --relay (a node for a remote gateway uses --gateway-rendezvous)"
     check_https_list --rendezvous "$rendezvous"
 fi
 if [ -n "$gateway_rendezvous" ]; then
-    [ -n "$gateway_relays" ] || die 1 "--gateway-rendezvous needs --gateway-relays"
     check_https_list --gateway-rendezvous "$gateway_rendezvous"
 fi
 # SECURITY: STUN servers are host:port only (allow-list, CWE-20, CWE-88): no scheme, user info or path; at most 4,
@@ -636,6 +641,16 @@ if [ -n "$stun_servers" ]; then
         stun_p="${stun_e##*:}"
         [ "$stun_p" -ge 1 ] && [ "$stun_p" -le 65535 ] || die 2 "--stun-servers: port of $stun_e must be 1-65535"
     done
+fi
+# punch_only: this machine's own gateway is behind NAT with no relay, only rendezvous services (2026-12-07). Nodes
+# reach it by hole punching through both NATs; a symmetric NAT on either side means no connection.
+punch_only=0
+if [ -n "$rendezvous" ] && [ -z "$relay" ]; then
+    punch_only=1
+    [ "$mode" = local ] || die 1 "--rendezvous is for this machine's own gateway; a node for a remote gateway uses --gateway-rendezvous"
+    [ "$serve_nodes" = 1 ] || die 1 "--rendezvous without --relay needs --serve-nodes (other machines' nodes punch to this gateway)"
+    # SECURITY: the agent learns its public address only from STUN; --stun off would leave nodes nothing to punch to.
+    [ -n "$stun_servers" ] || die 1 "--rendezvous without --relay needs STUN servers (--stun public or --stun-servers), not --stun off"
 fi
 if [ -n "$relay" ]; then
     [ "$mode" = local ] || die 1 "--relay is for this machine's own gateway; a node for a remote gateway uses --gateway-relays"
@@ -676,10 +691,17 @@ check_remote() {
     case "$relay_host" in *:*) relay_target="$relay_host" ;; *) relay_target="$relay_host:443" ;; esac
     relay_name="${relay_target%:*}" relay_port="${relay_target##*:}"
     [ "$relay_port" -ge 1 ] && [ "$relay_port" -le 65535 ] || die 2 "--gateway-url: the port must be 1-65535"
-    # A gateway behind NAT (ADR-026): its URL names it by relay name, reached only through --gateway-relays.
+    # A gateway behind NAT (ADR-026): its URL names it by relay name, reached through --gateway-relays, or (rendezvous-
+    # only, 2026-12-07) by hole punching with --gateway-rendezvous and this computer's STUN servers.
     if match "$relay_name" "$reach_name_re"; then
-        [ -n "$gateway_relays" ] || die 1 "--gateway-url names a gateway behind NAT (.reach.p2p-ai.invalid): add --gateway-relays"
+        [ -n "$gateway_relays$gateway_rendezvous" ] || die 1 "--gateway-url names a gateway behind NAT (.reach.p2p-ai.invalid): add --gateway-relays (or --gateway-rendezvous for a rendezvous-only gateway)"
         [ "$gateway_on_lan" = 0 ] || die 1 "--gateway-on-lan does not apply to a gateway reached through relays"
+        # SECURITY: with no relay the node sidecar learns its public address only from STUN; without one it could
+        # never punch, so refuse here rather than start a node that cannot connect (fail closed).
+        [ -n "$gateway_relays" ] || [ -n "$stun_servers" ] \
+            || die 1 "--gateway-rendezvous without --gateway-relays needs STUN servers (--stun public or --stun-servers), not --stun off"
+    fi
+    if match "$relay_name" "$reach_name_re" && [ -n "$gateway_relays" ]; then
         match "$gateway_relays" "$relay_list_re" || die 2 "--gateway-relays: 1 to 4 https://host[:port] URLs (or pinned volunteer relay URLs) separated by commas"
         n=0
         for r in ${gateway_relays//,/ }; do
@@ -689,8 +711,8 @@ check_remote() {
             match "${r_host%:*}" "$reach_name_re" && die 2 "--gateway-relays: a relay cannot be a relay name"
         done
         [ "$n" -ge 1 ] && [ "$n" -le 4 ] || die 2 "--gateway-relays: 1 to 4 URLs"
-    else
-        [ -z "$gateway_relays" ] || die 1 "--gateway-relays needs a --gateway-url of the form https://<id>.reach.p2p-ai.invalid:PORT"
+    elif ! match "$relay_name" "$reach_name_re"; then
+        [ -z "$gateway_relays$gateway_rendezvous" ] || die 1 "--gateway-relays and --gateway-rendezvous need a --gateway-url of the form https://<id>.reach.p2p-ai.invalid:PORT"
     fi
     if match "$relay_name" '^(127\.|169\.254\.|0\.)' || [ "$relay_name" = localhost ]; then
         die 2 "--gateway-url: a loopback or link-local gateway cannot be reached from the stack; use the host's own address with --gateway-on-lan"
@@ -803,7 +825,7 @@ fi
 if [ "$open_enrollment" = 1 ]; then
     [ "$mode" = local ] || die 1 "--open-enrollment is for roles both and gateway (it opens this machine's own gateway)"
     [ -n "$directories" ] || die 1 "--open-enrollment needs --advertise-to (the directories where the gateway publishes its advert)"
-    [ -z "$relay" ] || die 1 "--open-enrollment does not work with --relay yet: nodes find the gateway at --public-host"
+    [ -z "$relay$rendezvous" ] || die 1 "--open-enrollment does not work with --relay or --rendezvous yet: nodes find the gateway at --public-host"
     [ "$serve_nodes" = 1 ] || die 1 "--open-enrollment needs --serve-nodes (nodes from other machines attach to this gateway)"
     # The advert names https://<public-host>:8090; the gateway refuses a private or loopback address in it, so fail here
     # first with a clear message (CWE-918).
@@ -1242,21 +1264,26 @@ if [ "$join" = auto ]; then
     want_json=false; [ "$want_sandbox" = 1 ] && want_json=true
     pick_cfg="{\"node_name\": \"$node_name\", \"discovery\": \"auto\", \"discovery_directories\": [$dirs_json], \"discovery_want_sandbox\": $want_json, \"discovery_probes\": 3, \"ollama_url\": \"http://127.0.0.1:11434\"}"
     echo "setup: looking for an open gateway in $directories (this takes up to a minute)"
+    # Rendezvous-only gateways (2026-12-07) are reached by hole punching, which the gateway relay sidecar does with this
+    # computer's STUN servers; with --stun off the pick skips them (p2pnode --join-pick without --join-pick-punch).
+    pick_flags="--join-pick"; [ -n "$stun_servers" ] && pick_flags="--join-pick --join-pick-punch"
+    # shellcheck disable=SC2086 # pick_flags is one of two fixed flag sets above, split on purpose
     pick_out="$(printf '%s\n' "$pick_cfg" | ${ctr_cmd} run --rm -i --read-only --cap-drop ALL --security-opt no-new-privileges \
-        p2p-ai/node:go --config /dev/stdin --join-pick)" || die 6 "no open gateway qualified in $directories (none answered, none is open, or --want-sandbox left none)"
-    pk_attach="" pk_id="" pk_key="" pk_pin="" pk_relays="" pk_advert="" pk_ms=""
+        p2p-ai/node:go --config /dev/stdin $pick_flags)" || die 6 "no open gateway qualified in $directories (none answered, none is open, or --want-sandbox left none)"
+    pk_attach="" pk_id="" pk_key="" pk_pin="" pk_relays="" pk_rendezvous="" pk_advert="" pk_ms=""
     while IFS='=' read -r pk_k pk_v; do
         case "$pk_k" in
             attach) pk_attach="$pk_v" ;; gateway_id) pk_id="$pk_v" ;; public_key) pk_key="$pk_v" ;;
-            tls_pin) pk_pin="$pk_v" ;; relays) pk_relays="$pk_v" ;; advert_id) pk_advert="$pk_v" ;; median_ms) pk_ms="$pk_v" ;;
+            tls_pin) pk_pin="$pk_v" ;; relays) pk_relays="$pk_v" ;; rendezvous) pk_rendezvous="$pk_v" ;; advert_id) pk_advert="$pk_v" ;; median_ms) pk_ms="$pk_v" ;;
             *) die 6 "the gateway pick printed an unexpected line" ;;
         esac
     done <<< "$pick_out"
     match "$pk_attach" "$https_re" && match "$pk_id" "$name_re" && match "$pk_key" "$hex64_re" \
         && match "$pk_advert" '^[0-9a-f]{40}$' && match "$pk_ms" '^[0-9]{1,6}$' \
-        && { [ -z "$pk_pin" ] || match "$pk_pin" "$hex64_re"; } && { [ -z "$pk_relays" ] || match "$pk_relays" "$https_list_re"; } \
+        && { [ -z "$pk_pin" ] || match "$pk_pin" "$hex64_re"; } && { [ -z "$pk_relays" ] || match "$pk_relays" "$relay_list_re"; } \
+        && { [ -z "$pk_rendezvous" ] || match "$pk_rendezvous" "$https_list_re"; } \
         || die 6 "the gateway pick gave values in an unexpected form"
-    gateway_url="$pk_attach" gateway_id="$pk_id" pubkey="$pk_key" pin="$pk_pin" gateway_relays="$pk_relays"
+    gateway_url="$pk_attach" gateway_id="$pk_id" pubkey="$pk_key" pin="$pk_pin" gateway_relays="$pk_relays" gateway_rendezvous="$pk_rendezvous"
     # The pin came from the signed advert: trust that certificate by its pin alone (its own CA is unknown here).
     pin_only=0; [ -n "$pin" ] && pin_only=1
     open_join=1
@@ -1305,6 +1332,7 @@ if [ "${#also_joins[@]}" -gt 0 ]; then
                 case "$k" in
                     attach) u_url="$v" ;; gateway_id) u_id="$v" ;; public_key) u_key="$v" ;; tls_pin) u_pins="$v" ;;
                     relays) [ -z "$v" ] || die 6 "--also-join auto picked a gateway behind NAT; extra upstreams need a reachable gateway for now" ;;
+                    rendezvous) [ -z "$v" ] || die 6 "--also-join auto picked a gateway behind NAT; extra upstreams need a reachable gateway for now" ;;
                     advert_id) pk_a="$v" ;; median_ms) pk_m="$v" ;;
                     # Only the Dev-Orchestrator pick prints a role, and only this one value (CWE-20).
                     role) [ "$aj" = auto-orch ] && [ "$v" = dev-orchestrator ] || die 6 "the gateway pick printed an unexpected role"
@@ -1521,7 +1549,7 @@ add_profile() { profiles="${profiles:+$profiles,}$1"; }
 [ "$mode" = remote ] && files="$files:compose.remote-gateway.yml"
 # ADR-039 M1c: more gateways for the same node (the node reads gateway/upstreams.json; the relay already has the list).
 [ "${#also_joins[@]}" -gt 0 ] && files="$files:compose.upstreams.yml"
-[ -n "$relay" ] && files="$files:compose.reach-gateway.yml"
+[ -n "$relay$rendezvous" ] && [ "$mode" = local ] && files="$files:compose.reach-gateway.yml"
 # Volunteer relay offer (setup.sh --offer-relay PORT, 2026-12-07): carries other gateways behind NAT.
 [ -n "$offer_relay" ] && files="$files:compose.reach-relay.yml"
 [ "$mode" = local ] && add_profile gateway
@@ -1644,13 +1672,13 @@ P2P_RELAY_REACH_RELAYS=$gateway_relays
 P2P_RELAY_REACH_RENDEZVOUS=$gateway_rendezvous"
 fi
 
-# A gateway behind NAT (setup.sh --relay, ADR-026): the connectivity agent's own key, in its own named volume. The
+# A gateway behind NAT (setup.sh --relay, or --rendezvous alone, ADR-026): the connectivity agent's own key, in its own named volume. The
 # volume name is kept from an earlier .env, so the relay name (the gateway's address for nodes and in join files)
 # survives setup.sh --force. p2preach keygen creates the key once (O_EXCL, 0600, UID 10008) and prints its id.
 # SECURITY: the key is made and read only inside the reach image, with no network, no capabilities and a read-only
 # root; the host never holds it (NIST SC-12, CWE-732). The command has no outside input (CWE-78).
 reach_lines="" reach_name=""
-if [ -n "$relay" ]; then
+if [ -n "$relay$rendezvous" ] && [ "$mode" = local ]; then
     reach_volume="$keep_reach_volume"
     match "$reach_volume" "$reach_volume_re" || reach_volume="p2p-reach-key-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
     if need_build p2p-ai/reach:dev; then
@@ -1662,12 +1690,14 @@ if [ -n "$relay" ]; then
         || die 4 "creating the connectivity agent's key failed"
     reach_name="$(printf '%s\n' "$reach_out" | sed -n 2p)"
     match "$reach_name" "$reach_name_re" || die 4 "the connectivity agent printed no relay name"
-    reach_lines="# Gateway behind NAT (setup.sh --relay; docs/configuration/volunteer-compose.md): nodes reach this gateway as
-# https://\$P2P_REACH_NAME:8090 through the relay. P2P_REACH_NAME is read by the desktop app for join files.
+    reach_lines="# Gateway behind NAT (setup.sh --relay or --rendezvous; docs/configuration/volunteer-compose.md): nodes reach this
+# gateway as https://\$P2P_REACH_NAME:8090 through the relay, or (P2P_REACH_RELAY empty, rendezvous-only) by hole
+# punching only. P2P_REACH_NAME is read by the desktop app for join files.
 P2P_REACH_RELAY=$relay
 P2P_REACH_KEY_VOLUME=$reach_volume
 P2P_REACH_NAME=$reach_name
-# Rendezvous services (setup.sh --rendezvous, phase 3b): a fallback for the punch signaling; empty = relay only.
+# Rendezvous services (setup.sh --rendezvous, phase 3b): a fallback for the punch signaling beside the relay, or the
+# only signaling without one; empty = relay only.
 P2P_REACH_RENDEZVOUS=$rendezvous"
 fi
 
@@ -2200,12 +2230,18 @@ if [ "$role" = gateway ]; then
         pin_line="$(openssl x509 -in tls/server/tls.crt -outform DER 2>/dev/null | openssl dgst -sha256 2>/dev/null | sed 's/^.*= *//' || true)"
         match "$pin_line" "$hex64_re" || pin_line=""
     fi
-    # Behind NAT (--relay) nodes use the relay name and the relay; otherwise the public host name.
+    # Behind NAT (--relay) nodes use the relay name and the relay; rendezvous-only (--rendezvous alone) the relay name
+    # and the rendezvous services, and they punch; otherwise the public host name.
     node_addr="https://$public_host:8090" relay_args="" lan_hint="
             (plus --gateway-on-lan when $public_host is a private address)"
     if [ -n "$reach_name" ]; then
         node_addr="https://$reach_name:8090" relay_args=" --gateway-relays $relay${rendezvous:+ --gateway-rendezvous $rendezvous}" lan_hint="
             (no port forwarding needed: nodes reach this gateway through the relay $relay)"
+        if [ "$punch_only" = 1 ]; then
+            relay_args=" --gateway-rendezvous $rendezvous" lan_hint="
+            (no port forwarding and no relay: nodes punch through both NATs with the rendezvous $rendezvous and
+            their STUN servers; this fails when either side is behind a symmetric NAT, so keep a relay if you can)"
+        fi
     fi
     cat <<MSG
 

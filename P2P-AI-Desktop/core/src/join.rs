@@ -44,7 +44,8 @@ struct Raw {
     /// Relays of a gateway behind NAT (ADR-026), 1 to 4 https URLs; only with a relay-name `gateway_url`.
     #[serde(default)]
     reach_relays: Option<Vec<String>>,
-    /// Rendezvous services of that gateway (ADR-026 phase 3b), 1 to 4 https URLs; only with `reach_relays`.
+    /// Rendezvous services of that gateway (ADR-026 phase 3b), 1 to 4 https URLs; only with a relay-name
+    /// `gateway_url`. Beside relays a fallback; alone (rendezvous-only, 2026-12-07) the node punches to the gateway.
     #[serde(default)]
     reach_rendezvous: Option<Vec<String>>,
     #[serde(default)]
@@ -65,7 +66,8 @@ pub struct JoinFile {
     pub ca_pem: Option<String>,
     /// The relays of a gateway behind NAT; empty for an ordinary gateway.
     pub reach_relays: Vec<String>,
-    /// Its rendezvous services, a fallback for the punch signaling; empty when none.
+    /// Its rendezvous services: a fallback for the punch signaling beside relays, or (rendezvous-only, no relays)
+    /// the only signaling; empty when none.
     pub reach_rendezvous: Vec<String>,
     pub expires_unix: i64,
     /// `gateway` or `dev-orchestrator` (ADR-039 M4).
@@ -298,23 +300,24 @@ impl JoinFile {
         if r.ca_pem.as_deref().is_some_and(|c| !single_cert_pem(c)) {
             return Err(JoinError::Field("CA certificate"));
         }
-        // SECURITY: relays come only with a relay-name gateway URL and a relay-name URL only with relays; each is
-        // an https URL (or a volunteer relay's pinned URL) that is not itself a relay name (CWE-20, CWE-918).
-        // setup.sh checks them again.
+        // SECURITY: relays come only with a relay-name gateway URL; each is an https URL (or a volunteer relay's
+        // pinned URL) that is not itself a relay name (CWE-20, CWE-918). A relay-name URL needs relays or (below,
+        // rendezvous-only, 2026-12-07) rendezvous services. setup.sh checks them again.
         let reach_relays = r.reach_relays.unwrap_or_default();
         let relayed = is_reach_host(url_host(&r.gateway_url));
-        if relayed != !reach_relays.is_empty()
+        if (!relayed && !reach_relays.is_empty())
             || reach_relays.len() > 4
             || !reach_relays.iter().all(|u| relay_url(u))
         {
             return Err(JoinError::Field("gateway relays"));
         }
-        // SECURITY: rendezvous services only beside relays (a fallback, never the only path set up by a join file),
-        // same URL rules as relays (CWE-20, CWE-918); an explicitly empty list is refused, like relays.
+        // SECURITY: rendezvous services only for a relay-name gateway URL, same URL rules as relays (CWE-20,
+        // CWE-918); an explicitly empty list is refused, like relays. Without relays they are the only signaling
+        // and the node punches (it needs STUN servers: setup.sh refuses --stun off for it).
         let reach_rendezvous = match r.reach_rendezvous {
             None => Vec::new(),
             Some(list) => {
-                if reach_relays.is_empty()
+                if !relayed
                     || list.is_empty()
                     || list.len() > 4
                     || !list
@@ -326,6 +329,10 @@ impl JoinFile {
                 list
             }
         };
+        // A relay-name gateway needs a way in: relays, rendezvous services, or both.
+        if relayed && reach_relays.is_empty() && reach_rendezvous.is_empty() {
+            return Err(JoinError::Field("gateway relays"));
+        }
         // SECURITY: the role is allow-listed, and only a Dev-Orchestrator's slot invitation may omit the token
         // (CWE-20, NIST AC-6).
         let role = r.role.unwrap_or_else(|| "gateway".to_string());

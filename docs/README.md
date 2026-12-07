@@ -38,6 +38,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [security-model.md](security-model.md) | Threats, controls, known vulnerabilities |
 | [security/audit-2026-12-05.md](security/audit-2026-12-05.md) | Security and source audit of 2026-12-05: scanners run, findings AUD-P2P-01..11, open checklist |
 | [features/chat-answer-options.md](features/chat-answer-options.md) | Chat answer options (2026-12-07): sampling options reach the model, Think with `reasoning_content`, `response_format` structured output, engine on the job record |
+| [features/chat-connectors-design.md](features/chat-connectors-design.md) | Remote connectors and GitHub for chats and agent runs (2026-12-07, ADR-058 accepted): gateway holds OAuth tokens, per-key consent, approved calls |
 | [features/release-process.md](features/release-process.md) | Manual test gates and the signed release procedure (while GitHub Actions minutes are used up) |
 | [features/desktop-installers.md](features/desktop-installers.md) | Windows and Linux installers for the desktop app and the IDE, cosign-signed, uploaded as draft GitHub releases from the PC |
 | [commands/release-app.md](commands/release-app.md) | `scripts/release_app.py`: build, sign, verify and upload the app installers |
@@ -343,6 +344,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/nexus-parity-gate.md](features/nexus-parity-gate.md) | NEXUS Engine parity gate per model (ADR-038 E3, built 2026-12-02): the check against Ollama, the reviewed pass list, how the node and gateway read it |
 | [commands/nexus-parity-gate.md](commands/nexus-parity-gate.md) | `scripts/nexus_parity_gate.py`: `run`, `check` and `add`, every option, exit codes |
 | [files/nexus-parity-pass-list.md](files/nexus-parity-pass-list.md) | `deploy/nexus/parity-pass-list.json`: format, every key, entries, how to add one and who approves |
+| [features/nexus-native-lane.md](features/nexus-native-lane.md) | Native NEXUS lane in the Go node (NR-8, built 2026-12-07): `nexus/` models served by `nexus-runtime`, parity-pinned containers only, `nexus-native` lane, `/v1/models` `engine` and `engines` |
 | [features/nexus-model-engine.md](features/nexus-model-engine.md) | Go node model engine (ADR-038 E1a, built 2026-12-01): prefers a NEXUS Engine proxy found by its P2P-AI profile handshake, falls back to Ollama; config keys, capabilities, entrypoint variables; Pass 8 (ADR-054): C8 limits, token ledger metric, tool-safe routing, profile contract |
 | [commands/nexus-profile-contract.md](commands/nexus-profile-contract.md) | `scripts/nexus_profile_contract.py` (ADR-054, 2026-12-04): `check` and `show`, the two-sided drift check between P2P-AI and nexus-engine, exit codes |
 | [files/nexus-profile-contract.md](files/nexus-profile-contract.md) | `deploy/nexus/profile-contract.json`: the pinned p2p-ai profile facts (features, routes, limits, copies, headers, advert OS names), how to change it |

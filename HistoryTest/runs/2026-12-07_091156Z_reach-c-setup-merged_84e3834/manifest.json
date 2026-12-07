@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d49008b5ccb1cb7708430fee5e8c81a9a2c615e58d318443a1a1b37ecef3702b",
+   "size": 1564
+  },
+  "command.txt": {
+   "sha256": "e23a7b31f6afe4b840f49e6249018d61eac3c6ee7fc6d2c2c62ab69fcd7b242a",
+   "size": 295
+  },
+  "environment.md": {
+   "sha256": "dfc6f760dcca7183956635b9a11202067b94a00aa9195127e717832c75c23f9c",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "65b6bcebdc60ec229b69222c8ecbb51182dfc1ea8f71d3648863ebe14b5a97e6",
+   "size": 1954
+  },
+  "results/summary.txt": {
+   "sha256": "92cd96aeaf4f49ce81c8117f4b5fee645c3256df82ef0cd59b030d6b6313a96c",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "63df35c5f5bea628d01b331f5c1e14551c3f366bd44e0899ab5d69b632438096",
+  "run_id": "2026-12-07_090844Z_reach-c-setup_0517f1a"
+ },
+ "run": {
+  "area": "reach-c-setup-merged",
+  "branch_or_pr": "claude/project-thread-1k8n99",
+  "collected_utc": "",
+  "commit": "84e383409d8749c80ca47e1b1bd3d485ca498528",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T09:11:56Z",
+  "dirty": false,
+  "duration_s": 65.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_091156Z_reach-c-setup-merged_84e3834",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 33,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W5 network reach thread, after merging main (PR 684 touched the Go node)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Type C setup follow-up after merging main: Go node package and setup reach/join tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

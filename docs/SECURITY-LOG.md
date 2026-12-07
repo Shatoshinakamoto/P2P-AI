@@ -41,6 +41,45 @@
   MESSAGE-INTEGRITY-SHA256 end to end.
 - **Verification:** `TestMintTURNCredentialsWorkWithServer`, `TestTURNLendSignature` in `internal/reach/turn_test.go`.
 
+## 2026-12-07 — Rendezvous-only gateways in the volunteer setup and desktop app (ADR-026, option C follow-up)
+
+- **Type:** hardening (new opt-in path with its checks)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-93, CWE-918, CWE-1188, CWE-359
+- **Severity:** no CVSS (no vulnerability fixed); no dependency added, KEV not applicable.
+- **Affected:** `deploy/volunteer/{setup.sh,options.json,compose.reach-gateway.yml,compose.remote-gateway.yml}`,
+  `P2P-AI-Nodes/Go/internal/node/discovery.go`, `P2P-AI-Nodes/Go/cmd/p2pnode/main.go`,
+  `P2P-AI-Desktop/core/src/{join,issue,builtin}.rs`
+- **What changed:** a gateway behind NAT may run without a relay, reached only by hole punching. Setup refuses that
+  path with `--stun off` on either side (the agent and the sidecar would have no public address: fail closed), for a
+  remote gateway's node, without `--serve-nodes`, and with `--open-enrollment`. Rendezvous URLs keep the relay URL
+  allow-list (https host[:port], no relay names; CWE-918). The `--join auto` pick asks for punch-only gateways only
+  when STUN is set, prints the new `rendezvous=` value only after an exact-shape check, and setup re-checks it with its
+  own pattern (CWE-93, CWE-20). Join files may carry `reach_rendezvous` without relays only for a relay-name URL, and a
+  relay-name URL with neither is refused. The Built-in engine uses the public STUN set (ADR-037 default; the STUN
+  operators see the public address, CWE-359, as already accepted for `--stun public`).
+- **Why it is secure now:** allow-listed inputs at each boundary (OWASP ASVS V5.1, NIST SI-10), fail-closed defaults
+  (NIST CM-6, CWE-1188), and no change to TLS, pins or enrollment: the node still verifies the gateway end to end.
+  **SECURITY-WARNING (accepted risk):** no relay fallback; a symmetric NAT on either side means no connection, and
+  punching from a Docker bridge adds Docker's NAT. Documented in reach-rendezvous.md section 4.2.
+- **Verification:** `HistoryTest/runs/2026-12-07_090844Z_reach-c-setup_0517f1a` (pass).
+
+## 2026-12-07 — Native NEXUS lane serves only parity-pinned containers (NR-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-436, CWE-807, CWE-918, CWE-798, CWE-20, CWE-863 addressed by design
+- **Severity:** n/a (new feature, no vulnerability fixed)
+- **Affected:** Go node `native_lane.go`, `nexus_backend.go`, `node.go`, `nexus_parity.go`, `licence_pool.go`; Go gateway
+  `native_lane.go`, `node_attach.go`, `nexus_parity.go`, `api_models.go`; `scripts/nexus_parity_gate.py`
+- **What changed:** the Go node can serve NEXUS runtime containers as `nexus/<name>` models. A container is served only
+  when the pass list pins its name, its own digest and the runtime's engine version (ADR-038 X1); the gateway routes it
+  only when its own list confirms the same (the node's claim alone counts for nothing). The handshake must name the
+  `nexus-runtime` service exactly; Ollama models named `nexus/...` are ignored on the node and dropped by the gateway;
+  native calls never fall back to Ollama; the runtime token is file-only and sent only to the runtime; a licence pool
+  goes to the runtime only when the runtime itself lists `licence_pool_v1`.
+- **Why it is secure now:** deny by default with a reviewed allow-list (NIST AC-6, CM-7, SI-7), separate namespaces
+  (CWE-436), the NODE-SPEC 10.1 address policy on the runtime URL (CWE-918, SC-7), secrets from files only (IA-5).
+- **Verification:** Go node and gateway suites, live run on a real nexus-runtime, parity script tests:
+  `HistoryTest/runs/2026-12-07_085349Z_gateway_42967e2`, `HistoryTest/runs/2026-12-07_085610Z_node-go_42967e2`,
+  `HistoryTest/runs/2026-12-07_085704Z_nexus-native-live_42967e2`, `HistoryTest/runs/2026-12-07_085713Z_nexus-parity_42967e2`.
 ## 2026-12-07 — Rendezvous-only adverts with STUN servers (ADR-026, option C)
 
 - **Type:** hardening (protocol extension with its input checks)
