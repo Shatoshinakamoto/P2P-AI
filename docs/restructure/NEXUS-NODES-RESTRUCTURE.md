@@ -94,13 +94,13 @@ for each step:
 
 ## 3a. Checks for the later full PC pass (owner, 2026-12-07)
 
-PC runs are paused; one full local pass on the owner's Windows PC (A: drive) covers everything later. This thread needs:
+PC runs are paused; one full local pass on the owner's Windows PC (A: drive) covers everything later. These rows are also listed in nexus-engine `docs/qa/single-pc-pass-2026-12.md` (section "P2P-AI restructure (NR)"). This thread needs:
 
 | Id | PC check |
 |---|---|
 | NR-7 / NR-8 | Tool-only and native-lane nodes on real hardware: a dual-engine volunteer (Ollama + NEXUS) taking heavy and light work, tools node pairing with a run's home shard |
 | NR-14 | Real shadow trace with measured fleet speeds; `engine-replay` on it (held-out EV-1) |
-| NR-15 | `nexus-fit --json` on the PC's real models feeding `GATEWAY_FIT_ROUTING=on`; measured tps replacing the card after 3 samples |
+| NR-15 | `nexus-fit --json` on the PC's real models feeding `GATEWAY_FIT_ROUTING=on`; measured tps replacing the card after 3 samples; a signed measured card (`nexus-fit --card measured --sign`) sent through node `fit_signed_cards` and shown as `source: signed` with `GATEWAY_FIT_CARD_KEYS` set |
 | NR-18 | Desktop sign-in with a passkey (Windows Hello) and `operate`, then a gateway publishing with `GATEWAY_DISCOVERY_OPERATOR=on` to a local directory with `DIRECTORY_OPERATOR=on` |
 | NR-19 | Not a PC check: the first real Cloudflare failover run happens on the owner's Linux server (P2P-AI-Private `docs/master-failsafe.md` section 4 step 6) |
 
