@@ -188,6 +188,10 @@ type Config struct {
 	// offers.sandbox, so a models-only node joins a gateway that runs tools itself. Needs suggest or auto.
 	DiscoveryWantSandbox bool `json:"discovery_want_sandbox"`
 	DiscoveryProbes      int  `json:"discovery_probes"`
+	// DiscoveryLAN (ADR-026 option B, default false) also asks the local network over multicast DNS which gateways
+	// are here and adds those whose signed advert and certificate pin check out (discovery_lan.go). With it,
+	// discovery_directories may be empty.
+	DiscoveryLAN bool `json:"discovery_lan"`
 	// SelfTraining (selftrain.go, ADR-023 slice S2a): the operator's opt-in to idle-time self-training with its
 	// caps. Default off; see docs/features/network-self-training.md section 4.1.
 	SelfTraining SelfTrainingConfig `json:"self_training"`

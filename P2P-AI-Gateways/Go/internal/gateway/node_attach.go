@@ -459,6 +459,16 @@ func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if out, e = a.g.disc.probe(r.URL.Query().Get("nonce")); e == nil {
 			send(w, 200, out, nil)
 		}
+	case m == "GET" && p == "/v1/discovery/advert":
+		// ADR-026 option B: the signed advert for LAN discovery (discovery_lan.go). Public data (what a directory
+		// would hold), behind the same pre-auth IP limits; 404 unless GATEWAY_DISCOVERY_LAN=on (CWE-200).
+		var text string
+		if text, e = a.g.lanAdvert(); e == nil {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Cache-Control", "no-store")
+			w.WriteHeader(200)
+			_, _ = w.Write([]byte(text))
+		}
 	case m == "POST" && p == "/v1/node/hello":
 		e = a.hello(w, r, ip)
 	case m == "POST" && p == "/v1/node/auth":

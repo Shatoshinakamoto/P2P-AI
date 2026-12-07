@@ -79,7 +79,7 @@ tried in the background and replace a worse one without dropping work.
 
 | Rank | Path | When it exists | Transport |
 |---|---|---|---|
-| 1 | **LAN** | both on the same network (host candidates; optional mDNS later) | TCP+TLS as today |
+| 1 | **LAN** | both on the same network (host candidates; LAN discovery over mDNS built 2026-12-07, [lan-discovery.md](lan-discovery.md)) | TCP+TLS as today |
 | 2 | **Public / port-forwarded** | the gateway has a public address or a forwarded port (`reach.public`) | TCP+TLS as today |
 | 3 | **Router-mapped** (opt-in, Q4) | the router accepts PCP or NAT-PMP (UPnP-IGD only if Pheonix wants it) | TCP+TLS as today |
 | 4 | **Hole-punched** | STUN found a mapping and at least one side's NAT is not symmetric | QUIC over the punched UDP socket |

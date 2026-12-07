@@ -1,3 +1,23 @@
+## 2026-12-07 — LAN discovery over multicast DNS, trusted by the signed advert and pin (ADR-026, option B)
+
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-290, CWE-345, CWE-295, CWE-918, CWE-601, CWE-406, CWE-400, CWE-200,
+  CWE-1188, CWE-20
+- **Severity:** no CVSS (no vulnerability fixed). `golang.org/x/net` v0.62.0 becomes a direct node-module requirement
+  (dns/dnsmessage); OSV.dev on 2026-12-07: no advisory; KEV not applicable.
+- **Affected:** `P2P-AI-Nodes/Go/lanfind/`, `P2P-AI-Nodes/Go/internal/node/{discovery,discovery_lan,config}.go`,
+  `P2P-AI-Nodes/Go/go.mod`, `P2P-AI-Gateways/Go/internal/gateway/{discovery_lan,discovery_advertise,node_attach,server,config,admin_ui}.go`
+- **What changed:** an mDNS answer is treated as an untrusted hint. The node connects only to the answer's source
+  address (private, link-local or loopback; never the metadata address), records the TLS leaf while fetching the
+  advert without chain checks (SECURITY-WARNING in the code), and keeps the gateway only if the advert verifies, names
+  the answer's id, and its signed `tls_pin_sha256` equals the recorded leaf (constant time); later probes and the join
+  trust that pin alone. The gateway answers only local askers, by unicast, at most 20 answers per second, with only
+  its public id and port; the advert route is 404 while off and signs at most once a minute.
+- **Why it is secure now:** trust comes from the gateway's Ed25519 discovery key and its pinned certificate, not from
+  the network (NIST SC-23, SC-8, CWE-345, CWE-295); the responder cannot be used as an amplifier off the LAN (NIST
+  SC-5, CWE-406); off by default on both sides (NIST CM-7).
+- **Verification:** EVIDENCE_B
+
 ## 2026-12-07 — Volunteer relays with pinned self-signed certificates (ADR-026, option A)
 
 - **Type:** hardening (new opt-in feature with its controls)

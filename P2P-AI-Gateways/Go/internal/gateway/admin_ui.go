@@ -529,6 +529,8 @@ var configSchema = []configSetting{
 	{"ORCH_SLOTS_TOOLS_PER_OS", "discovery", "integer", "3", fp(0), fp(3), nil, "Dev-Orchestrator only: tools places for each sandbox OS (Linux, Windows, macOS, universal; at most 3, not more than the total)."},
 	{"DISCOVERY_ENROLLMENT", "discovery", "enum", "closed", nil, nil, []string{"closed", "approval", "open"}, "How nodes may join: closed = enrollment token needed; approval = needs GATEWAY_NODE_REQUIRE_APPROVAL; open = needs GATEWAY_NODE_OPEN_ENROLLMENT (no token, public trust only)."},
 	{"DISCOVERY_TLS_PIN", "discovery", "enum", "off", nil, nil, []string{"off", "auto"}, "auto = put the fingerprint of this gateway's TLS certificate (TLS_CERT) in the signed advertisement, so nodes that join on their own can check a certificate from your own CA. Needs TLS_CERT."},
+	{"DISCOVERY_LAN", "discovery", "enum", "off", nil, nil, []string{"off", "on"}, "on = nodes on this network find this gateway over multicast DNS and join it directly (they check the signed advertisement and the certificate pin). Works with ADVERTISE on, or alone for a LAN-only gateway. Needs DISCOVERY_TLS_PIN=auto."},
+	{"DISCOVERY_LAN_IFACE", "discovery", "string", "", nil, nil, nil, "The network interface to answer LAN discovery on; empty = the system's default."},
 	{"DISCOVERY_INTERVAL_SEC", "discovery", "integer", "600", fp(60), fp(1800), nil, "Seconds between publications (an advertisement lives one hour)."},
 	{"DISCOVERY_REGION", "discovery", "string", "", nil, nil, nil, "Optional coarse region label (32 characters), shown to nodes."},
 	{"DISCOVERY_TERMS_URL", "discovery", "string", "", nil, nil, nil, "Optional https URL of your contributor terms."},

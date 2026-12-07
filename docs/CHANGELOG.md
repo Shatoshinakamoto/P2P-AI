@@ -1,3 +1,22 @@
+## 2026-12-07 - LAN discovery: nodes find gateways on the same network (ADR-026, option B)
+
+### Added
+- Public Go package `P2P-AI-Nodes/Go/lanfind`: a small multicast DNS / DNS-SD subset (one question,
+  `_p2p-ai._tcp.local.`, unicast answers to local askers, rate-limited) shared by the gateway and the node.
+- Go gateway and hub: `GATEWAY_DISCOVERY_LAN=on` (needs `GATEWAY_DISCOVERY_TLS_PIN=auto`) and
+  `GATEWAY_DISCOVERY_LAN_IFACE` answer LAN discovery on UDP 5353 and serve the signed advert on the node port at
+  `GET /v1/discovery/advert` (404 while off). Works beside advertising or alone as a LAN-only gateway (no
+  directories; LAN URLs allowed). Both settings are in the admin settings schema (`discovery_lan.go`).
+- Go node: node.json `discovery_lan` (bool) adds LAN gateways to `suggest` and `auto` discovery after checking the
+  advert's signature, the answer's gateway id and the certificate against the signed pin; `discovery_directories` may
+  then be empty ([features/lan-discovery.md](features/lan-discovery.md), NODE-SPEC section 10).
+
+### Changed
+- The node module now requires `golang.org/x/net` v0.62.0 directly (it was already in go.sum through quic-go).
+
+### Security
+- See SECURITY-LOG 2026-12-07 (LAN discovery). Evidence: EVIDENCE_B.
+
 ## 2026-12-07 - Volunteer relays: anyone with a public port can carry gateways behind NAT (ADR-026, option A)
 
 ### Added

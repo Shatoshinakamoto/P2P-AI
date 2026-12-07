@@ -918,7 +918,7 @@ refuses model commands (`run_inference`, `embed`, `model_info`, `load_model`, `u
 value is a config error. The volunteer node image sets it from `P2P_NODE_ROLE`.
 
 `discovery` (`"off"` default, or `"suggest"`; **all five nodes**) with `discovery_directories` (1-8 https URLs),
-`discovery_denylist` (gateway ids), `discovery_allow_regions`, `discovery_require_terms` (bool), `discovery_want_sandbox` (bool, Go node, ADR-037 P4: keep only gateways whose signed advert has `offers.sandbox` true; refused with discovery `off`) and `discovery_probes`
+`discovery_denylist` (gateway ids), `discovery_allow_regions`, `discovery_require_terms` (bool), `discovery_want_sandbox` (bool, Go node, ADR-037 P4: keep only gateways whose signed advert has `offers.sandbox` true; refused with discovery `off`), `discovery_lan` (bool, default false, Go node, ADR-026 option B, 2026-12-07: also find gateways on this LAN over multicast DNS and keep those whose signed advert, fetched from them, names the answering gateway id and whose served certificate matches the signed `tls_pin_sha256`; with it `discovery_directories` may be empty; refused with discovery `off`; `docs/features/lan-discovery.md`) and `discovery_probes`
 (1-10, default 5): see section 3.5. `"auto"` is a config error until it exists.
 
 `self_training` (object, default `{"enabled": false}`; **all five nodes**, ADR-023 slices S2a and S2b; vectors

@@ -231,17 +231,32 @@ func validDiscoveryConfig(c *Config) error {
 	default:
 		return errors.New("GATEWAY_DISCOVERY_CLIENT_ACCESS must be off, key or signup")
 	}
+	// ADR-026 option B: LAN discovery (discovery_lan.go) needs the signed advert, so it runs the same checks; alone
+	// (advertise off) it is a LAN-only gateway: no directories, and its URLs may be LAN addresses.
+	lanOnly := false
+	if err := validLANConfig(c); err != nil {
+		return err
+	}
 	switch c.DiscoveryAdvertise {
 	case "off":
 		if clientAccessOn(c) {
 			return errors.New("GATEWAY_DISCOVERY_CLIENT_ACCESS needs GATEWAY_DISCOVERY_ADVERTISE=on")
 		}
-		return nil
+		if c.DiscoveryLAN != "on" {
+			return nil
+		}
+		lanOnly = true
+		// SECURITY: a LAN-only advert is never published, so directories and hub offers have no meaning here and
+		// are refused rather than silently ignored (CWE-1188).
+		if len(c.DiscoveryDirectories) > 0 || c.DiscoveryHubURL != "" || len(c.DiscoveryReachRelays) > 0 || c.DiscoveryOperator == "on" {
+			return errors.New("GATEWAY_DISCOVERY_LAN=on alone (advertise off) takes no directories, hub URL, reach relays or operator sign-in")
+		}
 	case "on":
 	default:
 		return errors.New("GATEWAY_DISCOVERY_ADVERTISE must be off or on")
 	}
-	if len(c.DiscoveryDirectories) < 1 || len(c.DiscoveryDirectories) > discoveryMaxDirs {
+	// A LAN-only gateway lists no directories (checked above).
+	if !lanOnly && (len(c.DiscoveryDirectories) < 1 || len(c.DiscoveryDirectories) > discoveryMaxDirs) {
 		return fmt.Errorf("GATEWAY_DISCOVERY_DIRECTORIES must list 1-%d https:// directory URLs", discoveryMaxDirs)
 	}
 	for _, d := range c.DiscoveryDirectories {
@@ -255,6 +270,12 @@ func validDiscoveryConfig(c *Config) error {
 	for name, v := range map[string]string{"GATEWAY_DISCOVERY_PUBLIC_URL": c.DiscoveryPublicURL, "GATEWAY_DISCOVERY_ATTACH_URL": c.DiscoveryAttachURL} {
 		if v == "" && len(c.DiscoveryReachRelays) > 0 {
 			continue // ADR-026: reached through a relay; the advert names the relay host instead
+		}
+		if lanOnly {
+			if !validLANAdvertURL(v) {
+				return errors.New(name + " must be this gateway's https:// URL on the LAN (GATEWAY_DISCOVERY_LAN=on alone)")
+			}
+			continue
 		}
 		if _, ok := validAdvertURL(v); !ok || isReachHost(v) {
 			return errors.New(name + " must be this gateway's public https:// URL (not localhost or a private address)")
@@ -278,7 +299,7 @@ func validDiscoveryConfig(c *Config) error {
 	switch {
 	case c.DiscoveryHubURL != "" && (c.FederationHub != "on" || !c.FederationHubOpen):
 		return errors.New("GATEWAY_DISCOVERY_HUB_URL needs GATEWAY_FEDERATION_HUB=on and GATEWAY_FEDERATION_HUB_OPEN=true")
-	case c.DiscoveryHubURL == "" && c.FederationHub == "on" && c.FederationHubOpen:
+	case c.DiscoveryHubURL == "" && c.FederationHub == "on" && c.FederationHubOpen && !lanOnly:
 		return errors.New("an open federation hub needs GATEWAY_DISCOVERY_HUB_URL when the gateway advertises")
 	case c.DiscoveryHubURL != "":
 		if _, ok := validAdvertURL(c.DiscoveryHubURL); !ok {

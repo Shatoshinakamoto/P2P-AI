@@ -613,6 +613,13 @@ type Config struct {
 	// leaf certificate in GATEWAY_TLS_CERT into the signed advert (tls_pin_sha256), read again for every advert, so a
 	// node that auto-joins can check a gateway that uses its own private CA. Needs GATEWAY_TLS_CERT.
 	DiscoveryTLSPin string
+	// DiscoveryLAN (GATEWAY_DISCOVERY_LAN, ADR-026 option B, 2026-12-07, discovery_lan.go): off (default) or on.
+	// On answers LAN discovery questions over multicast DNS and serves the signed advert on the node port
+	// (/v1/discovery/advert), so nodes on the same network find and join this gateway directly. Works with
+	// GATEWAY_DISCOVERY_ADVERTISE=on, or alone for a LAN-only gateway (then no directory is used and the public and
+	// attach URLs may be LAN addresses). Needs GATEWAY_DISCOVERY_TLS_PIN=auto. DiscoveryLANIface
+	// (GATEWAY_DISCOVERY_LAN_IFACE) names the network interface to listen on; empty = the system's default.
+	DiscoveryLAN, DiscoveryLANIface string
 	// NR-18 operator identity on adverts (discovery_operator.go): GATEWAY_DISCOVERY_OPERATOR off|on and its settings.
 	DiscoveryOperator, DiscoveryOperatorIssuer, DiscoveryOperatorClient, DiscoveryOperatorAudience, DiscoveryOperatorRefreshFile string
 	// ADR-026 (2026-11-16, docs/features/nat-traversal-design.md): a gateway behind NAT lists the relays that hold
@@ -1311,6 +1318,8 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.DiscoveryTermsURL = strings.TrimSpace(g("DISCOVERY_TERMS_URL", ""))
 	c.DiscoveryContact = strings.TrimSpace(g("DISCOVERY_CONTACT", ""))
 	c.DiscoveryTLSPin = strings.ToLower(strings.TrimSpace(g("DISCOVERY_TLS_PIN", "off")))
+	c.DiscoveryLAN = strings.ToLower(strings.TrimSpace(g("DISCOVERY_LAN", "off")))
+	c.DiscoveryLANIface = strings.TrimSpace(g("DISCOVERY_LAN_IFACE", ""))
 	operatorConfigFromEnv(&c, g) // NR-18
 	c.DiscoveryReachRelays = splitList(g("DISCOVERY_REACH_RELAYS", ""))
 	c.DiscoveryReachRendezvous = splitList(g("DISCOVERY_REACH_RENDEZVOUS", ""))

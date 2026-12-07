@@ -48,6 +48,13 @@ that gateway ([desktop-config-gateway-sandbox.md](desktop-config-gateway-sandbox
 published by a signed-in person) with an open place for the node's role, and adds `role=dev-orchestrator`
 ([dev-orchestrator.md](dev-orchestrator.md) section 2.7). Plain `Discover` and `--join-pick` still skip Dev-Orchestrators.
 
+**Gateways on this LAN (ADR-026 option B, Go node, added 2026-12-07).** With `"discovery_lan": true` the Go node also
+asks the local network once over multicast DNS which gateways are here (`_p2p-ai._tcp.local.`), fetches each one's
+signed advert from it, and keeps it only when the advert verifies, names the same gateway id and carries a pin that
+matches the certificate served on that connection. Such an entry's `attach` is the LAN address, so a node joins a
+gateway in the same building directly; `discovery_directories` may then be empty. Details:
+[lan-discovery.md](lan-discovery.md).
+
 **Selection rule for auto mode.** `selectGateway` keeps the gateway in use unless it left the verified list or the best one is at least 20 ms and 25 % faster, so a node does not flap between close gateways. `discovery: "auto"` (Go node) uses this rule at start and, every 15 minutes while running (all five nodes): see section 6.
 
 **Reputation (re-selection).** Latency alone let a new or flapping gateway win with one lucky fast answer. Each node now remembers, in memory only, the probe outcome of the last 4 discovery rounds per gateway (`1` answered, `0` probe failed; at most 256 gateways, the one touched longest ago is forgotten first). When re-selecting, a node switches only to a gateway that answered in at least the last 2 rounds and failed none of the last 4; the current gateway always stays a candidate, and the 20 ms / 25 % hysteresis then applies as before. When the current gateway left the list, the node picks among the proven gateways, or among all open ones when none is proven yet. On first start nothing is proven, so the fastest open gateway is chosen as before. In practice a newly listed gateway can win at the earliest on the second 15-minute check, and a gateway that failed a probe must answer 4 checks in a row first. The outcomes are this node's own measurements, never taken from an advert (CWE-345). Same rule in all five nodes (`switch_candidates` / `switchCandidates`, `record_round` / `recordRound` / `GatewayHistory`).

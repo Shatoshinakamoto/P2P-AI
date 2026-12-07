@@ -46,6 +46,8 @@ import (
 	"syscall"
 	"time"
 	"unicode/utf8"
+
+	"github.com/shatoshinakamoto/p2p-ai-nodes/go/lanfind"
 )
 
 // OriginPublicNetwork is the command origin of a request that came from the public network.
@@ -115,13 +117,21 @@ func validateDiscoveryConfig(c Config) error {
 		if c.DiscoveryWantSandbox {
 			return cfgErr("discovery_want_sandbox needs discovery suggest or auto")
 		}
+		if c.DiscoveryLAN {
+			return cfgErr("%s", errLANNeedsDiscovery.Error())
+		}
 		return nil
 	case "suggest", "auto":
 	default:
 		return cfgErr("discovery must be off, suggest or auto")
 	}
-	if len(c.DiscoveryDirectories) < 1 || len(c.DiscoveryDirectories) > discMaxDirs {
-		return cfgErr("discovery_directories must list 1-%d https URLs", discMaxDirs)
+	// ADR-026 option B: with LAN discovery the directories may be empty (the LAN is then the only source).
+	minDirs := 1
+	if c.DiscoveryLAN {
+		minDirs = 0
+	}
+	if len(c.DiscoveryDirectories) < minDirs || len(c.DiscoveryDirectories) > discMaxDirs {
+		return cfgErr("discovery_directories must list %d-%d https URLs", minDirs, discMaxDirs)
 	}
 	for _, d := range c.DiscoveryDirectories {
 		if _, ok := validAdURL(d, false); !ok {
@@ -355,7 +365,10 @@ type advert struct {
 	// Auto-join never picks it; helping one is an owner opt-in (a later phase).
 	DevOrchestrator bool
 	// OpenSlots is the signed open_slots object of a dev-orchestrator record (checked by advertRoleOK), else nil.
-	OpenSlots                map[string]int64
+	OpenSlots map[string]int64
+	// lan is set for an advert fetched from a LAN gateway (discovery_lan.go): the address it answered from. Never
+	// parsed from the advert itself.
+	lan                      lanfind.Found
 	API, Attach, Probe       string
 	Seq, IssuedAt, ExpiresAt int64
 	Models                   []string
@@ -819,6 +832,13 @@ func Discover(ctx context.Context, cfg Config, now func() time.Time, client *htt
 		client = discoveryClient(allowPrivate, nil)
 	}
 	best, _ := fetchAdverts(ctx, cfg, now, client, allowPrivate, rejected)
+	// ADR-026 option B: gateways on this LAN, checked by their signed advert and pin (discovery_lan.go). A LAN copy
+	// replaces the directory copy of the same gateway, so the node joins it directly on the LAN.
+	if cfg.DiscoveryLAN {
+		for id, a := range lanAdverts(ctx, now, rejected) {
+			best[id] = a
+		}
+	}
 	var out []DiscoveryEntry
 	for id, a := range best {
 		switch {
@@ -839,6 +859,9 @@ func Discover(ctx context.Context, cfg Config, now func() time.Time, client *htt
 			rejected[id] = "no sandbox offered"
 		default:
 			pc, ok := relayProbeClient(client, a, allowPrivate)
+			if a.lan.IP != nil {
+				pc, ok = lanProbeClient(a), true
+			}
 			ms := 0.0
 			if ok {
 				ms, ok = probeMedian(ctx, pc, a, cfg.DiscoveryProbes, now)
