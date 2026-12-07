@@ -17,7 +17,7 @@
   `child_steps`, `child_tokens`. Autopilot work runs carry `parent: {kind: "mission"}`.
 
 ### Evidence
-- EVIDENCE_PLACEHOLDER
+- [`2026-12-07_115400Z_gateway_8f647b7`](../HistoryTest/runs/2026-12-07_115400Z_gateway_8f647b7/RUN.md): go vet, 8/8 Go gateway packages pass (new window and run-tree tests included), API docs 0 missing.
 
 ## 2026-12-07 - NEXUS swarm grants: live run fix (ADR-038 E10)
 

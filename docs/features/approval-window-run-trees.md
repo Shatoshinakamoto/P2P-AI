@@ -129,4 +129,4 @@ Go standard library and the repository's own `internal/flow` package. No new thi
 
 ## 8. Test evidence
 
-See the HistoryTest runs linked from the changelog entry of 2026-12-07 (approval window and run trees).
+- [2026-12-07_115400Z_gateway_8f647b7](../../HistoryTest/runs/2026-12-07_115400Z_gateway_8f647b7/RUN.md): go vet, all 8 Go gateway packages pass, including the new window and run-tree tests; API docs 0 missing.

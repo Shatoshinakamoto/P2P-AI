@@ -1,0 +1,10 @@
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.074s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	1.024s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.230s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	0.023s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	146.728s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	0.009s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	0.836s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.148s
+deploy-services: 8 routes, 0 missing  (docs/api/node-local.md)
+total: 430 routes, 0 missing

@@ -18,7 +18,7 @@
   and pass web or connector taint back to the parent (OWASP LLM01).
 - **Accepted risk:** a window approves model-written changes for its length; `any_command` makes the sandbox the
   only barrier for commands. Both need a person's explicit action, and `any_command` an operator switch.
-- **Verification:** EVIDENCE_PLACEHOLDER
+- **Verification:** `HistoryTest/runs/2026-12-07_115400Z_gateway_8f647b7` (go vet; 8/8 Go packages incl. hostile cases: viewer/outsider windows, disallowed lengths and modes, .env write held, internet/connector/version calls held, non-check commands held, role loss closes the window, other-key parent_run 404, spawn off 403, no helper without steps; API docs 0 missing)
 
 ## 2026-12-07 — Scheduled prompts and shared ratings (ADR-059 SF1 + SF2)
 - **Type:** hardening (new feature, off by default) and accepted risk (plain storage option, unattended Auto runs)
