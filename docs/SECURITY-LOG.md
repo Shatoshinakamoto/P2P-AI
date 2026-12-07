@@ -1,3 +1,19 @@
+## 2026-12-07 — Extra upstreams behind NAT: one reach dialer per gateway
+
+- **Type:** hardening (new capability with its controls)
+- **CVE / CWE / advisory:** none; CWE-441, CWE-918, CWE-20, CWE-770, CWE-636
+- **Severity:** no CVSS (feature; replaces a fail-closed refusal)
+- **Affected:** `P2P-AI-Nodes/Go/cmd/p2pegress/main.go`, `P2P-AI-Nodes/Go/cmd/p2pnode/main.go`, `P2P-AI-Nodes/Go/internal/node/discovery.go`, `deploy/volunteer/{setup.sh,compose.remote-gateway.yml}`
+- **What changed:** the gateway relay can carry several gateways behind NAT, each through its own relays and rendezvous services; setup and the Dev-Orchestrator pick accept such hubs.
+- **Why it is secure now:** each relayed gateway gets its own dialer keyed by its 40-hex id, so one hub's relays never
+  carry another's traffic and a relay name without an entry is refused (CWE-441); the exact target allow-list still
+  applies; URLs are https, public unless private addresses are allowed, at most 4 each and at most 7 hubs (CWE-918,
+  CWE-770); a malformed entry or repeated id stops the relay at start (fail closed, CWE-636). Setup re-checks every
+  relay and rendezvous URL from the join file or the signed advert and refuses a relay that is itself a relay name
+  (CWE-20). The node's own TLS, pin and node key still run end to end inside the relayed path.
+- **Remaining risk:** a hub reached by hole punching only has no relay fallback; a symmetric NAT on either side means no connection.
+- **Verification:** `HistoryTest/runs/2026-12-07_095909Z_node-go_347a3a9` (Go node and p2pegress: gofmt, vet, all tests pass), `HistoryTest/runs/2026-12-07_100004Z_volunteer_347a3a9` (setup upstreams 10/10 incl. `test_nat_upstreams`, options, API docs), `HistoryTest/runs/2026-12-07_100021Z_volunteer_347a3a9` (all 12 volunteer setup suites pass).
+
 ## 2026-12-07 — Verified Dev-Orchestrator list signed by the master (closes the M5 accepted risk)
 
 - **Type:** hardening
