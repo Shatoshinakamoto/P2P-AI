@@ -1160,6 +1160,10 @@ type Node struct {
 	Fit *fitCard
 	// FitHost groups nodes on one machine for the NR-15 host bandwidth budget (fit_host.go); "" = not grouped.
 	FitHost string
+	// PowerEco and Draftless are the P11-7 / P11-5 owner-declared decode hints (phase_routing.go): allow-listed
+	// claims, set once when the entry is built, used only to reorder inside a tier.
+	PowerEco  bool
+	Draftless []string
 	// fitSeen is the gateway's own per-model decode measurement (fit_routing.go); guarded by Registry.mu.
 	fitSeen map[string]*fitObs
 }

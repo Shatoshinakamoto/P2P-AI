@@ -223,6 +223,11 @@ type Config struct {
 	// machine's name and id, the same for every node on the machine) or 16-64 lower-case hex chosen by the owner.
 	// It lets the gateway count jobs of all nodes on this machine against one memory bus. Only a hash is sent.
 	FitHost string `json:"fit_host"`
+	// P11-7 / P11-5 (phase_hints.go, owner-declared, default off): PowerMode "eco" says the owner capped this GPU's
+	// power outside P2P-AI; DraftlessSpec lists exact model-free decode speed-ups the owner turned on and measured
+	// (ngram, prompt_lookup, mtp, grammar_jump). Sent as capabilities; a gateway only reorders inside a tier on them.
+	PowerMode     string   `json:"power_mode"`
+	DraftlessSpec []string `json:"draftless_spec"`
 }
 
 var ErrConfig = errors.New("config error")
@@ -363,6 +368,9 @@ func ParseConfig(data []byte) (Config, error) {
 		return c, err
 	}
 	if err := validateUpstreamPolicy(c); err != nil {
+		return c, err
+	}
+	if err := validatePhaseHints(&c); err != nil { // P11-5 / P11-7 (phase_hints.go)
 		return c, err
 	}
 	if err := validateUpstreams(&c); err != nil {
