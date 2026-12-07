@@ -1,0 +1,11 @@
+id: 2026-12-06_125800Z_native-sandbox_f193298
+verdict: fail
+verdict_reason: not recorded
+passed: 3
+failed: 7
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 150.0
+commit: f193298a
+machine: pc

@@ -339,7 +339,7 @@ type Config struct {
 	FlowMaxSteps        int
 	FlowWallMinutes     int
 	FlowImages          map[string][]string
-	// FlowWindowsBackends (GATEWAY_FLOW_WINDOWS_BACKENDS, default "vm,appcontainer,codex-elevated"):
+	// FlowWindowsBackends (GATEWAY_FLOW_WINDOWS_BACKENDS, default "vm,appcontainer,codex-elevated,windows-mxc"):
 	// the Windows sandbox backends a project's Windows copies may use, in preference order.
 	// SECURITY: codex-restricted is refused here (it limits neither reads nor network), so no
 	// configuration can send model work to it (validateFlowConfig, NIST AC-6).
@@ -1108,7 +1108,7 @@ func parseEnv(get func(string) string) (Config, error) {
 		kind, name, _ := strings.Cut(kv, "=")
 		c.FlowImages[kind] = append(c.FlowImages[kind], name)
 	}
-	c.FlowWindowsBackends = splitList(g("FLOW_WINDOWS_BACKENDS", "vm,appcontainer,codex-elevated"))
+	c.FlowWindowsBackends = splitList(g("FLOW_WINDOWS_BACKENDS", "vm,appcontainer,codex-elevated,windows-mxc"))
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	c.PlanJournalFile = strings.TrimSpace(g("PLAN_JOURNAL_FILE", ""))
 	c.ShardedPipelinesFile = strings.TrimSpace(g("SHARDED_PIPELINES_FILE", ""))

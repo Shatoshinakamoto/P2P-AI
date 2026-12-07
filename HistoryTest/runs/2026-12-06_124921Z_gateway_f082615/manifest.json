@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "886fd266091a02b5c7aae8a36016c8df6839518ff4e41dca078cb6ad38d46e32",
+   "size": 1524
+  },
+  "command.txt": {
+   "sha256": "ea12f26899eb7e41ce5e9edb89d95ec57a14565320db1fc5e11b02b167f9e269",
+   "size": 134
+  },
+  "environment.md": {
+   "sha256": "8708d964e6ce8face4de2be25a3f12125a090550cdd8eaabb71bd5c4d3e7651e",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "7cf69c34c0f67ae024d6cf632339769358b9c849de7ac0f491c1f2743fe74885",
+   "size": 141
+  },
+  "results/summary.txt": {
+   "sha256": "a3fe90286d13a7180f34b8a4093d2dc0969efba6f3a2023892bba93715a53ef2",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0c5c0bc7d91e03cf0e31fc4f967e8abcf660f71da44922b502038f58499b1f99",
+  "run_id": "2026-12-06_124906Z_node-go_f082615"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-tzb64y",
+  "collected_utc": "",
+  "commit": "f0826153835d883efec9107ba2e87bdda2e102e4",
+  "count_unit": "packages",
+  "date_utc": "2026-12-06T12:49:21Z",
+  "dirty": false,
+  "duration_s": 124.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_124921Z_gateway_f082615",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native sandbox build thread (NB1-NB4)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway flow + gateway packages with linux-native / windows-mxc backends",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
