@@ -171,6 +171,9 @@ type Gateway struct {
 	// boards: NR-11 task boards (fabric_boards.go), created on first use; nil unless GATEWAY_FABRIC_BOARDS is on.
 	boards     *fabricBoardStore
 	boardsOnce sync.Once
+	// shadow: NR-14 engine routing shadow counters and trace (engine_shadow.go); nil unless used.
+	shadow     *engineShadowState
+	shadowOnce sync.Once
 }
 
 func New(cfg Config) *Gateway {
@@ -1178,6 +1181,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleProjects(w, r, ip)
 	case p == "/v1/agents/runs" || strings.HasPrefix(p, "/v1/agents/runs/") || p == "/v1/agents/bundles":
 		return g.handleAgentRuns(w, r, ip)
+	case p == "/v1/admin/engine/shadow":
+		return g.handleEngineShadow(w, r) // NR-14 (engine_shadow.go); adminGuard already checked the key
 	case p == "/v1/admin/fabric/boards" || strings.HasPrefix(p, "/v1/admin/fabric/boards/"):
 		return g.handleFabricBoards(w, r) // NR-11 boards (fabric_boards.go); adminGuard already checked the key
 	case p == "/v1/foreman/grants" || strings.HasPrefix(p, "/v1/foreman/grants/"):

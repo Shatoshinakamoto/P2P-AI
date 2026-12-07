@@ -47,6 +47,9 @@ type FabricConfig struct {
 	Boards string
 	// BoardsFile (GATEWAY_FABRIC_BOARDS_FILE, optional): where boards are kept across restarts (mode 0600).
 	BoardsFile string
+	// ShadowFile (GATEWAY_ENGINE_SHADOW_FILE, optional): with GATEWAY_ENGINE_ROUTING=shadow, a JSONL trace of
+	// request features and the engine pool auto would pick (engine_shadow.go; counts only, mode 0600, 64 MiB cap).
+	ShadowFile string
 }
 
 // defaultFabric returns the documented defaults (all features off). SizeMixed equals SizeNexus, as when read from the
@@ -92,6 +95,7 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.Foreman = strings.ToLower(strings.TrimSpace(g("FOREMAN", "off")))
 	f.Boards = strings.ToLower(strings.TrimSpace(g("FABRIC_BOARDS", "off")))
 	f.BoardsFile = strings.TrimSpace(g("FABRIC_BOARDS_FILE", ""))
+	f.ShadowFile = strings.TrimSpace(g("ENGINE_SHADOW_FILE", ""))
 	return f, firstErr
 }
 
@@ -99,9 +103,9 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 // DefaultConfig do) is valid and means off.
 func (f FabricConfig) validate() error {
 	switch f.EngineRouting {
-	case "", "off", "auto":
+	case "", "off", "auto", "shadow": // shadow: NR-14, route as off and record what auto would do
 	default:
-		return errors.New("GATEWAY_ENGINE_ROUTING must be off or auto")
+		return errors.New("GATEWAY_ENGINE_ROUTING must be off, auto or shadow")
 	}
 	switch f.InventorySync {
 	case "", "off", "on":

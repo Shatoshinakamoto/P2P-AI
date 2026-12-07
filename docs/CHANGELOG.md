@@ -1,3 +1,14 @@
+## 2026-12-07 - Engine routing shadow mode and offline replay (NR-14)
+
+### Added
+- `GATEWAY_ENGINE_ROUTING=shadow`: routes as `off` and records what `auto` would do. Counters are at
+  `GET /v1/admin/engine/shadow`. `GATEWAY_ENGINE_SHADOW_FILE` writes a counts-only JSONL trace (0600, 64 MiB cap).
+  File: `engine_shadow.go`; hooks in `engineRoute`, the config and the admin route.
+- `engine_replay.go` and `cmd/engine-replay`: replay a trace against a fleet file. They compare off with auto and
+  give an EV-1 threshold proposal checked on a held-out tail (proposal only).
+- Docs: `docs/features/engine-routing-shadow-and-replay.md`, `docs/commands/engine-replay.md`,
+  `nexus-fabric.md` rows, the NR-14 row and the README index. Evidence: `HistoryTest/runs/2026-12-07_034819Z_gateway_5670c1a`.
+
 ## 2026-12-07 - Foreman grants claim and release board tasks (NR-11 step 3)
 
 ### Added

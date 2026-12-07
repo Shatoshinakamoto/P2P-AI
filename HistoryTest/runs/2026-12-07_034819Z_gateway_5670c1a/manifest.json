@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fe334dc3cf85fa7694643601d6f9c20e2bf87e4fb5cda8d13f1694f8c549dd54",
+   "size": 2014
+  },
+  "command.txt": {
+   "sha256": "4d8d51b19cbe214bbe57146695ea0a8f1fcb594b85ada20a9bad13a7c63fea6c",
+   "size": 302
+  },
+  "environment.md": {
+   "sha256": "0d79023dee3552a72583d89a2d0ca495a3a50f7c44fce3cef7fbe44d2bfd2f4d",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "603a778c4960e34cc8c76a7947df49313b89b9f77649e97cdf633f3d754463ca",
+   "size": 851
+  },
+  "results/summary.txt": {
+   "sha256": "2ce7bf5639eb4426923483251a107e02b6983edf67b95b96d49b81a4a8b4f271",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5be4a0be6fd97e963b3f6c314a6f8f289e294c860d0dbafb7035d07b291d9ca0",
+  "run_id": "2026-12-07_033759Z_gateway_cb67e5b"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5670c1a1ad77a8b829bc752da4a6490c04fc40bc",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T03:48:19Z",
+  "dirty": true,
+  "duration_s": 141.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_034819Z_gateway_5670c1a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-14: engine routing shadow mode and offline replay",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -248,6 +248,10 @@ func applyEnginePolicy(finals []*Node, policy string, f requestFeatures) ([]*Nod
 // setting off it returns finals unchanged and ignores both headers (exactly today's behaviour). A header with a word
 // outside the allow-list gives a 400 error.
 func (g *Gateway) engineRoute(r *http.Request, c *Canon, finals []*Node) ([]*Node, *apiErr) {
+	if g.Cfg.Fabric.engineShadowOn() {
+		g.engineShadow(c, finals) // NR-14: record what auto would do, route as today (engine_shadow.go)
+		return finals, nil
+	}
 	if !g.Cfg.Fabric.engineRoutingOn() {
 		return finals, nil
 	}

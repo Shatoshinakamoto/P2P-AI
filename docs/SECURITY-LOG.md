@@ -1,3 +1,17 @@
+## 2026-12-07 — Engine routing shadow mode and replay (NR-14)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-532, CWE-359, CWE-400, CWE-20
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** gateway `engine_shadow.go`, `engine_replay.go`, `cmd/engine-replay`; off by default
+- **What changed:**
+  * Shadow mode never changes routing.
+  * Its trace holds counts and labels only, is 0600 and append-only, and stops at 64 MiB.
+  * Replay inputs are closed and bounded.
+  * Threshold proposals must win on a held-out tail and are never applied automatically.
+- **Why it is secure now:** NIST AC-4 (routing unchanged), AU-9 and data minimisation (no text or ids in the trace),
+  and the EV-1 guardrail (ADR-022 review).
+- **Verification:** `go vet`, plus the full gateway and syncfabric suites, pass: `HistoryTest/runs/2026-12-07_034819Z_gateway_5670c1a`.
+
 ## 2026-12-07 — Foreman grants on board tasks (NR-11 step 3)
 - **Type:** hardening (new opt-in feature with its controls)
 - **CVE / CWE / advisory:** none; controls for NIST AC-3/AC-4 and OWASP LLM01
