@@ -1,3 +1,11 @@
+## 2026-12-07 - Directory rendezvous accepts the TURN fields (follow-up to PR 688)
+
+### Fixed
+- `decentralized/directory/src/rendezvous.ts`: `POST /v1/reach/connect` now accepts the optional phase 7 fields
+  `turn_cands` (at most 2 public, canonical `ip:port`) and `turn_lend` (boolean), with the Go service's rules, and puts
+  them in the gateway's inbox offer (left out when unused). Before, the directory refused TURN-borrowing dialers as
+  unknown fields. Docs: [reach-rendezvous.md](features/reach-rendezvous.md), [turn-relay.md](features/turn-relay.md).
+
 ## 2026-12-07 - Operator-run TURN for UDP-blocked networks (ADR-026 phase 7)
 
 ### Added
