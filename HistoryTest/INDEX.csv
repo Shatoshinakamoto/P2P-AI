@@ -1720,3 +1720,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_073139Z_gateway_285df0e,2026-12-07T07:31:39Z,gateway,285df0e,PR 671,cloud container,pass,8,0,3,Go gateway full unit suite after licence OR/unknown fix
 2026-12-07_073412Z_scripts_285df0e,2026-12-07T07:34:12Z,scripts,285df0e,PR 671,cloud container,pass,2,0,0,CLI licence mirror sync check + CLI Go tests after licence fix
 2026-12-07_073506Z_gateway_b4d3f44,2026-12-07T07:35:06Z,gateway,b4d3f44,PR 669,cloud container,pass,2,0,,PR 669 after merging main b4d9557c: full gateway package + Go node package (cloud)
+2026-12-07_073644Z_gateway_85e3ea0,2026-12-07T07:36:44Z,gateway,85e3ea0,PR 671,cloud container,pass,20,0,10,Go gateway + Go node unit suites after merging main into PR 671
