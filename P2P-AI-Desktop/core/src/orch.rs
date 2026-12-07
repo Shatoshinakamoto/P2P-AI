@@ -5,7 +5,8 @@
 //! nodes in capped slot pools and measures each one before it gets work. This module reads its board through the
 //! gateway's admin API on this machine, `GET /v1/admin/orchestrator/slots`, and turns it into fixed types the view
 //! shows: each pool's places in use and its cap, the tools places per OS, every slot node's state, the recent
-//! refusals and the number of blocked keys.
+//! refusals and the blocked keys. The owner can lift a block or free a slot node's place
+//! ([`Admin::slot_action`]: `POST /v1/admin/orchestrator/slots/unblock` or `/release`, peer id checked first).
 //!
 //! Inputs and trust boundaries: the gateway's answer (our own stack, but parsed as untrusted text into fixed types,
 //! size-capped by [`crate::admin`]). Node names, pools and reasons inside it are claims or text from other people's
@@ -17,6 +18,7 @@
 
 use crate::admin::{peer_id_ok, Admin, AdminError};
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use std::collections::BTreeMap;
 
 /// Most slot nodes kept from one answer. The gateway holds at most twice the sum of all places (about 300); this is
@@ -26,6 +28,8 @@ const MAX_NODES: usize = 1024;
 const MAX_RECENT: usize = 64;
 /// Most pools or counters kept in one map.
 const MAX_KEYS: usize = 64;
+/// Most blocked keys kept (the gateway lists at most 100).
+const MAX_BLOCKED: usize = 200;
 
 /// One slot node on the board.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
@@ -62,6 +66,27 @@ pub struct SlotEvent {
     pub reason: String,
 }
 
+/// One blocked node key, newest first.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(default)]
+pub struct SlotBlock {
+    pub peer_id: String,
+    /// The gateway's reason (a fixed text it built).
+    pub reason: String,
+    /// When it was blocked, and until when (RFC 3339; empty = until the owner lifts it).
+    pub at: String,
+    pub until: String,
+}
+
+/// What the owner can do to a slot node from the board.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SlotAction {
+    /// Lift the block on a key.
+    Unblock,
+    /// Free the node's place for a waiting node; it is held back for a 10-minute cool-down.
+    Release,
+}
+
 /// The whole board.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
@@ -74,8 +99,10 @@ pub struct SlotBoard {
     pub open_slots: BTreeMap<String, i64>,
     pub nodes: Vec<SlotNode>,
     pub recent: Vec<SlotEvent>,
-    /// Keys blocked now (over-claims until the gateway restarts, other failures for a 10-minute cool-down).
+    /// Keys blocked now (over-claims until the owner lifts them, other failures for a 10-minute cool-down).
     pub blocked_keys: i64,
+    /// The blocked keys themselves (newer gateways only; empty otherwise).
+    pub blocked: Vec<SlotBlock>,
 }
 
 /// Keeps at most `max` characters of `s`, without control characters. SECURITY: CWE-117, CWE-400.
@@ -145,6 +172,14 @@ pub fn parse_slot_board(body: &str) -> Result<SlotBoard, AdminError> {
         e.reason = clean(&e.reason, 200);
     }
     b.blocked_keys = b.blocked_keys.clamp(0, 1_000_000);
+    // SECURITY: as the refusals: only well-formed peer ids, bounded, cleaned text (CWE-20, CWE-117, CWE-400).
+    b.blocked.retain(|x| peer_id_ok(&x.peer_id));
+    b.blocked.truncate(MAX_BLOCKED);
+    for x in &mut b.blocked {
+        x.reason = clean(&x.reason, 200);
+        x.at = clean(&x.at, 40);
+        x.until = clean(&x.until, 40);
+    }
     Ok(b)
 }
 
@@ -152,5 +187,29 @@ impl Admin {
     /// Reads a Dev-Orchestrator's slot board. A plain gateway answers 404 ([`AdminError::Status`]).
     pub fn slot_board(&self) -> Result<SlotBoard, AdminError> {
         parse_slot_board(&self.send("GET", "/v1/admin/orchestrator/slots", None)?)
+    }
+
+    /// Lifts a key's block or frees a slot node's place (the owner's own choice on the board).
+    ///
+    /// * `action` -- [`SlotAction::Unblock`] or [`SlotAction::Release`].
+    /// * `peer_id` -- 40 lowercase hex; anything else is refused before any request ([`AdminError::Invalid`]).
+    ///
+    /// Errors: [`AdminError::Status`] 404 when the key is not blocked or the node is not on the board.
+    /// Security: the path is one of two fixed strings and the body is built with serde_json, so nothing from the
+    /// webview reaches the request line (CWE-20, CWE-74); the admin key stays in Rust (CWE-522).
+    pub fn slot_action(&self, action: SlotAction, peer_id: &str) -> Result<(), AdminError> {
+        if !peer_id_ok(peer_id) {
+            return Err(AdminError::Invalid("that is not a node's peer id"));
+        }
+        let path = match action {
+            SlotAction::Unblock => "/v1/admin/orchestrator/slots/unblock",
+            SlotAction::Release => "/v1/admin/orchestrator/slots/release",
+        };
+        self.send(
+            "POST",
+            path,
+            Some(json!({ "peer_id": peer_id }).to_string()),
+        )
+        .map(|_| ())
     }
 }

@@ -19,7 +19,9 @@ fn board() -> serde_json::Value {
                    "claimed_tools": ["linux"], "measured_params_b": 0, "since": "2026-12-07T04:00:00Z",
                    "last_work": "2026-12-07T04:00:00Z"}],
         "recent": [{"at": "2026-12-07T04:01:00Z", "peer_id": "b".repeat(40), "reason": "pool full, standby list full"}],
-        "blocked_keys": 1
+        "blocked_keys": 1,
+        "blocked": [{"peer_id": "d".repeat(40), "reason": "blocked: the model measures small but the node claimed big",
+                     "at": "2026-12-07T04:02:00Z", "until": ""}]
     })
 }
 
@@ -39,6 +41,32 @@ fn a_board_is_read_into_fixed_types() {
     assert_eq!(n.claimed_params_b, 7.6);
     assert_eq!(b.recent[0].reason, "pool full, standby list full");
     assert_eq!(b.blocked_keys, 1);
+    assert_eq!(b.blocked.len(), 1);
+    assert_eq!(
+        (b.blocked[0].peer_id.as_str(), b.blocked[0].until.as_str()),
+        (&*"d".repeat(40), "")
+    );
+}
+
+#[test]
+fn hostile_blocked_entries_are_cut_down() {
+    let mut v = board();
+    v["blocked"] = json!([
+        {"peer_id": "not-a-peer", "reason": "dropped"},
+        {"peer_id": "e".repeat(40), "reason": format!("x\n\u{1b}[2J{}", "y".repeat(500)), "at": "a".repeat(100)}
+    ]);
+    let b = parse_slot_board(&v.to_string()).unwrap();
+    assert_eq!(b.blocked.len(), 1, "a malformed peer id is dropped");
+    let x = &b.blocked[0];
+    assert!(x.reason.chars().count() <= 200 && !x.reason.chars().any(|c| c.is_control()));
+    assert!(x.at.len() <= 40);
+    // An older gateway without the list still parses.
+    let mut old = board();
+    old.as_object_mut().unwrap().remove("blocked");
+    assert!(parse_slot_board(&old.to_string())
+        .unwrap()
+        .blocked
+        .is_empty());
 }
 
 #[test]

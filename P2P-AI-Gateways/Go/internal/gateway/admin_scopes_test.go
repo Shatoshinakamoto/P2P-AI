@@ -61,6 +61,8 @@ func TestAdminScopesObserveAndPropose(t *testing.T) {
 		{"GET", "/v1/admin/keys", nil},
 		{"GET", "/v1/admin/federation/tokens", nil},
 		{"POST", "/v1/admin/nodes/approve", Map{}},
+		{"POST", "/v1/admin/orchestrator/slots/unblock", Map{"peer_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+		{"POST", "/v1/admin/orchestrator/slots/release", Map{"peer_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
 		{"POST", "/v1/admin/fabric/boards/roadmap", Map{"op": "add", "task": "t"}},
 		{"GET", "/v1/admin/routing/profiles/../../keys", nil},
 		{"GET", "/v1/admin/routing/profiles/a/b", nil},

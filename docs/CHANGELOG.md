@@ -1,3 +1,19 @@
+## 2026-12-07 - Dev-Orchestrator blocks outlive a restart; unblock and release from the slot board (ADR-039 follow-up)
+
+### Added
+- Go gateway: `GATEWAY_ORCH_BLOCKS_FILE` keeps a Dev-Orchestrator's blocked node keys across restarts (owner-only,
+  rewritten atomically, strict load; a malformed file stops the start). `POST /v1/admin/orchestrator/slots/unblock`
+  and `/release` (full admin key only); the slot board answers a `blocked` list. The volunteer setup sets
+  `/data/orchestrator-blocks.json`.
+- Desktop app: **Release** (asks once more) and **Unblock** on the Dev-Orchestrator slot board; core
+  `Admin::slot_action`, Tauri command `slot_action`.
+
+### Changed
+- An over-claim block now lasts until the owner lifts it (before: until the gateway restarted).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_092629Z_gateway_781193c` (Go gateway vet + all 8 packages pass), `HistoryTest/runs/2026-12-07_092909Z_desktop_781193c` (desktop core, app and Tauri: fmt, clippy, 193 Rust tests and the app tests pass), `HistoryTest/runs/2026-12-07_093027Z_volunteer_781193c` (fail: only `test_volunteer_options.py`, 3 tests, from main PR 683's `--offer-relay`; red on main too; the other suites pass); after main (0f7a1131, with the `--offer-relay` options fix) was merged in, all pass: `HistoryTest/runs/2026-12-07_093237Z_volunteer_01ab6ed`, `HistoryTest/runs/2026-12-07_093302Z_gateway_01ab6ed`, `HistoryTest/runs/2026-12-07_093557Z_desktop_01ab6ed`.
+
 ## 2026-12-07 - Directory rendezvous accepts the TURN fields (follow-up to PR 688)
 
 ### Fixed

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9dae81e271712391648f1ccf99c808b4f1d84c7ecee5f1eeba56649c3132709b",
+   "size": 1299
+  },
+  "command.txt": {
+   "sha256": "3bf2455cbc90df9048ba22d9fba10e376d135de45987ed1f41af469a30a22f2c",
+   "size": 217
+  },
+  "environment.md": {
+   "sha256": "77dca580d39209729b638c9e685b80d12ed1180c598742f056fe68d025924443",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "d55ad0ce248394626f6e7d355b16db452f714ee5f2ddcb21c0d539afec26d3d7",
+   "size": 8462
+  },
+  "results/summary.txt": {
+   "sha256": "f852c0900f120af506aaef73a23f5f44cd23c0cb1943964cfec44cdda254a98b",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aa33140fd01c97ddfb43293948bd0b0537a28729ca35295fd39b7b1d11013bfd",
+  "run_id": "2026-12-07_093133Z_api-docs_fd166c9"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "01ab6ed272c161bd07a81ad6280b1a8616787ac4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T09:32:37Z",
+  "dirty": false,
+  "duration_s": 20.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_093237Z_volunteer_01ab6ed",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 122,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-039 follow-up after main 0f7a1131 merged in: volunteer setup suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

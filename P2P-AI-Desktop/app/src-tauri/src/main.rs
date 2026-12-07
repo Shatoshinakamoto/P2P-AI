@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these seventy-one commands exist (five set up the bundled files and the Windows VM help; ten are the Account page's, src/account_cmds.rs; three are the split model's); no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these seventy-two commands exist (five set up the bundled files and the Windows VM help; ten are the Account page's, src/account_cmds.rs; three are the split model's); no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -474,6 +474,40 @@ async fn slot_board(dir: String) -> Result<p2p_desktop_core::orch::SlotBoard, St
     })
     .await
     .map_err(|_| "the slot board stopped unexpectedly".to_string())?
+}
+
+/// Lifts a key's block or frees a slot node's place on a Dev-Orchestrator (ADR-039 follow-up; Gateway view).
+///
+/// * `peer_id` -- 40 lowercase hex, checked in the core before any request (CWE-20).
+/// * `action` -- `unblock` or `release`; anything else is refused (a fixed set, CWE-20).
+///
+/// Security: as [`slot_board`]: the admin key stays in Rust, the call goes to 127.0.0.1 over TLS to the stack's own
+/// CA only; the webview picks only which of two fixed routes and which listed node (CWE-522, NIST SC-8, AC-3).
+#[tauri::command]
+async fn slot_action(dir: String, peer_id: String, action: String) -> Result<(), String> {
+    let d = setup_dir(&dir)?;
+    let act = match action.as_str() {
+        "unblock" => p2p_desktop_core::orch::SlotAction::Unblock,
+        "release" => p2p_desktop_core::orch::SlotAction::Release,
+        _ => return Err("the action must be unblock or release".to_string()),
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| a.slot_action(act, &peer_id))
+            .map_err(|e| match e {
+                p2p_desktop_core::admin::AdminError::Status(404) => match act {
+                    p2p_desktop_core::orch::SlotAction::Unblock => {
+                        "this key is no longer blocked".to_string()
+                    }
+                    p2p_desktop_core::orch::SlotAction::Release => {
+                        "this node is no longer on the slot board".to_string()
+                    }
+                },
+                e => e.to_string(),
+            })
+    })
+    .await
+    .map_err(|_| "the slot action stopped unexpectedly".to_string())?
 }
 
 /// Reads the gateway's task boards (NR-11 sync fabric; Gateway view, read-only): the list, and one board when `name`
@@ -2559,6 +2593,7 @@ fn main() {
             issue_join,
             nodes,
             slot_board,
+            slot_action,
             fabric_boards,
             set_approval,
             keys,

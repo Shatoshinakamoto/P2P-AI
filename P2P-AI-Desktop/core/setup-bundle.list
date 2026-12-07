@@ -325,6 +325,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/orchestration_plan_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/orchestration_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/orchestrator.go
+644 P2P-AI-Gateways/Go/internal/gateway/orchestrator_blocks.go
+644 P2P-AI-Gateways/Go/internal/gateway/orchestrator_blocks_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/orchestrator_slots.go
 644 P2P-AI-Gateways/Go/internal/gateway/orchestrator_slots_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/orchestrator_test.go
@@ -722,6 +724,8 @@
 644 P2P-AI-Nodes/Go/internal/reach/responder.go
 644 P2P-AI-Nodes/Go/internal/reach/stun.go
 644 P2P-AI-Nodes/Go/internal/reach/tunnel.go
+644 P2P-AI-Nodes/Go/internal/reach/turn.go
+644 P2P-AI-Nodes/Go/internal/reach/turn_test.go
 644 P2P-AI-Nodes/Go/internal/sandbox/codex.go
 644 P2P-AI-Nodes/Go/internal/sandbox/codex_linux.go
 644 P2P-AI-Nodes/Go/internal/sandbox/codex_linux_run_test.go
