@@ -77,11 +77,12 @@ type pendingCredit struct {
 type contribRecord struct {
 	Months  map[string]*contribMonth `json:"months"` // served work by month (MonthKey)
 	Pending []pendingCredit          `json:"pending"`
-	Balance int64                    `json:"balance"` // earned and not spent
-	Earned  int64                    `json:"earned"`  // all time
-	Spent   int64                    `json:"spent"`   // all time
-	Voided  int64                    `json:"voided"`  // all time
-	Charged map[string]int64         `json:"charged"` // overage already taken from the balance, by month
+	Balance int64                    `json:"balance"`         // earned and not spent
+	Earned  int64                    `json:"earned"`          // all time
+	Spent   int64                    `json:"spent"`           // all time
+	Voided  int64                    `json:"voided"`          // all time
+	Bonus   int64                    `json:"bonus,omitempty"` // all time, P11-8 solved-run bonus granted (pending or not)
+	Charged map[string]int64         `json:"charged"`         // overage already taken from the balance, by month
 }
 
 type contribMonth struct {
@@ -155,6 +156,30 @@ func (l *creditLedger) served(key, node string, tokens int64) {
 	}
 	m.Tokens += tokens
 	m.Requests++
+	l.addPendingLocked(r, node, tokens, now)
+}
+
+// bonus adds tokens of P11-8 solved-run bonus (run_bonus.go) for work node did as pending credit of contributor key.
+// Unlike served it does not count as served work in the monthly record; it waits out the same holding period and is
+// voided by a strike against node like any pending credit.
+func (l *creditLedger) bonus(key, node string, tokens int64) {
+	if tokens <= 0 || !contributorKeyRe.MatchString(key) {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	r := l.recLocked(key)
+	if r == nil {
+		return
+	}
+	now := l.now().Unix()
+	l.matureLocked(r, now)
+	r.Bonus += tokens
+	l.addPendingLocked(r, node, tokens, now)
+}
+
+// addPendingLocked appends tokens node earned as a pending credit of r. Caller holds l.mu.
+func (l *creditLedger) addPendingLocked(r *contribRecord, node string, tokens int64, now int64) {
 	// SECURITY: bounded pending list (CWE-770). When full, the newest entry of the same node takes the tokens and
 	// its time moves forward: the whole entry then waits the full holding period again (never sooner).
 	if n := len(r.Pending); n > 0 && (n >= maxPendingCredits || (r.Pending[n-1].Node == node && now-r.Pending[n-1].At < 3600)) {
@@ -241,7 +266,7 @@ func (l *creditLedger) view(key string) Map {
 	if m := r.Months[MonthKey()]; m != nil {
 		served = Map{"tokens": m.Tokens, "requests": m.Requests}
 	}
-	return Map{"balance": r.Balance, "pending": pending, "earned": r.Earned, "spent": r.Spent, "voided": r.Voided,
+	return Map{"balance": r.Balance, "pending": pending, "earned": r.Earned, "spent": r.Spent, "voided": r.Voided, "bonus": r.Bonus,
 		"served_this_month": served, "hold_days": round2(float64(l.holdSec) / 86400)}
 }
 
@@ -286,14 +311,25 @@ func countOf(v any) float64 {
 // creditServed books the answer res that node n gave for body to n's contributor, when credits are on and n's
 // approval names one. Checks (canaries, duplicates) earn nothing.
 func (g *Gateway) creditServed(n *Node, body, res Map, isCheck bool) {
-	if g.credits == nil || isCheck || g.attach == nil || g.attach.approvals == nil || !n.Attached || n.relayHome != "" {
+	if isCheck {
 		return
+	}
+	if key := g.contributorOf(n); key != "" {
+		g.credits.served(key, n.Name, creditTokens(body, res))
+	}
+}
+
+// contributorOf is the contributor key named in model node n's approval, or "" when credits are off or n earns none
+// (not attached, relayed from another gateway, or no contributor in its approval).
+func (g *Gateway) contributorOf(n *Node) string {
+	if g.credits == nil || n == nil || g.attach == nil || g.attach.approvals == nil || !n.Attached || n.relayHome != "" {
+		return ""
 	}
 	appr, ok := g.attach.approvalOf(n.attachPeer)
-	if !ok || appr.ContributorKey == "" {
-		return
+	if !ok {
+		return ""
 	}
-	g.credits.served(appr.ContributorKey, n.Name, creditTokens(body, res))
+	return appr.ContributorKey
 }
 
 // creditsView is key id's credits for the usage reports, or nil when credits are off or it has none.

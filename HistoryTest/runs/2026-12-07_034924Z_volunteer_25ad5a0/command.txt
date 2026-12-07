@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c for t in dev_orchestrator upstreams roles gateway_sandbox join reach options hardware; do python3 -I scripts/test_volunteer_$t.py || exit 1; done

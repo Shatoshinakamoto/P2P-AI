@@ -221,6 +221,18 @@ services:
       GATEWAY_DISCOVERY_ATTACH_URL: ${GATEWAY_DISCOVERY_ATTACH_URL:-}
       GATEWAY_DISCOVERY_ENROLLMENT: ${GATEWAY_DISCOVERY_ENROLLMENT:-closed}
       GATEWAY_DISCOVERY_TLS_PIN: ${GATEWAY_DISCOVERY_TLS_PIN:-off}
+      # ADR-039 M4 (setup.sh --role dev-orchestrator): the owner's private hub. The gateway refuses to start when anything
+      # opens it to other people (orchestrator.go); the slot caps can only be lowered (--slots). Empty = the gateway's
+      # own defaults. Default role: gateway.
+      GATEWAY_ROLE: ${GATEWAY_ROLE:-gateway}
+      GATEWAY_ORCH_SLOTS_BIG_NEXUS: ${GATEWAY_ORCH_SLOTS_BIG_NEXUS:-}
+      GATEWAY_ORCH_SLOTS_BIG_OLLAMA: ${GATEWAY_ORCH_SLOTS_BIG_OLLAMA:-}
+      GATEWAY_ORCH_SLOTS_MEDIUM_NEXUS: ${GATEWAY_ORCH_SLOTS_MEDIUM_NEXUS:-}
+      GATEWAY_ORCH_SLOTS_MEDIUM_OLLAMA: ${GATEWAY_ORCH_SLOTS_MEDIUM_OLLAMA:-}
+      GATEWAY_ORCH_SLOTS_SMALL_NEXUS: ${GATEWAY_ORCH_SLOTS_SMALL_NEXUS:-}
+      GATEWAY_ORCH_SLOTS_SMALL_OLLAMA: ${GATEWAY_ORCH_SLOTS_SMALL_OLLAMA:-}
+      GATEWAY_ORCH_SLOTS_TOOLS: ${GATEWAY_ORCH_SLOTS_TOOLS:-}
+      GATEWAY_ORCH_SLOTS_TOOLS_PER_OS: ${GATEWAY_ORCH_SLOTS_TOOLS_PER_OS:-}
       # ADR-037 P3: where tools run (setup.sh --tool-host: any, gateway or tools-node) and the gateway's own tools node
       # by peer id (setup.sh --gateway-sandbox tools-node; routed at trust private). Never below a call's trust level.
       GATEWAY_TOOL_HOST: ${GATEWAY_TOOL_HOST:-any}

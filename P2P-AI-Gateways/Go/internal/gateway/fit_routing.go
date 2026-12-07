@@ -143,12 +143,13 @@ func fitRates(n *Node, model string) (decode, prefill float64, source string, di
 }
 
 // fitTime is the predicted completion time in seconds, or NaN when no rate is known. Caller holds r.mu.
-func fitTime(n *Node, model string, prompt, out int) float64 {
+func fitTime(n *Node, model string, prompt, out int, host map[string]int) float64 {
 	decode, prefill, _, _ := fitRates(n, model)
 	if decode <= 0 {
 		return math.NaN()
 	}
-	t := float64(out)/decode + float64(n.Inflight)*float64(out)/decode
+	// NR-15 host budget: work in flight on every node of the same machine shares its bandwidth (fit_host.go).
+	t := float64(out)/decode + float64(fitInflightOf(n, host))*float64(out)/decode
 	if prefill > 0 {
 		t += float64(prompt) / prefill
 	}
@@ -156,7 +157,7 @@ func fitTime(n *Node, model string, prompt, out int) float64 {
 }
 
 // fitOrder reorders each contiguous same-tier run of finals by fitTime, stably. Caller holds r.mu.
-func fitOrder(finals []*Node, model string, prompt, out int) []*Node {
+func fitOrder(finals []*Node, model string, prompt, out int, host map[string]int) []*Node {
 	out2 := append([]*Node(nil), finals...)
 	for i := 0; i < len(out2); {
 		j := i + 1
@@ -168,7 +169,7 @@ func fitOrder(finals []*Node, model string, prompt, out int) []*Node {
 			ts := make(map[*Node]float64, len(tier))
 			known := []float64{}
 			for _, n := range tier {
-				ts[n] = fitTime(n, model, prompt, out)
+				ts[n] = fitTime(n, model, prompt, out, host)
 				if !math.IsNaN(ts[n]) {
 					known = append(known, ts[n])
 				}
@@ -204,7 +205,7 @@ func (g *Gateway) fitRoute(c *Canon, finals []*Node) []*Node {
 	prompt := EstimateTokens(msgText(c.Messages))
 	g.Reg.mu.Lock()
 	defer g.Reg.mu.Unlock()
-	return fitOrder(finals, c.Model, prompt, out)
+	return fitOrder(finals, c.Model, prompt, out, fitHostInflight(g.Reg.Nodes))
 }
 
 // handleFitView is GET /v1/admin/fit: claimed and measured rates per node and model, kept apart.

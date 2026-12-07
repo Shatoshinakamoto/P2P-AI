@@ -394,3 +394,45 @@ P2P_OPEN_ENROLLMENT=1\nP2P_DISCOVERY_DIRECTORIES=https://dir.example.org\nP2P_JO
     assert!(!c.values.contains_key("advert-directories"));
     assert!(!c.values.contains_key("open-enrollment"));
 }
+
+/// ADR-039 M4: a Dev-Orchestrator's switch and slot caps come back, and build the same setup arguments.
+#[test]
+fn dev_orchestrator_comes_back() {
+    let cat = catalog();
+    let env = "COMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=0\nP2P_PUBLIC_HOST=orch.example.org\n\
+               P2P_GATEWAY_ROLE=dev-orchestrator\nP2P_ORCH_SLOTS=big-ollama=2,tools=4\n";
+    let c = from_env(&cat, env).unwrap();
+    assert_eq!(c.role, "gateway");
+    assert_eq!(c.values["dev-orchestrator"], json!(true));
+    assert_eq!(c.values["slots"], json!("big-ollama=2,tools=4"));
+    let req = Request {
+        role: c.role.clone(),
+        values: c.values.clone(),
+        confirmed: ["dev-orchestrator".to_string()].into_iter().collect(),
+        ..Default::default()
+    };
+    let args = build_args(&cat, &req).unwrap();
+    assert!(args.contains(&"--dev-orchestrator".to_string()));
+    let i = args.iter().position(|a| a == "--slots").unwrap();
+    assert_eq!(args[i + 1], "big-ollama=2,tools=4");
+    // SECURITY: only the exact value ticks it; a damaged value or a plain gateway leaves it off (CWE-20).
+    for bad in [
+        "P2P_GATEWAY_ROLE=Dev-Orchestrator\n",
+        "P2P_GATEWAY_ROLE=gateway\n",
+        "",
+    ] {
+        let c = from_env(
+            &cat,
+            &format!("COMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=0\n{bad}"),
+        )
+        .unwrap();
+        assert!(!c.values.contains_key("dev-orchestrator"), "{bad}");
+    }
+    // A slot list setup.sh would refuse in shape is dropped.
+    let c = from_env(
+        &cat,
+        "COMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=0\nP2P_GATEWAY_ROLE=dev-orchestrator\nP2P_ORCH_SLOTS=tools=1;x\n",
+    )
+    .unwrap();
+    assert!(!c.values.contains_key("slots"));
+}

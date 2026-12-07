@@ -1,3 +1,14 @@
+## 2026-12-07 — Dev-Orchestrator setup and tokenless slot invitations (ADR-039 M4)
+
+- **Type:** hardening (new setup role and join-file form built to the controls below); accepted risk (approval off)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-79, CWE-117, CWE-400, CWE-522, CWE-1188
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `deploy/volunteer/{setup.sh,compose.yml,options.json}`, `P2P-AI-Nodes/Go/internal/node/{joinfile.go,scheduler.go,upstreams.go,node.go}`, `P2P-AI-Desktop/core/src/{join.rs,issue.rs,current.rs,orch.rs,node_local.rs}`, `P2P-AI-Desktop/app/src-tauri/src/main.rs`, `P2P-AI-Desktop/app/src/{ipc.ts,components/SlotBoard.tsx,pages/Nodes.tsx,pages/Models.tsx}`
+- **What changed:** setup can make a Dev-Orchestrator; join files may carry a role, and only a Dev-Orchestrator file may leave out the token (a slot invitation); the app shows the slot board and the node's upstreams.
+- **Why it is secure now:** setup refuses everything that would open the hub to other people, as the gateway does at start (NIST AC-6, AC-3); caps can only be lowered and malformed `--slots` stop setup (CWE-1188, CWE-20, CWE-88). A slot invitation never reads the token file and is refused on a plain gateway, and a Dev-Orchestrator file can never become a node's main gateway, so a tokenless file cannot downgrade an ordinary join (CWE-522). The board and status answers are parsed into fixed types with allow-listed states and kinds, bounded lists and cleaned strings, and shown as React text only (CWE-20, CWE-79, CWE-117, CWE-400); the admin key stays in Rust.
+- **Accepted risk:** node approval is off on a Dev-Orchestrator, because a slot node waiting for approval would hold a place without working; measurement, caps, leases, per-address limits, public trust for slot nodes and the key block list are the gate. A slot invitation is not a secret: anyone holding it can try for a slot under those rules.
+- **Verification:** `HistoryTest/runs/2026-12-07_034812Z_node-go_25ad5a0`, `HistoryTest/runs/2026-12-07_034903Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034918Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034924Z_volunteer_25ad5a0` (all pass, cloud). PC local-ci run pending on the PR.
+
 ## 2026-12-06 — Native sandbox: Linux backend allow-list and checked program install
 
 - **Type:** hardening
@@ -18,6 +29,22 @@
 - **Why it is secure now:** a stolen password alone cannot list gateways under the victim's identity or use their caps (NIST SP 800-63B AAL2, IA-2(1)).
 - **Verification:** `HistoryTest/runs/2026-12-07_065101Z_accounts_258de49` (accounts suite pass, incl. `TestOperateNeedsMultiFactor`).
 
+## 2026-12-06 — Solved-run bonus credits and cost-aware ladder (P11-8, P11-4)
+- **Type:** hardening (new opt-in features built fail closed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-190, CWE-345, CWE-369, CWE-682, CWE-770; NIST SP 800-53 AC-4, SI-4
+- **Severity:** none (no known vulnerability; no new dependency).
+- **Affected:** new `run_bonus.go`, `ladder_index.go`; `credits.go` (bonus, contributorOf), `config.go`, `admin_ui.go`,
+  `agent_runs_exec.go`, `agent_runs.go`, `node_workspace_tools.go`, `server.go`, `run_route.go`.
+- **What changed:** the bonus is off by default, needs credits (and so reputation and node approval), and is at most
+  50 % of tokens the run already earned. A run counts as "solved" only when it ends completed and the gateway-validated
+  `is_error` of its last test result is false; nothing a model or node writes decides it. Grants are pending credits
+  that wait out the hold and are voided by a strike. Per-run tallies are bounded (64 parties, 4,096 runs, 48 h, dropped
+  at run end) and sums saturate. The index ladder only reorders nodes (never adds or drops one), reads only the same
+  validated booleans, and uses log-space maths with clamped probabilities, so no NaN or division by zero picks a route.
+- **Why it is secure now:** CWE-345 (no untrusted text drives credit or routing), CWE-770/CWE-190 (bounded state and
+  arithmetic), CWE-369/CWE-682 (numeric safety), NIST AC-4 (ordering only), SI-4 (credit still audited by checks).
+- **Verification:** `go vet ./...` and `go test ./internal/gateway/` with `ladder_index_test.go` and `run_bonus_test.go`
+  (hostile percentages, NaN, saturation, party cap, unsolved runs earn nothing); `HistoryTest/runs/2026-12-06_201839Z_gateway_c9c23a1`.
 ## 2026-12-07 — Coordinator queues: owner-only turns, bounded, off by default
 - **Type:** hardening (new opt-in routes)
 - **CVE / CWE / advisory:** none; CWE-639, CWE-862, CWE-20, CWE-117, CWE-400, CWE-770, CWE-200, CWE-532

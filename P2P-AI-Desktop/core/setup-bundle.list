@@ -187,6 +187,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/federation_ops_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_shards.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_trace_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/fit_host.go
+644 P2P-AI-Gateways/Go/internal/gateway/fit_host_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/fit_routing.go
 644 P2P-AI-Gateways/Go/internal/gateway/fit_routing_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/flow_api.go
@@ -208,6 +210,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/key_issuer.go
 644 P2P-AI-Gateways/Go/internal/gateway/key_issuer_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/kv_cache_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/ladder_index.go
+644 P2P-AI-Gateways/Go/internal/gateway/ladder_index_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_attest.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_attest_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_combine_test.go
@@ -345,6 +349,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/routing_profile_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/run_affinity.go
 644 P2P-AI-Gateways/Go/internal/gateway/run_affinity_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/run_bonus.go
+644 P2P-AI-Gateways/Go/internal/gateway/run_bonus_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/run_route.go
 644 P2P-AI-Gateways/Go/internal/gateway/runs.go
 644 P2P-AI-Gateways/Go/internal/gateway/runs_test.go

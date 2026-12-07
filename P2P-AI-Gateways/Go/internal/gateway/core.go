@@ -1158,6 +1158,8 @@ type Node struct {
 	trust atomic.Uint32
 	// Fit is the node's NR-15 fit card (fit_routing.go): a bounded claim, set once when the entry is built.
 	Fit *fitCard
+	// FitHost groups nodes on one machine for the NR-15 host bandwidth budget (fit_host.go); "" = not grouped.
+	FitHost string
 	// fitSeen is the gateway's own per-model decode measurement (fit_routing.go); guarded by Registry.mu.
 	fitSeen map[string]*fitObs
 }
