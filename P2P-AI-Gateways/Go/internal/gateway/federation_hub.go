@@ -522,7 +522,7 @@ func (h *fedHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		sendErr(w, r, e)
 		return
 	}
-	if okIP, ra := h.g.ipLimit.Allow(ip, 0, 0); !okIP {
+	if okIP, ra := h.g.ipLimit.Allow(rateKey(ip), 0, 0); !okIP { // SECURITY: an IPv6 /64 is one source (ADR-053)
 		e := newErr(429, "rate limit exceeded", "rate_limit_exceeded")
 		e.retry = ra
 		sendErr(w, r, e)

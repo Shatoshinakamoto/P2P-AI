@@ -1031,7 +1031,7 @@ func (g *Gateway) handle(rw http.ResponseWriter, r *http.Request) {
 		fail(e)
 		return
 	}
-	if ok, ra := g.ipLimit.Allow(ip, 0, 0); !ok { // pre-auth flood protection (NIST SC-5)
+	if ok, ra := g.ipLimit.Allow(rateKey(ip), 0, 0); !ok { // pre-auth flood protection (NIST SC-5); SECURITY: an IPv6 /64 is one source (ADR-053)
 		e := newErr(429, "rate limit exceeded", "rate_limit_exceeded")
 		e.retry = ra
 		fail(e)

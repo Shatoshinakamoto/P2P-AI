@@ -435,7 +435,7 @@ func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		sendErr(w, r, e)
 		return
 	}
-	limit, key := a.g.ipLimit, ip
+	limit, key := a.g.ipLimit, rateKey(ip) // SECURITY: an IPv6 /64 is one source (ADR-053)
 	if peer := a.livePeer(r); peer != "" {
 		limit, key = a.peerLimit, peer
 	}
