@@ -116,3 +116,4 @@ Go standard library only (`crypto/aes`, `crypto/cipher`, `crypto/rand`, `crypto/
 
 - [2026-12-07_122257Z_gateway_59cb2b7](../../HistoryTest/runs/2026-12-07_122257Z_gateway_59cb2b7/RUN.md): go vet, 8/8 Go gateway packages pass (receipt and memory tests), API docs 0 missing.
 - [2026-12-07_122535Z_node_59cb2b7](../../HistoryTest/runs/2026-12-07_122535Z_node_59cb2b7/RUN.md): go vet, 16/16 Go node packages pass (receipt header and forgery tests).
+- [2026-12-07_122819Z_gateway_c96b101](../../HistoryTest/runs/2026-12-07_122819Z_gateway_c96b101/RUN.md): after merging main (PR 707): go vet, 8/8 Go gateway packages pass.
