@@ -1,6 +1,6 @@
 # Turn inspector, token savings, memory and add-to-answer for the chat app (design, ADR-061)
 
-Status: **proposed** (2026-12-07). Docs only; nothing here is built. It is the gateway part of the P2P-AI-Private chat
+Status: **accepted** (2026-12-07; C1-C3 answered by the maintainer, section 9). Docs only; nothing here is built yet. It is the gateway part of the P2P-AI-Private chat
 frontend phase PRV-23i (plan items X1 memory, X3 add to the answer, X4 turn inspector, X5 token savings, X6
 embeddings, X7 session memory). The maintainer asked on 2026-12-07 to support it after scheduled prompts (ADR-059).
 Building starts after the maintainer answers the choices in section 9.
@@ -97,13 +97,16 @@ Go standard library only (node and gateway); no new browser libraries.
 * No receipt shown: the answer came from an Ollama node, or the NEXUS proxy sent no receipt headers.
 * "Add to the answer" restarts the answer: the node has no native injection (Ollama); this is expected.
 
-## 9. Choices (open; recommended answer applied meanwhile)
+## 9. Choices (all answered 2026-12-07)
 
-* **C1 who sees receipts:** A) the job's own key only (recommended); B) also admins in the dashboard.
-* **C2 add to the answer on Ollama nodes:** A) stop and continue with a new turn (recommended); B) only offer it on
-  NEXUS nodes.
-* **C3 where memories live:** A) in the browser's encrypted vault (recommended); B) also a sealed per-key store on
-  the gateway for several browsers.
+* **C1 who sees receipts:** ANSWERED ("A but include support for B"): the job's own key by default; an admin view of
+  receipts in the dashboard (allow-listed fields, never prompt or answer text) as an operator option
+  (`GATEWAY_NEXUS_RECEIPTS_ADMIN=on`).
+* **C2 add to the answer on Ollama nodes:** ANSWERED ("A but include support for B"): stop and continue with a new
+  turn on every node by default; a chat setting shows the button only when a NEXUS node is answering.
+* **C3 where memories live:** ANSWERED ("A but include support for B"): the browser's encrypted vault by default; an
+  optional sealed per-key memory store on the gateway (`GATEWAY_CHAT_MEMORY=on`, AES-256-GCM, its own key file) so
+  memories follow the person to other browsers, switched on per person in the app.
 
 ## 10. Sources
 

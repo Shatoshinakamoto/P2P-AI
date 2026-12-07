@@ -1,0 +1,11 @@
+id: 2026-12-07_112736Z_gateway-schedules_be721d2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 8
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 169.4
+commit: be721d2e71d835f56311394756ba47e285a07ed4
+machine: cloud

@@ -16,9 +16,10 @@ var (
 func swarmRuntimeRecord() map[string]any {
 	return map[string]any{"ok": true, "running": true, "key": swarmKey, "inference": true, "training": true, "grants_accept": true,
 		"models": []any{
-			map[string]any{"swarm_id": swarmIDA, "base_sha256": swarmB, "name": "qwen.gguf"},
-			map[string]any{"swarm_id": "BAD", "base_sha256": swarmB, "name": "x.gguf"},          // refused id
-			map[string]any{"swarm_id": swarmIDA, "base_sha256": swarmB, "name": "../evil.gguf"}, // refused name
+			map[string]any{"swarm_id": swarmIDA, "base_sha256": swarmB, "name": "qwen.gguf", "layers": 24.0},
+			map[string]any{"swarm_id": swarmIDA, "base_sha256": swarmB, "name": "odd.gguf", "layers": 1e9}, // layers dropped
+			map[string]any{"swarm_id": "BAD", "base_sha256": swarmB, "name": "x.gguf"},                     // refused id
+			map[string]any{"swarm_id": swarmIDA, "base_sha256": swarmB, "name": "../evil.gguf"},            // refused name
 		}}
 }
 
@@ -37,11 +38,12 @@ func TestParseSwarmRecordFailsClosed(t *testing.T) {
 		t.Fatal("bad key must give no record")
 	}
 	rec := parseSwarmRecord(swarmRuntimeRecord())
-	if rec == nil || len(rec.Models) != 1 || rec.Models[0].Name != "qwen.gguf" {
+	if rec == nil || len(rec.Models) != 2 || rec.Models[0].Name != "qwen.gguf" || rec.Models[0].Layers != 24 || rec.Models[1].Layers != 0 {
 		t.Fatalf("record %#v", rec)
 	}
 	w := toJSON(rec.wire())
-	if !strings.Contains(w, `"training":["`+swarmB+`"]`) || !strings.Contains(w, `"grants_v1":true`) {
+	// The gateway plans stage ranges from layers (found missing in the 2026-12-07 live run): sent when known only.
+	if !strings.Contains(w, `"layers":24,"name":"qwen.gguf"`) || strings.Contains(w, `"layers":0`) || !strings.Contains(w, `"training":["`+swarmB+`"]`) || !strings.Contains(w, `"grants_v1":true`) {
 		t.Fatalf("wire %s", w)
 	}
 	if _, err := parseSwarmRun(map[string]any{"model": "other.gguf", "stages": 1.0}, rec); err == nil {

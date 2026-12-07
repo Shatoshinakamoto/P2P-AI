@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Gateways/Go`, as an argument list (no shell)
+bash -c set -o pipefail; go test -count=1 -v -run "TestSchedule|TestFeedback|TestCleanComment|TestConfigSchema" ./internal/gateway/ 2>&1 | grep -E "^(=== RUN|--- |ok|FAIL|PASS)"; go test -run XXX -fuzz FuzzParseCron -fuzztime 20s ./internal/gateway/ 2>&1 | tail -3; (command -v govulncheck >/dev/null && govulncheck ./... 2>&1 | tail -5 || echo "govulncheck not installed"); cd ../.. && python3 scripts/check_api_docs.py 2>&1 | grep -A3 "^gateway-go"
