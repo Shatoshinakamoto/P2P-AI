@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fa619f075c8d8ef692ae03f0d4776cd27af361ae7914c1b35f522ddba5901da6",
+   "size": 1380
+  },
+  "command.txt": {
+   "sha256": "f9f1323c4a71850f45ce4ee78f1b4beef9d5d9bd42672158b99a78579748d27a",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "c7de5b7bcbfd039c0c2a51664af3a5059b759c00834ba0448fa3a4c6e64ffecd",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "8471d2871867f12bec6436b5bb5ce322219f76b1dd5705ca8b3b9dea967f923f",
+   "size": 1200
+  },
+  "results/summary.txt": {
+   "sha256": "a519c7bcdbf747af70a9bb52d4c189b19d2c405f3044b12ebbe0cd350d005d99",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "884af7e1bbd81461698ff650552a5ee5395c71da61d9d0b00e74239f6a1cbbb8",
+  "run_id": "2026-12-07_093237Z_volunteer_01ab6ed"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "01ab6ed272c161bd07a81ad6280b1a8616787ac4",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T09:33:02Z",
+  "dirty": false,
+  "duration_s": 168.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_093302Z_gateway_01ab6ed",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-039 follow-up after main 0f7a1131 merged in: Go gateway vet + all tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
