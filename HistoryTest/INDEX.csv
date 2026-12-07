@@ -1727,3 +1727,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_073556Z_node-go_88ff6f9,2026-12-07T07:35:56Z,node-go,88ff6f9,P2P-AI#670,cloud container,pass,12,0,7,ADR-039 M5 after 669 merged in: Go node vet + tests
 2026-12-07_073644Z_gateway_85e3ea0,2026-12-07T07:36:44Z,gateway,85e3ea0,PR 671,cloud container,pass,20,0,10,Go gateway + Go node unit suites after merging main into PR 671
 2026-12-07_073651Z_volunteer_88ff6f9,2026-12-07T07:36:51Z,volunteer,88ff6f9,P2P-AI#670,cloud container,pass,117,0,0,ADR-039 M5 after 669 merged in: volunteer setup suites
+2026-12-07_074038Z_node-go_8e76f55,2026-12-07T07:40:38Z,node-go,8e76f55,PR 671,cloud container,pass,20,0,10,Go node + gateway suites after merging main (PR 670) into PR 671
