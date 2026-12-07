@@ -1,0 +1,11 @@
+id: 2026-12-07_083018Z_native-web_6bbdb9c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 52
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 236.7
+commit: 6bbdb9ca8df0c712583e6cd83bc032f2d3e36047
+machine: cloud

@@ -1768,3 +1768,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_082511Z_desktop-ui-smoke_6cf0685,2026-12-07T08:25:11Z,desktop-ui-smoke,6cf0685,,cloud container,fail,,,,ADR-038 E5: desktop UI smoke (fails on main too before the Split check)
 2026-12-07_082543Z_native-web_96a668c,2026-12-07T08:25:43Z,native-web,96a668c,,cloud container,pass,52,0,0,"NB7 unit and component checks after merging main, re-run (cloud)"
 2026-12-07_082918Z_native-web_96a668c,2026-12-07T08:29:18Z,native-web,96a668c,,cloud container,pass,,,,"Native web tools e2e, --web brokered, after merging main (Linux, cloud)"
+2026-12-07_083018Z_native-web_6bbdb9c,2026-12-07T08:30:18Z,native-web,6bbdb9c,,cloud container,pass,52,0,0,NB7 unit and component checks after merging main with PRs 677-678 (cloud)
