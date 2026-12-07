@@ -1,3 +1,25 @@
+## 2026-12-07 — Rendezvous-only gateways in the volunteer setup and desktop app (ADR-026, option C follow-up)
+
+- **Type:** hardening (new opt-in path with its checks)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-93, CWE-918, CWE-1188, CWE-359
+- **Severity:** no CVSS (no vulnerability fixed); no dependency added, KEV not applicable.
+- **Affected:** `deploy/volunteer/{setup.sh,options.json,compose.reach-gateway.yml,compose.remote-gateway.yml}`,
+  `P2P-AI-Nodes/Go/internal/node/discovery.go`, `P2P-AI-Nodes/Go/cmd/p2pnode/main.go`,
+  `P2P-AI-Desktop/core/src/{join,issue,builtin}.rs`
+- **What changed:** a gateway behind NAT may run without a relay, reached only by hole punching. Setup refuses that
+  path with `--stun off` on either side (the agent and the sidecar would have no public address: fail closed), for a
+  remote gateway's node, without `--serve-nodes`, and with `--open-enrollment`. Rendezvous URLs keep the relay URL
+  allow-list (https host[:port], no relay names; CWE-918). The `--join auto` pick asks for punch-only gateways only
+  when STUN is set, prints the new `rendezvous=` value only after an exact-shape check, and setup re-checks it with its
+  own pattern (CWE-93, CWE-20). Join files may carry `reach_rendezvous` without relays only for a relay-name URL, and a
+  relay-name URL with neither is refused. The Built-in engine uses the public STUN set (ADR-037 default; the STUN
+  operators see the public address, CWE-359, as already accepted for `--stun public`).
+- **Why it is secure now:** allow-listed inputs at each boundary (OWASP ASVS V5.1, NIST SI-10), fail-closed defaults
+  (NIST CM-6, CWE-1188), and no change to TLS, pins or enrollment: the node still verifies the gateway end to end.
+  **SECURITY-WARNING (accepted risk):** no relay fallback; a symmetric NAT on either side means no connection, and
+  punching from a Docker bridge adds Docker's NAT. Documented in reach-rendezvous.md section 4.2.
+- **Verification:** `HistoryTest/runs/2026-12-07_090844Z_reach-c-setup_0517f1a` (pass).
+
 ## 2026-12-07 — Rendezvous-only adverts with STUN servers (ADR-026, option C)
 
 - **Type:** hardening (protocol extension with its input checks)

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bf822b6b9b35b9aa7d407ec91a4f3421e0a2e30d2e5403be6e4dee223f9000f3",
+   "size": 1946
+  },
+  "command.txt": {
+   "sha256": "30c0900919840c69dd1785709f5e9bfe648dbd48c64f82c6bd0737882cd4593b",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "f45864f8b07ef3b8db614fe41d3947865d99aadd37928a3035f10e8f24634926",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "6fec1a21ec74bb3b4ee560b53f6af90f6520c0f0ab94c8ceb44f6baae10f5fdf",
+   "size": 11531
+  },
+  "results/summary.txt": {
+   "sha256": "c8f7d9cfb3ec89f6cf6344c286a5df211ba6cc58b5a019bf7e56abaf5a7c07ab",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29d4195b8645d26597b68c137ef301faf43c538ff825453910379f8a67dce753",
+  "run_id": "2026-12-07_084438Z_reach-abc-merged_22832f6"
+ },
+ "run": {
+  "area": "reach-c-setup",
+  "branch_or_pr": "claude/project-thread-1k8n99",
+  "collected_utc": "",
+  "commit": "0517f1a71a00fe71730d5fd9bf896c9f47a18bc7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T09:08:44Z",
+  "dirty": false,
+  "duration_s": 157.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_090844Z_reach-c-setup_0517f1a",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 68,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W5 network reach thread, type C setup follow-up",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rendezvous-only gateways: setup.sh, p2pnode pick, desktop core and UI smoke",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
