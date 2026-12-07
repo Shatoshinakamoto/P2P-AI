@@ -177,6 +177,9 @@ type Gateway struct {
 	// presets: NR-13 RS-2d stored routing studio presets (routing_presets.go); nil unless GATEWAY_ROUTING_PROFILES=on.
 	presets     *presetStore
 	presetsOnce sync.Once
+	// grants: NR-13 RS-2b master scope grants (master_grants.go); nil unless GATEWAY_MASTER_GRANTS=on.
+	grants     *masterGrantState
+	grantsOnce sync.Once
 }
 
 func New(cfg Config) *Gateway {
@@ -952,6 +955,19 @@ func (g *Gateway) handle(rw http.ResponseWriter, r *http.Request) {
 }
 
 func (g *Gateway) auth(ip string, r *http.Request, admin bool) (*APIKey, *apiErr) {
+	// NR-13 RS-2b: a master-signed scope grant instead of a key (master_grants.go); scoped like admin_scopes.go.
+	if gk, ge, handled := g.masterGrantAuth(r, time.Now()); handled {
+		if ge != nil {
+			g.fails.Failure(ip)
+			g.metrics.observeAuthFailure()
+			return nil, ge
+		}
+		infoOf(r.Context()).update(func(x *reqInfo) { x.keyID = gk.ID })
+		if e := g.adminScopeCheck(gk, r); e != nil {
+			return nil, e
+		}
+		return gk, nil
+	}
 	tok := bearer(r)
 	k := g.Keys.Authenticate(tok)
 	if k == nil {
@@ -1193,6 +1209,12 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleAgentRuns(w, r, ip)
 	case p == "/v1/admin/fit":
 		return g.handleFitView(w, r) // NR-15 (fit_routing.go); adminGuard already checked the key
+	case p == masterGrantsRoute || p == masterGrantsRoute+"/revoke":
+		k, e := g.auth(ip, r, true) // NR-13 RS-2b (master_grants.go); second check, revoke needs full admin
+		if e != nil {
+			return e
+		}
+		return g.handleMasterGrants(w, r, k)
 	case p == presetsRoute || strings.HasPrefix(p, presetsRoute+"/"):
 		return g.handleRoutingPresets(w, r) // NR-13 RS-2d (routing_presets.go); adminGuard already checked the key
 	case p == "/v1/admin/engine/shadow":

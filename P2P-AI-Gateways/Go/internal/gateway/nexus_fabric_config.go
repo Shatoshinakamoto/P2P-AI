@@ -61,6 +61,12 @@ type FabricConfig struct {
 	// AdminScopes (off|on, default off; GATEWAY_ADMIN_SCOPES): NR-13 RS-2a lets keys with role admin_observe or
 	// admin_propose use their read-only / dry-run admin routes (admin_scopes.go). Off: such keys are refused.
 	AdminScopes string
+	// MasterGrants (off|on; GATEWAY_MASTER_GRANTS), MasterGrantKeys (GATEWAY_MASTER_GRANT_KEYS, 1-2 pinned 64-hex
+	// Ed25519 keys) and MasterGrantsRevoked (GATEWAY_MASTER_GRANTS_REVOKED, grant ids): NR-13 RS-2b, the owner's
+	// opt-in to master-signed observe/propose grants (master_grants.go). Needs GATEWAY_ADMIN_SCOPES=on.
+	MasterGrants        string
+	MasterGrantKeys     string
+	MasterGrantsRevoked string
 }
 
 // defaultFabric returns the documented defaults (all features off). SizeMixed equals SizeNexus, as when read from the
@@ -111,6 +117,9 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.RoutingProfiles = strings.ToLower(strings.TrimSpace(g("ROUTING_PROFILES", "off")))
 	f.RoutingProfilesFile = strings.TrimSpace(g("ROUTING_PROFILES_FILE", ""))
 	f.AdminScopes = strings.ToLower(strings.TrimSpace(g("ADMIN_SCOPES", "off")))
+	f.MasterGrants = strings.ToLower(strings.TrimSpace(g("MASTER_GRANTS", "off")))
+	f.MasterGrantKeys = strings.TrimSpace(g("MASTER_GRANT_KEYS", ""))
+	f.MasterGrantsRevoked = strings.TrimSpace(g("MASTER_GRANTS_REVOKED", ""))
 	return f, firstErr
 }
 
@@ -146,6 +155,9 @@ func (f FabricConfig) validate() error {
 	case "", "off", "on":
 	default:
 		return errors.New("GATEWAY_ADMIN_SCOPES must be off or on")
+	}
+	if err := f.validateMasterGrants(); err != nil {
+		return err
 	}
 	switch f.Boards {
 	case "", "off", "local", "shared":

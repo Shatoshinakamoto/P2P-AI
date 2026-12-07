@@ -338,6 +338,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/fit-card-routing.md](features/fit-card-routing.md) | Fit-card routing: order nodes by predicted completion time from fit cards and measured rates (NR-15, built 2026-12-07, opt-in) |
 | [features/routing-presets-endpoint.md](features/routing-presets-endpoint.md) | Routing presets on the gateway: check and store routing studio presets (NR-13 RS-2d, built 2026-12-07, opt-in) |
 | [features/admin-scopes.md](features/admin-scopes.md) | Scoped admin keys: admin_observe and admin_propose (NR-13 RS-2a, built 2026-12-07, opt-in) |
+| [features/master-scope-grants.md](features/master-scope-grants.md) | Master scope grants: owner opt-in to master-signed observe/propose access (NR-13 RS-2b, built 2026-12-07, opt-in) |
 | [commands/engine-replay.md](commands/engine-replay.md) | `engine-replay`: compare engine routing off vs auto on a trace and fleet file (NR-14) |
 | [features/foreman-run-grants.md](features/foreman-run-grants.md) | Foreman run grants: tools nodes run agent loops and make scoped model calls through the gateway (NR-10, built 2026-12-05/06, opt-in; Go node loop with file tools) |
 | [features/sync-fabric.md](features/sync-fabric.md) | Sync fabric building blocks (NR-11, built 2026-12-05; inventory digests on the federation link wired): hybrid logical clocks, CRDT task boards with claims, Merkle anti-entropy digests, signed replay-checked envelopes |

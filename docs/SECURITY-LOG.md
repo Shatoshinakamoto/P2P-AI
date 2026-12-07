@@ -1,3 +1,18 @@
+## 2026-12-07 — Master scope grants (NR-13, RS-2b)
+- **Type:** hardening (new opt-in remote admin read path with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-347, CWE-294, CWE-345, CWE-863, CWE-269, CWE-770, CWE-209
+- **Severity:** n/a. This closes the Private threat model's residual risk that the opt-in must come from the
+  gateway owner.
+- **Affected:** gateway `master_grants.go`, `server.go` (auth, route), config; off by default
+- **What changed:** Ed25519 grants from owner-pinned keys, with their own signing domain. Each grant is bound to one
+  gateway id, limited to observe or propose, and lasts at most 30 days. Each request needs a proof by the grant's
+  session key with a 60 s window and a one-time nonce. Failures count toward the auth lockout. Owners can revoke
+  grants locally, and only a full local admin key can revoke.
+- **Why it is secure now:** grants never include apply, and the route allow-list stays in `admin_scopes.go` (NIST
+  AC-6). Authenticity and integrity come from the signatures (NIST IA-3, SC-13, SI-7). Replay is refused (CWE-294).
+  **Accepted risk:** route revocation is lost on restart unless the owner also adds the id to the setting.
+- **Verification:** `HistoryTest/runs/2026-12-07_045127Z_gateway_4067a45`.
+
 ## 2026-12-07 — Scoped admin keys (NR-13, RS-2a)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-269, CWE-862, CWE-22

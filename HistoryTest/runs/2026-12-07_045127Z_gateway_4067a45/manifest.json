@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "10f248d62b5f197ad17aebf08e012e10b7b269bc0309d4451235b32c7d757107",
+   "size": 1890
+  },
+  "command.txt": {
+   "sha256": "571bbffa936b8c5d3b75c40a1a8aa647ce59234df41ae9c7c87ba59bfb3a5a82",
+   "size": 237
+  },
+  "environment.md": {
+   "sha256": "d677faa39d07147bed970b8b0d61f32faaa733d0c20957eb0a883132bdd052d4",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a9d8824b763513f17bbfe9fbc093d02fbc43958fb135d6cc1b2f0b6364423638",
+   "size": 1166
+  },
+  "results/summary.txt": {
+   "sha256": "451289738cce606d46f68af08abb435fe49daa7c3a5c2437f3b244de064c8642",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "22483ae4d6ef68351854155d086a85fbaccb3c8a6f7b07a913913e31f66e0fa4",
+  "run_id": "2026-12-07_044156Z_gateway_47026a9"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4067a45c23b75db4f70106ea7edd0b5e1d6beb35",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T04:51:27Z",
+  "dirty": true,
+  "duration_s": 140.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_045127Z_gateway_4067a45",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-13 RS-2b: master-signed observe/propose scope grants (GATEWAY_MASTER_GRANTS=on), full gateway suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

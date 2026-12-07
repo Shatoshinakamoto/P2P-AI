@@ -1,0 +1,18 @@
+--- PASS: TestAdminScopesInertWhileOff (0.00s)
+--- PASS: TestAdminScopesObserveAndPropose (0.02s)
+--- PASS: TestAdminScopeAllowList (0.00s)
+--- PASS: TestMasterGrantObserveAndPropose (0.01s)
+--- PASS: TestMasterGrantRefusals (0.01s)
+--- PASS: TestMasterGrantsOffAndSettings (0.00s)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.088s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/engine-replay	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.062s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/p2p-accounts	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	0.874s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.213s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	0.035s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	133.650s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	0.004s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	0.845s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.142s
