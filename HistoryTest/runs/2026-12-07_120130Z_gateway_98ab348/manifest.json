@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ebccda6c109fb96346247f9bd37ba64ef3015afd05942f2d20beb4d11c4dd45b",
+   "size": 1387
+  },
+  "command.txt": {
+   "sha256": "96673c4a874e62c6a4abaf61de443dea71be607159baef6ec1639c161029048a",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "e99d1ce96675ae489111d914dd6c40303d1c68f9dd99d7451be6bb2b23c50f10",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "b07b543b74b87f947f587e4372b448f5d21685340cfe906ab752e39c70d0020e",
+   "size": 1222
+  },
+  "results/summary.txt": {
+   "sha256": "37102530a87af497af7fae3074d4f9523abd4bd72a830ecf4e539b0362e4428f",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "84129b4e6ecefa9aec584875f1d39f4207d59729e68158d7bc6e2336231c3f2f",
+  "run_id": "2026-12-07_115400Z_gateway_8f647b7"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-3srx2a",
+  "collected_utc": "",
+  "commit": "98ab348aa0443e5a8657069f82ed0c114e3d18d3",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T12:01:30Z",
+  "dirty": false,
+  "duration_s": 158.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_120130Z_gateway_98ab348",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude-thread",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway: run.child_waiting",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -140,6 +140,10 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](..
 | `POST` | `/v1/projects/{id}/flow/validate` | viewer | Check a candidate file `{text, path? \| format?, convert_to?}` against this project's policy; optional conversion to another form | |
 | `GET` | `/v1/projects/{id}/flow/settings` | viewer | The owner's flow settings, the gateway ceiling and the effective result | |
 | `PUT` | `/v1/projects/{id}/flow/settings` | owner | Replace the owner's flow settings (`copy_kinds`, `sync_methods`, `public`, `allow_registries`, `auto_writes`, `auto_exec`, `default_preset`, `persist_universal`, `windows_backends`, `linux_backends`) | |
+| `GET` | `/v1/projects/{id}/approval-window` | member | This key's approval window in the project (open, mode, ends_at, approved_calls) and the gateway's lengths and modes | `APPROVAL_WINDOW`; [approval-window-run-trees.md](../features/approval-window-run-trees.md) |
+| `POST` | `/v1/projects/{id}/approval-window` | owner or editor (owner only when `owner_only`) | Open or replace this key's window `{minutes: 15\|30\|60 (120\|240 with APPROVAL_WINDOW_LONG), mode?: writes_checks\|writes_only\|any_command}` | `APPROVAL_WINDOW` |
+| `DELETE` | `/v1/projects/{id}/approval-window` | member | Close this key's window now | `APPROVAL_WINDOW` |
+| `PUT` | `/v1/projects/{id}/approval-window/settings` | owner | `{owner_only: true\|false}`: only the owner may open windows in this project | `APPROVAL_WINDOW` |
 | `POST` | `/v1/projects/{id}/drafts` | editor | Start a draft line from the current main version `{label?}`; at most 16 per project | [project-drafts.md](../features/project-drafts.md) |
 | `GET` | `/v1/projects/{id}/drafts` | viewer | List drafts, newest first, with `main_version` and `main_moved` | |
 | `GET` | `/v1/projects/{id}/drafts/{draft_id}` | viewer | One draft | |
@@ -174,11 +178,11 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](..
 
 | Method | Path | Auth | What it does | Needs / more |
 |---|---|---|---|---|
-| `POST` | `/v1/agents/runs` | project viewer; editor for write tools | Start a durable agent run `{project_id, model, messages, tools?, bundle?, os?, max_steps?, connectors?, connector_trust?, connector_approvals?, max_connector_calls?}`; answers 202; `connectors` adds the tools of signed-in connectors ([chat-connectors.md](../features/chat-connectors.md)); `os` is `linux`, `windows` or `macos` (a Linux baseline, labelled `os_baseline` in the run view); 409 `copy_os_mismatch` when `os` is not the copy's system | `AGENT_RUNS`; [agent-runs.md](../features/agent-runs.md) |
-| `GET` | `/v1/agents/runs` | key | The key's runs, newest first, `?limit=` | `AGENT_RUNS` |
+| `POST` | `/v1/agents/runs` | project viewer; editor for write tools | Start a durable agent run `{project_id, model, messages, tools?, bundle?, os?, max_steps?, connectors?, connector_trust?, connector_approvals?, max_connector_calls?, parent_run?}`; answers 202; `parent_run` links the run under another run of the same key and `spawn_agent` in `tools` offers helper runs when `GATEWAY_SPAWN_AGENT` is on ([approval-window-run-trees.md](../features/approval-window-run-trees.md)); `connectors` adds the tools of signed-in connectors ([chat-connectors.md](../features/chat-connectors.md)); `os` is `linux`, `windows` or `macos` (a Linux baseline, labelled `os_baseline` in the run view); 409 `copy_os_mismatch` when `os` is not the copy's system | `AGENT_RUNS`; [agent-runs.md](../features/agent-runs.md) |
+| `GET` | `/v1/agents/runs` | key | The key's runs, newest first, `?limit=`; `?parent=<run or mission id>` lists the runs under one parent | `AGENT_RUNS` |
 | `GET` | `/v1/agents/runs/{id}` | the run's key or admin | State, counters, final answer | |
 | `GET` | `/v1/agents/runs/{id}/events` | the run's key or admin | Event log as SSE, replay with `Last-Event-ID` or `?after=` | |
-| `POST` | `/v1/agents/runs/{id}/cancel` | the run's key or admin | Stop the run and the node job it waits on | |
+| `POST` | `/v1/agents/runs/{id}/cancel` | the run's key or admin | Stop the run and the node job it waits on; `?tree=1` (the run's key only) also stops its child runs | |
 | `GET` | `/v1/agents/runs/{id}/tools` | the run's key or admin | Tool policy and every call's outcome | |
 | `GET` | `/v1/agents/runs/{id}/approvals` | the run's key | The write call waiting for a decision | |
 | `POST` | `/v1/agents/runs/{id}/approvals` | the run's key | Approve or reject it `{approval_id, decision, arguments_sha256}` | |

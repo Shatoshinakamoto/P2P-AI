@@ -1,6 +1,7 @@
 # Time-boxed approval window and run trees for the chat app (design, ADR-060)
 
-Status: **accepted** (2026-12-07; B1-B4 answered by the maintainer, section 9). Docs only; nothing here is built yet. It is the gateway part of the P2P-AI-Private chat
+Status: **accepted** (2026-12-07; B1-B4 answered by the maintainer, section 9). **BW1 and BW2 built** on the Go gateway
+(2026-12-07, guide [approval-window-run-trees.md](approval-window-run-trees.md)); BW3 (chat app) is in P2P-AI-Private. It is the gateway part of the P2P-AI-Private chat
 frontend phase PRV-23g part 2 (plan items A9 "bypass window" and A4 "subagents under their parent"). The maintainer
 asked on 2026-12-07 to work on it after scheduled prompts (ADR-059). Building starts after the maintainer answers
 the choices in section 9; the recommended answers are shown as the planned behaviour.
@@ -114,4 +115,4 @@ offered as an option (the same reading as ADR-058 and ADR-059).
 
 ## 10. Test evidence
 
-None yet (docs only).
+See [approval-window-run-trees.md](approval-window-run-trees.md) section 8.

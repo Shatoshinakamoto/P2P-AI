@@ -332,7 +332,8 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 			g.agentStop(ctx, id, "")
 			return
 		}
-		if step > run.MaxSteps {
+		// The steps of helper runs (spawn_agent, run_tree.go) count against this run's max_steps (shared limits, B4).
+		if step+g.agents.childSteps(id) > run.MaxSteps {
 			g.agents.finish(id, agentFailed, "max_steps", nil)
 			return
 		}
@@ -527,6 +528,24 @@ func (g *Gateway) agentBudgetedCall(ctx context.Context, run *agentRun, step, n 
 	t, ok := allowed[c.name]
 	if !ok || c.args == nil {
 		return g.agentToolCall(ctx, run, step, n, c, allowed) // the policy checks there refuse it
+	}
+	if t.Kind == toolKindSpawn {
+		// spawn_agent (run_tree.go): the helper gets what this run has left and its use is charged back here.
+		b := spawnBudget{steps: run.MaxSteps - step - g.agents.childSteps(run.ID)}
+		if run.MaxToolCalls > 0 {
+			b.calls = run.MaxToolCalls - *executed - 1
+			if b.calls < 1 {
+				b.steps = 0 // no calls left: refused below
+			}
+		}
+		if dl, has := ctx.Deadline(); has {
+			b.timeout = time.Until(dl)
+		}
+		*executed++
+		content, _, usedCalls, stop := g.agentSpawnCall(ctx, run, step, n, c, allowed, b)
+		*executed += usedCalls
+		clear(cache) // the helper may have changed files
+		return content, stop
 	}
 	// Connector calls are never cached: the remote service's data changes outside this run (ADR-058 CN2).
 	mutating := t.Write || t.Exec || t.Kind == toolKindSandbox || t.Kind == toolKindConnector || toolNeedsApproval(t)

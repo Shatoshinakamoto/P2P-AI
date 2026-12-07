@@ -1742,7 +1742,7 @@ nor a feedback route.
 
 ## ADR-060 — Time-Boxed Approval Window and Run Trees for Agent Runs (Accepted)
 
-* **Status:** Accepted 2026-12-07. B1–B4 answered: the recommended choice is the default and the others are options (writes-only and any-command windows, 2–4 h windows behind an operator switch, owner-only per project, an opt-in `spawn_agent` tool with at most 4 children one level deep).
+* **Status:** Accepted 2026-12-07. B1–B4 answered: the recommended choice is the default and the others are options (writes-only and any-command windows, 2–4 h windows behind an operator switch, owner-only per project, an opt-in `spawn_agent` tool with at most 4 children one level deep). BW1 + BW2 built on the Go gateway 2026-12-07 (`approval_window.go`, `run_tree.go`; guide `docs/features/approval-window-run-trees.md`).
 * **Deciders:** the maintainer; thread "Build private frontend and routing studio" (PRV-23g part 2).
 * **Sources:** P2P-AI-Private chat plan items A4 and A9; Autopilot auto-approve guard (`missions_approve_guard.go`).
 

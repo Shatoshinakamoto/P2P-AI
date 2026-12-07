@@ -100,6 +100,8 @@ var agentEventTypes = map[string]bool{
 	// Small-model helpers and environment awareness (agent_args.go, agent_shortlist.go, agent_examples.go,
 	// agent_repair.go, agent_environment.go). TestAgentEventTypesCoverEveryEmit keeps this list complete: a type
 	// that is emitted but not listed here would be dropped without a trace.
+	// Approval window and run trees (approval_window.go, run_tree.go; ADR-060).
+	"tool.window_approved": true, "tool.window_held": true, "run.child_started": true, "run.child_finished": true, "run.child_waiting": true,
 	"run.small_model": true, "run.environment": true, "run.os_baseline": true, "run.experience_hint": true, "tools.shortlisted": true, "tool.cleaned": true, "tool.repair": true,
 	// Autopilot auto-test (GATEWAY_AUTOPILOT_AUTO_TEST): the executor ran the tests after a step that changed a file.
 	"tool.auto_test": true,
@@ -186,6 +188,13 @@ type agentRun struct {
 	ConnectorCalls     int                  `json:"connector_calls,omitempty"`
 	ConnectorReads     []string             `json:"connector_reads,omitempty"`
 	ConnectorData      bool                 `json:"connector_data,omitempty"`
+	// Run tree (ADR-060 BW2, run_tree.go). Parent is the mission or run this run belongs to (nil for a run a person
+	// started without parent_run). Children counts the helpers spawn_agent started; ChildSteps and ChildTokens are
+	// what they used: the steps count against this run's max_steps (shared limits, B4).
+	Parent      *agentParent `json:"parent,omitempty"`
+	Children    int          `json:"children,omitempty"`
+	ChildSteps  int          `json:"child_steps,omitempty"`
+	ChildTokens int          `json:"child_tokens,omitempty"`
 }
 
 func (r *agentRun) terminal() bool {
@@ -283,6 +292,12 @@ func (r *agentRun) view(withResult bool) Map {
 	}
 	if r.WebContent {
 		m["web_content"] = true
+	}
+	if r.Parent != nil {
+		m["parent"] = Map{"kind": r.Parent.Kind, "id": r.Parent.ID}
+	}
+	if r.Children > 0 {
+		m["children"], m["child_steps"], m["child_tokens"] = r.Children, r.ChildSteps, r.ChildTokens
 	}
 	if len(r.Connectors) > 0 {
 		m["connectors"] = append([]string{}, r.Connectors...)
@@ -744,6 +759,16 @@ func (s *agentStore) list(k *APIKey, limit int) []*agentRun {
 		out = out[:limit]
 	}
 	return out
+}
+
+// childSteps returns the steps the run's helpers used (run_tree.go); 0 for an unknown run.
+func (s *agentStore) childSteps(id string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if r := s.runs[id]; r != nil {
+		return r.ChildSteps
+	}
+	return 0
 }
 
 // cancel asks an active run to stop. It reports false when the run is not active.

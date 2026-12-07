@@ -134,9 +134,11 @@ type Project struct {
 	// Drafts are the project's draft lines (drafts.go, ADR-035); their files are counted in SnapRefs.
 	Drafts []DraftMeta `json:"drafts,omitempty"`
 	// Flow holds the owner's flow settings (flow_api.go); nil means the safe defaults.
-	Flow      *FlowSettings `json:"flow,omitempty"`
-	CreatedAt int64         `json:"created_at"`
-	UpdatedAt int64         `json:"updated_at"`
+	Flow *FlowSettings `json:"flow,omitempty"`
+	// ApprovalWindow is the owner's approval-window setting (approval_window.go, ADR-060 B3); nil = owner and editors.
+	ApprovalWindow *ApprovalWindowSettings `json:"approval_window,omitempty"`
+	CreatedAt      int64                   `json:"created_at"`
+	UpdatedAt      int64                   `json:"updated_at"`
 }
 
 // recordOwner is the pseudo-owner of this project's workspace file records.
