@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "230d4610cbc13abf3bcab12c9573ee00e413899839592cbcd40b9e7540788a01",
+   "size": 1465
+  },
+  "command.txt": {
+   "sha256": "f11078c241d8e990c815454f2fe1e5d2ca28fbeb183afcf2c0bbd5b388e07457",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "7a3a38d81882ca82c6eb8a73d96b2a07ba6cc4a10d23676df860d4f5210803b4",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "43dea36705f5589b8e9263b147b78f334bb345362284795575937a655ae0fdcd",
+   "size": 1773
+  },
+  "results/summary.txt": {
+   "sha256": "3a41ea1aa6eea864b760ce3d7a0e74c11e747d689b70822817742b384c04ebd7",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "64273d65a1f43bac6ab001178e0b4bbffa696ce624ba07ae0d9754b92bed006f",
+  "run_id": "2026-12-08_081157Z_gateway_0e18d69"
+ },
+ "run": {
+  "area": "node",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0e18d6909a3186c44d30389a0593de32a8ff4318",
+  "count_unit": "packages",
+  "date_utc": "2026-12-08T08:14:37Z",
+  "dirty": true,
+  "duration_s": 59.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_081437Z_node_0e18d69",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Foreman guardrail in the Go node (NR-20)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,3 +1,21 @@
+## 2026-12-08 — Opt-in agent guardrail for gateway agent runs and node foreman loops (NR-20)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-770, CWE-918, CWE-345, CWE-532 addressed)
+- **Severity:** n/a (new defensive control, off by default)
+- **Affected:** `P2P-AI-Gateways/Go/internal/guardrail`, `internal/gateway/agent_guardrail.go`, `agent_runs*.go`,
+  `connector_tools.go`, `nexus_fabric_config.go`; `P2P-AI-Nodes/Go/internal/guardrail`, `internal/node/foreman_guard.go`
+- **What changed:** a per-run guardrail (port of nexus-engine `mcp_nx::guardrail`) decides every proposed tool call
+  before cache, budget or execution: turn, token and side-effect budgets, an approval threshold by operator-owned
+  level (extra approvals only, never fewer), optional deny-by-default host scope with per-host rate bucket for
+  internet tools, and a SHA-256 chained decision trail (`tool.guard` events; node log lines). Foreman loops refuse
+  calls that need approval. A read-only `GET /v1/projects/{id}/licence` view checks project access like every
+  project route (404 for others).
+- **Why it is secure now:** bounded agent behaviour (OWASP LLM06/LLM10, NIST SC-5), least privilege from the tool
+  registry not the model (NIST AC-6), deny-by-default egress (NIST AC-3, SC-7), tamper-evident audit (NIST AU-9,
+  AU-10), settings validated at start (CWE-20, NIST CM-6). Formal compliance still needs an assessment.
+- **Verification:** `go vet ./... && go test -count=1 ./...` in both modules:
+  `HistoryTest/runs/2026-12-08_081157Z_gateway_0e18d69` (pass), `HistoryTest/runs/2026-12-08_081437Z_node_0e18d69` (pass).
+
 ## 2026-12-08 — Lock-free routing snapshot and gateway extension points
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-362, CWE-367, CWE-770, CWE-284, CWE-862, CWE-248, CWE-829 addressed by design)

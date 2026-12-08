@@ -1,3 +1,21 @@
+## 2026-12-08 - Agent guardrail for agent runs and foreman loops (NR-20) and project licence view
+
+### Added
+- `internal/guardrail` (gateway, byte-identical copy in the Go node): Go port of nexus-engine's defensive agent
+  guardrail (`mcp_nx::guardrail`, 64b253b4) with the same decision order, reason codes and audit hashes; the shared
+  test vectors pass ([features/agent-guardrail.md](features/agent-guardrail.md)). Defensive patterns only; the
+  offensive ARTEX console is not part of P2P-AI.
+- Gateway `GATEWAY_AGENT_GUARDRAIL` (default `off`) with `_MAX_TURNS`, `_MAX_TOKENS`, `_MAX_SIDE_EFFECTS`,
+  `_APPROVAL_AT` and `_HOSTS`: agent runs get turn/token/side-effect budgets, an approval threshold through the
+  existing approval gates, an optional host scope for internet tools and hash-chained `tool.guard` events; the run
+  view shows `guardrail`.
+- Go node config `foreman_guardrail` (default off): the same guardrail on foreman loops (approval = refusal there).
+- `GET /v1/projects/{id}/licence`: read-only view of a project's effective licence acceptance (for the
+  P2P-AI-IDE licence display, I8b).
+
+Test evidence: [HistoryTest/runs/2026-12-08_081157Z_gateway_0e18d69](../HistoryTest/runs/2026-12-08_081157Z_gateway_0e18d69) (pass),
+[HistoryTest/runs/2026-12-08_081437Z_node_0e18d69](../HistoryTest/runs/2026-12-08_081437Z_node_0e18d69) (pass).
+
 ## 2026-12-08 - Roadmap: ADR-051 RS-2 ticked
 
 ### Changed

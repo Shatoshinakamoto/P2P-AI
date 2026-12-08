@@ -208,6 +208,10 @@ type Config struct {
 	// commands: model calls go through the gateway, file tools run on the grant's project copy (foreman.go). With
 	// false every run_grant is refused with foreman_disabled.
 	Foreman bool `json:"foreman"`
+	// ForemanGuardrail (optional, default off) bounds foreman loops with the shared agent guardrail: turn, token and
+	// side-effect budgets, an approval threshold (refused: nobody approves an unattended loop) and a hash-chained
+	// decision log (foreman_guard.go, internal/guardrail).
+	ForemanGuardrail *ForemanGuardrailConfig `json:"foreman_guardrail"`
 	// Role (ADR-037 P3) says which work this node takes: "models" (inference only; no runner, web or compose
 	// records are reported and their commands are refused), "tools" (sandbox, project copies, web and compose; no
 	// models are reported or loaded and Ollama is never asked) or "both" (default, as before P3). Reported to the
@@ -489,6 +493,10 @@ func ParseConfig(data []byte) (Config, error) {
 	case RoleBoth, RoleModels, RoleTools:
 	default:
 		return c, cfgErr("role must be models, tools or both")
+	}
+	// SECURITY: foreman guardrail numbers and level checked at load (CWE-20, foreman_guard.go).
+	if _, err := c.ForemanGuardrail.profile(); err != nil {
+		return c, err
 	}
 	if c.MaxOutputTokens < 1 || c.MaxOutputTokens > MaxOutputTokensCap {
 		return c, cfgErr("max_output_tokens must be a whole number from 1 to %d", MaxOutputTokensCap)

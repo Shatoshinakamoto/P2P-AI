@@ -225,6 +225,7 @@ func (n *Node) foremanLoop(ctx context.Context, g *foremanGrant) (string, int, s
 		tools = foremanTools(n.Tools != nil && n.Tools.cfg.ReadOnly, g.MaxTestRuns > 0)
 	}
 	last := ""
+	guard := n.foremanGuard() // nil unless foreman_guardrail.enabled (foreman_guard.go)
 	for step := 1; step <= g.MaxCalls; step++ {
 		if ctx.Err() != nil {
 			return "stopped", step - 1, last
@@ -269,6 +270,11 @@ func (n *Node) foremanLoop(ctx context.Context, g *foremanGrant) (string, int, s
 				break
 			}
 			name, args := toolCallParts(c)
+			// SECURITY: the operator's guardrail decides before any tool runs (NIST AC-3, AU-10).
+			if refused := foremanGuardCheck(guard, g.ID, name, args); refused != nil {
+				msgs = append(msgs, toolMsg(name, refused))
+				continue
+			}
 			if name == "run_tests" && g.MaxTestRuns > 0 {
 				msgs = append(msgs, toolMsg(name, n.foremanTestRun(ctx, g, args)))
 				continue

@@ -422,6 +422,12 @@ bad value refuses the grant). The node may then send `POST /v1/node/foreman_test
 the grant's copy and answers `{object:"foreman.test_run", grant_id, result}` (untrusted evidence), or 400, 403
 `test_runs_not_granted`, 404, 409 `copy_changed`, 410 `grant_ended`, 429 `budget_exhausted` / `concurrency_limit`.
 The Go node offers the model `run_tests` only for such grants, forwards only `framework` and `cwd`, and counts runs.
+Foreman guardrail (Go node, added 2026-12-08, optional): config `foreman_guardrail {enabled, max_turns, max_tokens,
+max_side_effects, approval_at}` (defaults off / 100 / 1,000,000 / 20 / `destructive`; `max_side_effects` -1 = none, i.e.
+read-only loops; bad values refuse the config) checks every model tool call with the shared guardrail before it runs
+(`write_file`, `run_tests` are `write`, the rest `readonly`). A call that needs approval is refused (`guard_approval_required`,
+nobody approves an unattended loop); refusals come back to the model as `{"error":"guard_<code>"}`; each decision is
+logged with its sequence number, verdict and chain hash ([agent guardrail](../../docs/features/agent-guardrail.md)).
 
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, reasoning?, result_gzip_b64?, result_sha256?,

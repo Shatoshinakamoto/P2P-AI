@@ -372,6 +372,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/gateway-extensions.md](features/gateway-extensions.md) | ADR-051: registry facade (R-1), opt-in lock-free routing snapshot (R-2, GATEWAY_ROUTE_SNAPSHOT) and the public extension package for private builds (RS-1) |
 | [features/tool-score-gate.md](features/tool-score-gate.md) | Tool-call scorecard as an admission gate: models below GATEWAY_TOOL_SCORE_MIN get no write or exec tools (tool-capability item 12, 2026-12-08) |
 | [features/fit-card-routing.md](features/fit-card-routing.md) | Fit-card routing: order nodes by predicted completion time from fit cards and measured rates (NR-15, built 2026-12-07, opt-in) |
+| [features/agent-guardrail.md](features/agent-guardrail.md) | Agent guardrail: run budgets, approval threshold, host scope and hash-chained decisions for gateway agent runs and node foreman loops (opt-in, 2026-12-08) |
 | [features/gateway-routing-setup.md](features/gateway-routing-setup.md) | Routing setup on the Go gateway (ADR-039 M9/M10, 2026-12-07): combos with fallback, tiers, budgets, RTK, `combo:auto` pool picker with a local decision model, NEXUS mid-prompt inject relay |
 | [features/routing-presets-endpoint.md](features/routing-presets-endpoint.md) | Routing presets on the gateway: check and store routing studio presets (NR-13 RS-2d, built 2026-12-07, opt-in) |
 | [features/admin-scopes.md](features/admin-scopes.md) | Scoped admin keys: admin_observe and admin_propose (NR-13 RS-2a, built 2026-12-07, opt-in) |

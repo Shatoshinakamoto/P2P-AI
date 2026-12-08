@@ -48,6 +48,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/guardrail"
 )
 
 // Run states. queued and running are active; the other three are terminal.
@@ -107,6 +109,8 @@ var agentEventTypes = map[string]bool{
 	"tool.auto_test": true,
 	// NR-5 until-solved / ladder-bounce (run_route.go): the run moved to another tier rung after a test result.
 	"route.climbed": true,
+	// Agent guardrail (agent_guardrail.go, GATEWAY_AGENT_GUARDRAIL=on): one hash-chained decision per call.
+	"tool.guard": true,
 }
 
 // agentRun is a run's record. The JSON form is the file on disk; view builds the API answer.
@@ -116,6 +120,8 @@ type agentRun struct {
 	ProjectID string   `json:"project_id"`
 	Model     string   `json:"model"`
 	Tools     []string `json:"tools"`
+	// Guard is the guardrail summary (agent_guardrail.go): counts and the audit chain head; nil when off.
+	Guard *agentGuardSummary `json:"guardrail,omitempty"`
 	// Bundle is the tool bundle the run named (tool_bundles.go), with the tools it left out; nil without one.
 	Bundle *agentRunBundle `json:"bundle,omitempty"`
 	// OS is the operating system the run asked for ("linux", "windows" or "macos", runOSFromBody); "" when it named
@@ -257,6 +263,9 @@ func (r *agentRun) view(withResult bool) Map {
 	if r.Bundle != nil {
 		m["bundle"] = r.Bundle.view()
 	}
+	if r.Guard != nil {
+		m["guardrail"] = r.Guard.view()
+	}
 	if r.OS != "" {
 		m["os"] = r.OS
 		// A macOS run says that it was tested on Linux, not on macOS, so no reader takes it for a macOS result.
@@ -328,6 +337,8 @@ type agentLive struct {
 	events *os.File // the event log, open for appending
 	// approval is the write call waiting for a decision (agent_runs_approvals.go), or nil.
 	approval *agentApproval
+	// guard is the run's guardrail (agent_guardrail.go), made at its first call when GATEWAY_AGENT_GUARDRAIL=on.
+	guard *guardrail.Run
 }
 
 // agentStore holds every stored run of this gateway.

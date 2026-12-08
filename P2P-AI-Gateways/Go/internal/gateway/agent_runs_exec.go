@@ -529,6 +529,12 @@ func (g *Gateway) agentBudgetedCall(ctx context.Context, run *agentRun, step, n 
 	if !ok || c.args == nil {
 		return g.agentToolCall(ctx, run, step, n, c, allowed) // the policy checks there refuse it
 	}
+	// SECURITY: the operator's guardrail (opt-in, agent_guardrail.go) decides before cache, budget or execution:
+	// a refused call never reaches a node, and an approval it asks for goes through the gates below (AC-3, AU-10).
+	ctx, refusedText, pass := g.guardCheck(ctx, run, step, n, t, c)
+	if !pass {
+		return refusedText, nil
+	}
 	if t.Kind == toolKindSpawn {
 		// spawn_agent (run_tree.go): the helper gets what this run has left and its use is charged back here.
 		b := spawnBudget{steps: run.MaxSteps - step - g.agents.childSteps(run.ID)}
@@ -1097,6 +1103,8 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 	// SECURITY: a dry run of apply_patch reads files and writes nothing, so it waits for no approval; the handler
 	// uses the same test (patchDryRun) and stops before its first write (patch_tools.go).
 	needsApproval := toolNeedsApproval(t) && !patchDryRun(t, args)
+	// SECURITY: the guardrail's approval threshold (GATEWAY_AGENT_GUARDRAIL_APPROVAL_AT) adds a wait, never removes one.
+	needsApproval = needsApproval || guardWantsApproval(ctx)
 	// SECURITY (the exfiltration rule, docs/features/node-net-compose-desktop-design.md A.6): a model that read
 	// project files can be told by a page to send them out inside an address. So the first request of a run to a
 	// host the operator did not list (GATEWAY_NET_ALLOWED_HOSTS) waits for the owner, who sees the full address;

@@ -176,6 +176,15 @@ When the lane selector runs (open), each candidate model produces one of:
 
 A refusal records model id, descriptor id, aggregated flags, the accepted set used, and the outcome. It does not retry with a different model (CWE-532, NIST AU-12).
 
+### 4.1 Reading a project's accepted set (built 2026-12-08)
+
+`GET /v1/projects/{id}/licence` (any project role; others get 404) returns the effective set that routing applies,
+so a client can show it before a request is refused: `active`, `required_flags`, `required_licences`,
+`accepted_licences`, `uses`, `allow_unknown`, `redistribute` and `registry` (SPDX id and flags of each named id).
+`active:false` means the project has no licence block; the built-in rules (unknown refused, no-host on shared
+networks) still apply. Read-only (`licence_view.go`); a flow that cannot be read answers 503 `licence_unresolved`,
+as routing fails closed in the same case. Used by the P2P-AI-IDE licence display (roadmap I8b).
+
 ## 5. CLI flags (built 2026-12-04)
 
 `p2pai chat` accepts:

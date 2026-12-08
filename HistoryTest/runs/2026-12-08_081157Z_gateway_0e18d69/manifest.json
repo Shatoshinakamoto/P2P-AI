@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6aae11ad20e270673ff20c7d79c113d0d8e950bc5d6341ba26a953540f09d99d",
+   "size": 1550
+  },
+  "command.txt": {
+   "sha256": "f9f1323c4a71850f45ce4ee78f1b4beef9d5d9bd42672158b99a78579748d27a",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "6ad30705d8e50ebc50172e3e9a82be437cc293d7748fd07aedb122d423216ee3",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "e6cdb0553289b55acd68e315ff8c437c7eeb02083e92d87b01ba71483148bf2d",
+   "size": 1018
+  },
+  "results/summary.txt": {
+   "sha256": "982030d4890a97e47239639e9b0e985a4b5212cfc75579f27eb085cb3a54f69c",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "43c00ceb6c79e7c41e617085c9aa01e4749c5bcc44b0ed90a7929ad43dfabf76",
+  "run_id": "2026-12-08_073852Z_rust-deps_1301589"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0e18d6909a3186c44d30389a0593de32a8ff4318",
+  "count_unit": "packages",
+  "date_utc": "2026-12-08T08:11:57Z",
+  "dirty": true,
+  "duration_s": 156.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_081157Z_gateway_0e18d69",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Agent guardrail (NR-20) and project licence view",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -102,6 +102,17 @@ type FabricConfig struct {
 	// NexusTrainingGrants (off|on, default off; GATEWAY_NEXUS_TRAINING_GRANTS): ADR-038 E9d signed .nxu training
 	// groups (nexus_swarm.go trainingGrantTick). Off: no training grant is ever signed.
 	NexusTrainingGrants string
+	// AgentGuardrail (off|on, default off; GATEWAY_AGENT_GUARDRAIL): run-level agent guardrail for agent runs
+	// (agent_guardrail.go, internal/guardrail). The other AgentGuardrail* settings are read only when it is on:
+	// GATEWAY_AGENT_GUARDRAIL_MAX_TURNS / _MAX_TOKENS / _MAX_SIDE_EFFECTS (0 = default 100 / 1,000,000 / 20;
+	// side effects -1 = none), _APPROVAL_AT (readonly|write|destructive, default destructive) and _HOSTS (comma
+	// list of host names or *.suffix; set = internet tools may reach only these hosts).
+	AgentGuardrail               string
+	AgentGuardrailMaxTurns       int
+	AgentGuardrailMaxTokens      int
+	AgentGuardrailMaxSideEffects int
+	AgentGuardrailApprovalAt     string
+	AgentGuardrailHosts          string
 }
 
 // defaultFabric returns the documented defaults (all features off). SizeMixed equals SizeNexus, as when read from the
@@ -166,6 +177,12 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.NexusCouncil = strings.ToLower(strings.TrimSpace(g("NEXUS_COUNCIL", "off")))
 	f.NexusSwarm = strings.ToLower(strings.TrimSpace(g("NEXUS_SWARM", "off")))
 	f.NexusTrainingGrants = strings.ToLower(strings.TrimSpace(g("NEXUS_TRAINING_GRANTS", "off")))
+	f.AgentGuardrail = strings.ToLower(strings.TrimSpace(g("AGENT_GUARDRAIL", "off")))
+	f.AgentGuardrailMaxTurns = intv("AGENT_GUARDRAIL_MAX_TURNS", 0)
+	f.AgentGuardrailMaxTokens = intv("AGENT_GUARDRAIL_MAX_TOKENS", 0)
+	f.AgentGuardrailMaxSideEffects = intv("AGENT_GUARDRAIL_MAX_SIDE_EFFECTS", 0)
+	f.AgentGuardrailApprovalAt = strings.ToLower(strings.TrimSpace(g("AGENT_GUARDRAIL_APPROVAL_AT", "")))
+	f.AgentGuardrailHosts = strings.ToLower(strings.TrimSpace(g("AGENT_GUARDRAIL_HOSTS", "")))
 	return f, firstErr
 }
 
@@ -254,6 +271,9 @@ func (f FabricConfig) validate() error {
 		return err
 	}
 	if err := f.validateMasterGrants(); err != nil {
+		return err
+	}
+	if err := f.validateAgentGuardrail(); err != nil {
 		return err
 	}
 	switch f.Boards {
