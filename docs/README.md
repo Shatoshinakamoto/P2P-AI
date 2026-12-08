@@ -48,7 +48,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/chat-bypass-subagents-design.md](features/chat-bypass-subagents-design.md) | Time-boxed approval window and run trees for agent runs (2026-12-07, ADR-060 accepted) |
 | [features/chat-nexus-inspector-design.md](features/chat-nexus-inspector-design.md) | NEXUS receipts, token savings, add to the answer and chat memory (2026-12-07, ADR-061 accepted) |
 | [features/chat-media-jobs-design.md](features/chat-media-jobs-design.md) | Media generation jobs on NEXUS nodes with gateway safeguards (2026-12-07, ADR-062 accepted) |
-| [features/offline-security-lab-design.md](features/offline-security-lab-design.md) | Offline security lab (2026-12-08, ADR-063 proposed): sandbox-only pentests of your own code and apps with no network at all; isolation, canaries, attestation, ARTEX boundary, decisions L1-L7 |
+| [features/offline-security-lab-design.md](features/offline-security-lab-design.md) | Offline security lab (2026-12-08, ADR-063 accepted): sandbox-only pentests of your own code and apps with no network at all; isolation, canaries, attestation, ARTEX boundary, decisions L1-L7 |
 | [features/chat-connectors.md](features/chat-connectors.md) | Remote connectors CN1 (2026-12-07): OAuth 2.1 sign-in to operator-listed MCP servers, sealed token store, refresh, revoke, `/v1/connectors` routes |
 | [features/release-process.md](features/release-process.md) | Manual test gates and the signed release procedure (while GitHub Actions minutes are used up) |
 | [features/desktop-installers.md](features/desktop-installers.md) | Windows and Linux installers for the desktop app and the IDE, cosign-signed, uploaded as draft GitHub releases from the PC |

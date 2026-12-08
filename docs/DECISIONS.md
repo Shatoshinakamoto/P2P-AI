@@ -1840,9 +1840,11 @@ media path.
   the authenticated capabilities report rather than the signed advert; video is refused in config; D4 passes a
   consent id only (no reference uploads). MJ3 (chat Create mode) is in P2P-AI-Private.
 
-## ADR-063 — Offline Security Lab: Sandbox-Only Pentests of Your Own Code, No Network At All (Proposed)
+## ADR-063 — Offline Security Lab: Sandbox-Only Pentests of Your Own Code, No Network At All (Accepted)
 
-* **Status:** Proposed 2026-12-08. Decisions L1–L5 open (L6, L7 go ahead as recommended unless changed). Nothing built.
+* **Status:** Accepted 2026-12-08 21:08Z. The maintainer answered L1–L7 with "all three capabilities while retaining
+  safety guards": every option is a setting, recommended options are defaults, no option lifts the lab envelope
+  (design section 10.1). Nothing built.
 * **Deciders:** the maintainer; thread "Plan sandbox-only local pentest runs".
 * **Sources:** nexus-engine `docs/roadmap/ARTEX-INTEGRATION-PLAN.md` (ARTEX: AGPL-3.0 autonomous pentesting console;
   the 2026-12-08 owner decision kept it out of P2P-AI), `mcp_nx::engagement`, ADR-035, ADR-036, ADR-057,
@@ -1856,7 +1858,7 @@ anyone else. Today's sandboxes already have no network, but `linux-native` and `
 so a target server and its tester cannot meet; there is no per-job egress proof, no attestation, no provably local
 target intake and no way for an LLM-driven engine to reach a model offline.
 
-### Decision (proposed)
+### Decision
 
 1. A new job kind `lab`: target and engine share one fresh network namespace whose only interface is `lo`; container
    backend first. Lab mode only tightens the sandbox (mandatory netns, no capabilities, stricter seccomp).
@@ -1869,6 +1871,9 @@ target intake and no way for an LLM-driven engine to reach a model offline.
 5. Engines are pluggable images; native engine first; ARTEX only arm's-length as an image inside a lab if L1 allows.
 6. Off by default on the gateway (`GATEWAY_OFFLINE_LAB`), the runner (`P2P_SANDBOX_OFFLINE_LAB`) and in the desktop
    app ("Offline security lab (experimental)").
+7. All L1–L7 options are supported as settings (ARTEX opt-in, placement own/own-only/any-attested, intake
+   prebuilt/prepare, single-netns/internal lab network, approvals switch/every/auto, payloads keep/describe), each
+   behind the same envelope.
 
 ### Consequences
 

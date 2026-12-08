@@ -1146,7 +1146,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/chat-bypass-subagents-design.md](docs/features/chat-bypass-subagents-design.md) | Time-boxed approval window and run trees for agent runs (2026-12-07, ADR-060 accepted) |
 | [features/chat-nexus-inspector-design.md](docs/features/chat-nexus-inspector-design.md) | NEXUS receipts, token savings, add to the answer and chat memory (2026-12-07, ADR-061 accepted) |
 | [features/chat-media-jobs-design.md](docs/features/chat-media-jobs-design.md) | Media generation jobs on NEXUS nodes with gateway safeguards (2026-12-07, ADR-062 accepted) |
-| [features/offline-security-lab-design.md](docs/features/offline-security-lab-design.md) | Offline security lab (2026-12-08, ADR-063 proposed): sandbox-only pentests of your own code and apps with no network at all; isolation, canaries, attestation, ARTEX boundary, decisions L1-L7 |
+| [features/offline-security-lab-design.md](docs/features/offline-security-lab-design.md) | Offline security lab (2026-12-08, ADR-063 accepted): sandbox-only pentests of your own code and apps with no network at all; isolation, canaries, attestation, ARTEX boundary, decisions L1-L7 |
 | [features/chat-connectors.md](docs/features/chat-connectors.md) | Remote connectors CN1 (2026-12-07): OAuth 2.1 sign-in to operator-listed MCP servers, sealed token store, refresh, revoke, `/v1/connectors` routes |
 | [features/release-process.md](docs/features/release-process.md) | Manual test gates and the signed release procedure (while GitHub Actions minutes are used up) |
 | [features/desktop-installers.md](docs/features/desktop-installers.md) | Windows and Linux installers for the desktop app and the IDE, cosign-signed, uploaded as draft GitHub releases from the PC |
@@ -3935,9 +3935,11 @@ media path.
   the authenticated capabilities report rather than the signed advert; video is refused in config; D4 passes a
   consent id only (no reference uploads). MJ3 (chat Create mode) is in P2P-AI-Private.
 
-### ADR-063 — Offline Security Lab: Sandbox-Only Pentests of Your Own Code, No Network At All (Proposed)
+### ADR-063 — Offline Security Lab: Sandbox-Only Pentests of Your Own Code, No Network At All (Accepted)
 
-* **Status:** Proposed 2026-12-08. Decisions L1–L5 open (L6, L7 go ahead as recommended unless changed). Nothing built.
+* **Status:** Accepted 2026-12-08 21:08Z. The maintainer answered L1–L7 with "all three capabilities while retaining
+  safety guards": every option is a setting, recommended options are defaults, no option lifts the lab envelope
+  (design section 10.1). Nothing built.
 * **Deciders:** the maintainer; thread "Plan sandbox-only local pentest runs".
 * **Sources:** nexus-engine `docs/roadmap/ARTEX-INTEGRATION-PLAN.md` (ARTEX: AGPL-3.0 autonomous pentesting console;
   the 2026-12-08 owner decision kept it out of P2P-AI), `mcp_nx::engagement`, ADR-035, ADR-036, ADR-057,
@@ -3951,7 +3953,7 @@ anyone else. Today's sandboxes already have no network, but `linux-native` and `
 so a target server and its tester cannot meet; there is no per-job egress proof, no attestation, no provably local
 target intake and no way for an LLM-driven engine to reach a model offline.
 
-#### Decision (proposed)
+#### Decision
 
 1. A new job kind `lab`: target and engine share one fresh network namespace whose only interface is `lo`; container
    backend first. Lab mode only tightens the sandbox (mandatory netns, no capabilities, stricter seccomp).
@@ -3964,6 +3966,9 @@ target intake and no way for an LLM-driven engine to reach a model offline.
 5. Engines are pluggable images; native engine first; ARTEX only arm's-length as an image inside a lab if L1 allows.
 6. Off by default on the gateway (`GATEWAY_OFFLINE_LAB`), the runner (`P2P_SANDBOX_OFFLINE_LAB`) and in the desktop
    app ("Offline security lab (experimental)").
+7. All L1–L7 options are supported as settings (ARTEX opt-in, placement own/own-only/any-attested, intake
+   prebuilt/prepare, single-netns/internal lab network, approvals switch/every/auto, payloads keep/describe), each
+   behind the same envelope.
 
 #### Consequences
 
@@ -38350,7 +38355,9 @@ Not yet shown: `lookup_docs` in the real sandbox images (`dev-core-*`) on a node
 
 ## Offline security lab: sandbox-only pentests of your own code (design)
 
-Status: **proposed 2026-12-08, ADR-063**. Nothing is built. Decisions L1-L7 are open (section 10).
+Status: **accepted 2026-12-08, ADR-063**. Nothing is built. Decisions L1-L7 answered 2026-12-08 21:08Z: "all three
+capabilities while retaining safety guards" = every option is a supported setting, the recommended one is the
+default, and no option can lift the lab envelope (section 10.1).
 Thread: "Plan sandbox-only local pentest runs". Owner ask (2026-12-08): use ARTEX (or a pentest agent like it) for
 security test runs and pentests of a person's **own** source code and applications, as an obvious **addition** to the
 network, but only inside sandboxes that have **no network access at all**, so the network can never be turned into a
@@ -38660,7 +38667,7 @@ network's reputation. STRIDE summary, then misuse cases.
 
 ### 10. Decisions for the maintainer
 
-Recommendations are marked. Nothing is built until these are answered.
+Answered 2026-12-08 (section 10.1). Recommendations below are now the defaults.
 
 | # | Question | Options | Recommended |
 |---|---|---|---|
@@ -38674,6 +38681,23 @@ Recommendations are marked. Nothing is built until these are answered.
 
 L6 and L7 go ahead as recommended unless the maintainer says otherwise.
 
+#### 10.1 Answers (2026-12-08 21:08Z)
+
+The maintainer chose **all options, with the safety guards kept**. Every option becomes a setting; the recommended
+option is the default; options that loosen a default only ever act **inside** the lab envelope (no network but lab
+loopback, no URL/IP/registry targets, fixed tool set, canaries, signed attestation, owner-only reports). None of these
+settings can turn a guard off; the gateway and runner refuse a lab whose profile would.
+
+| # | Setting | Values (default first) | Guard that still holds |
+|---|---|---|---|
+| L1 | `GATEWAY_OFFLINE_LAB_ENGINES` + `GATEWAY_OFFLINE_LAB_ARTEX_PLACEMENT` | engines `native` (ARTEX opt-in: `native,artex`; empty ARTEX = NEXUS-only); ARTEX placement `own` \| `same-as-labs` | ARTEX only as a pinned, SHA-256-verified image inside a lab; no ARTEX code in nodes, gateways or apps |
+| L2 | build order | native engine first, ARTEX next; both stay pluggable | engines can only narrow the envelope |
+| L3 | `GATEWAY_OFFLINE_LAB_PLACEMENT` | `own` (+ `GATEWAY_OFFLINE_LAB_PUBLIC=on` and runner opt-in for public) \| `own-only` (public refused even if asked) \| `any-attested` | every runner needs a fresh passing attestation; non-own runners container/VM only, never `host-os`; `any-attested` still needs both sides' opt-in |
+| L4 | `GATEWAY_OFFLINE_LAB_INTAKE` | `prebuilt,prepare` \| `prebuilt` ; `GATEWAY_OFFLINE_LAB_NETWORKS` `single-netns` \| `internal` | prepare jobs hold no engine or attack tools; an `internal` lab network has no gateway route and is covered by the canaries |
+| L5 | `GATEWAY_OFFLINE_LAB_APPROVALS` + per-lab switch | `switch` (autonomous in lab, person may ask for per-step approval) \| `every` (each active step approved) \| `auto` (no per-step approvals, switch hidden) | turn, token and side-effect budgets, wall time and the audit chain apply in every mode; nothing leaves the lab without the normal result path |
+| L6 | platforms | Linux containers first; `linux-native` lab with mandatory netns; Windows native after a PC spike | as written |
+| L7 | `GATEWAY_OFFLINE_LAB_PAYLOADS` | `keep` (owner-only) \| `describe` | reports owner-only, rendered as text |
+
 ### 11. Opt-in in the desktop app and gateway
 
 Off everywhere by default. All three sides must opt in for a lab to run: gateway, runner/node, and the person.
@@ -38683,6 +38707,7 @@ Off everywhere by default. All three sides must opt in for a lab to run: gateway
 | Gateway | `GATEWAY_OFFLINE_LAB=off\|on` | off | Enables `/v1/labs`; checked at start; refuses `on` if `GATEWAY_EXEC` is off |
 | Gateway | `GATEWAY_OFFLINE_LAB_PUBLIC=off\|on` | off | Labs from or to public-network peers (L3) |
 | Gateway | `GATEWAY_OFFLINE_LAB_ENGINES=native[,artex]` | `native` | Narrow-only list of allowed engines (L1) |
+| Gateway | `GATEWAY_OFFLINE_LAB_ARTEX_PLACEMENT`, `_PLACEMENT`, `_INTAKE`, `_NETWORKS`, `_APPROVALS`, `_PAYLOADS` | see 10.1 | The answered options; none can lift the envelope |
 | Gateway | `GATEWAY_OFFLINE_LAB_MAX_WALL_S`, `_MAX_INPUT_BYTES`, `_PER_KEY_PER_DAY` | 1800, 512 MiB, 10 | Caps (CWE-770) |
 | Node / runner | `P2P_SANDBOX_OFFLINE_LAB=off\|on` | off | Runner advertises `lab: {backends, engines, attested_at}` only after the start check passes |
 | Desktop app | Setup checkbox **"Offline security lab (experimental)"** | unchecked | Hover hint: "Test your own code with security tools in a sandbox that cannot reach the internet, your network or this computer's services." Greyed out without Docker/Podman (hardware gating, L6) |
