@@ -7,6 +7,9 @@
 644 P2P-AI-Gateways/Go/cmd/federation-hub/main_test.go
 644 P2P-AI-Gateways/Go/cmd/gateway/main.go
 644 P2P-AI-Gateways/Go/cmd/p2p-accounts/main.go
+644 P2P-AI-Gateways/Go/ext/ext.go
+644 P2P-AI-Gateways/Go/ext/ext_test.go
+644 P2P-AI-Gateways/Go/gatewayrun/run.go
 644 P2P-AI-Gateways/Go/go.mod
 644 P2P-AI-Gateways/Go/go.sum
 644 P2P-AI-Gateways/Go/internal/accounts/accounts_test.go
@@ -195,6 +198,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/experience_share.go
 644 P2P-AI-Gateways/Go/internal/gateway/experience_share_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/experience_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/ext_routes.go
+644 P2P-AI-Gateways/Go/internal/gateway/ext_routes_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/fabric_boards.go
 644 P2P-AI-Gateways/Go/internal/gateway/fabric_boards_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/failover_wait.go
@@ -418,6 +423,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/response_format.go
 644 P2P-AI-Gateways/Go/internal/gateway/response_format_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/route_ladder.go
+644 P2P-AI-Gateways/Go/internal/gateway/route_snapshot.go
+644 P2P-AI-Gateways/Go/internal/gateway/route_snapshot_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/routing_combos.go
 644 P2P-AI-Gateways/Go/internal/gateway/routing_combos_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/routing_decider.go

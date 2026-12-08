@@ -192,6 +192,7 @@ type Gateway struct {
 	// hub is the federation hub (federation_hub.go), nil unless GATEWAY_FEDERATION_HUB=on.
 	hub  *fedHub
 	stop chan struct{}
+	ext  *extState // ADR-051 RS-1 extensions a private build registered (ext_routes.go); nil in the public build
 	// relayOfferURL is the pinned URL of this gateway's volunteer relay ("" when off; reach_relay_offer.go).
 	relayOfferURL string
 	// reachStats counts the relay's and rendezvous's own log lines for GET /v1/admin/reach/stats (reach_stats.go);
@@ -222,7 +223,8 @@ type Gateway struct {
 func New(cfg Config) *Gateway {
 	g := &Gateway{Cfg: cfg, jobs: map[string]*job{}, keyIn: map[string]int{}, avgStageS: 2, started: time.Now(), stop: make(chan struct{}), metrics: newMetrics(), log: slog.Default()}
 	g.tracer = newTracer(cfg, g.log)
-	g.Cfg.flowDefaults() // flow ceilings (flow_api.go); once here so handlers only read g.Cfg
+	g.initExt(extRegistered()) // ADR-051 RS-1: freeze package ext and mount a private build's extensions
+	g.Cfg.flowDefaults()       // flow ceilings (flow_api.go); once here so handlers only read g.Cfg
 	if p := cfg.Fabric.RoutingSetupFile; p != "" {
 		// Validate already loaded it once; a file changed since then is refused here too (fail closed).
 		st, err := loadRoutingStore(p)
@@ -1222,6 +1224,10 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 	if handled, e := g.adminUIRoute(w, r, ip); handled {
 		return e
 	}
+	// ADR-051 RS-1: /v1/ext/ and /v1/admin/ext/ routes of a private build (ext_routes.go); 404 in the public build.
+	if handled, e := g.extRoute(w, r, ip); handled {
+		return e
+	}
 	// Catalog, model metadata, completions, embeddings and pull live in their own files
 	// (api_models.go, api_completions.go, api_embeddings.go, api_pull.go).
 	if e, handled := g.routeAPI(w, r, ip); handled {
@@ -1972,38 +1978,37 @@ func (g *Gateway) peerCapabilities(k *APIKey, withSandbox bool) Map {
 	if withSandbox && g.attach != nil {
 		sandboxes = g.attach.sandboxListings() // taken before Reg.mu: the two locks are never held together
 	}
-	g.Reg.mu.Lock()
 	data := []Map{}
-	now := g.Reg.clock()
-	for _, n := range g.Reg.Nodes {
-		// SECURITY: scheduler node state, not the old "fewer than three failures" rule,
-		// which no longer quarantines a node.
-		if !g.Reg.inServiceLocked(n, now) {
-			continue
-		}
-		models := []string{}
-		for _, m := range n.Models {
-			// SECURITY: under the catalog, unlisted models and other digests are not offered;
-			// a model-limited key sees only the models it may use.
-			if k.MayUse(m) && g.Reg.catalogReasonLocked(n, m) == "" {
-				models = append(models, m)
+	g.Reg.View(func(v RegView) { // ADR-051 R-1: one locked, consistent read
+		for _, n := range v.Nodes() {
+			// SECURITY: scheduler node state, not the old "fewer than three failures" rule,
+			// which no longer quarantines a node.
+			if !v.InService(n) {
+				continue
 			}
-		}
-		var plat any
-		if n.Platform != nil {
-			plat = n.Platform
-		}
-		entry := Map{"name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "models": models, "platform": plat}
-		if withSandbox {
-			var sb any
-			if l := sandboxes[n.Name]; l != nil {
-				sb = l
+			models := []string{}
+			for _, m := range n.Models {
+				// SECURITY: under the catalog, unlisted models and other digests are not offered;
+				// a model-limited key sees only the models it may use.
+				if k.MayUse(m) && v.CatalogReason(n, m) == "" {
+					models = append(models, m)
+				}
 			}
-			entry["sandbox"] = sb
+			var plat any
+			if n.Platform != nil {
+				plat = n.Platform
+			}
+			entry := Map{"name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "models": models, "platform": plat}
+			if withSandbox {
+				var sb any
+				if l := sandboxes[n.Name]; l != nil {
+					sb = l
+				}
+				entry["sandbox"] = sb
+			}
+			data = append(data, entry)
 		}
-		data = append(data, entry)
-	}
-	g.Reg.mu.Unlock()
+	})
 	sort.Slice(data, func(i, j int) bool { return data[i]["name"].(string) < data[j]["name"].(string) })
 	return Map{"object": "list", "capabilities_version": platformVersion, "data": data}
 }
@@ -2011,39 +2016,39 @@ func (g *Gateway) peerCapabilities(k *APIKey, withSandbox bool) Map {
 // Status is the admin status document.
 func (g *Gateway) Status() Map {
 	nodes := []Map{}
-	g.Reg.mu.Lock()
-	for _, n := range g.Reg.Nodes {
-		// ram_gb and cpu_cores are the values routing uses: for an attached node under approval
-		// (node_approval.go) they are already capped at the approved limits.
-		e := Map{"id": n.ID, "name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "trust": n.Trust().String(), "vram_gb": n.VRAMGB,
-			"ram_gb": n.RAMGB, "cpu_cores": n.CPUCores, "online": g.Reg.online(n), "inflight": n.Inflight, "last_seen_s": math.Round((MonoClock()-n.LastSeen)*10) / 10, "models": nonNil(n.Models)}
-		if len(n.StageEngines) > 0 {
-			e["stage_engines"] = n.StageEngines // ADR-038 E5 (sharded_pipelines.go)
-		}
-		if n.ModelEngine != "" {
-			e["model_engine"] = n.ModelEngine // ADR-038 E1 (node_model_engine.go)
-			if n.NexusVersion != "" {
-				e["nexus_version"] = n.NexusVersion
+	g.Reg.View(func(v RegView) { // ADR-051 R-1: one locked, consistent read
+		for _, n := range v.Nodes() {
+			// ram_gb and cpu_cores are the values routing uses: for an attached node under approval
+			// (node_approval.go) they are already capped at the approved limits.
+			e := Map{"id": n.ID, "name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "trust": n.Trust().String(), "vram_gb": n.VRAMGB,
+				"ram_gb": n.RAMGB, "cpu_cores": n.CPUCores, "online": v.Online(n), "inflight": n.Inflight, "last_seen_s": math.Round((MonoClock()-n.LastSeen)*10) / 10, "models": nonNil(n.Models)}
+			if len(n.StageEngines) > 0 {
+				e["stage_engines"] = n.StageEngines // ADR-038 E5 (sharded_pipelines.go)
 			}
-			if len(n.NexusParity) > 0 {
-				e["nexus_parity_models"] = n.NexusParity // ADR-038 E3, confirmed by the gateway's list (nexus_parity.go)
+			if n.ModelEngine != "" {
+				e["model_engine"] = n.ModelEngine // ADR-038 E1 (node_model_engine.go)
+				if n.NexusVersion != "" {
+					e["nexus_version"] = n.NexusVersion
+				}
+				if len(n.NexusParity) > 0 {
+					e["nexus_parity_models"] = n.NexusParity // ADR-038 E3, confirmed by the gateway's list (nexus_parity.go)
+				}
+				if len(n.NexusFeatures) > 0 {
+					e["nexus_features"] = n.NexusFeatures // ADR-054 C3, allow-listed (node_model_engine.go)
+				}
 			}
-			if len(n.NexusFeatures) > 0 {
-				e["nexus_features"] = n.NexusFeatures // ADR-054 C3, allow-listed (node_model_engine.go)
+			// engine lanes, pool and automatic cluster (engine_lanes.go, autocluster.go)
+			e["engine_lanes"], e["engine_pool"] = laneKinds(n.lanesOrLegacy()), n.EnginePool()
+			if n.Shard != "" {
+				e["shard"] = n.Shard
 			}
+			// state, per-device reserved/free memory, resident models, measured speed (scheduler.go)
+			for k, v := range v.SchedStatus(n) {
+				e[k] = v
+			}
+			nodes = append(nodes, e)
 		}
-		// engine lanes, pool and automatic cluster (engine_lanes.go, autocluster.go)
-		e["engine_lanes"], e["engine_pool"] = laneKinds(n.lanesOrLegacy()), n.EnginePool()
-		if n.Shard != "" {
-			e["shard"] = n.Shard
-		}
-		// state, per-device reserved/free memory, resident models, measured speed (scheduler.go)
-		for k, v := range g.Reg.schedStatusLocked(n) {
-			e[k] = v
-		}
-		nodes = append(nodes, e)
-	}
-	g.Reg.mu.Unlock()
+	})
 	c := g.Cfg
 	return Map{
 		"gateway": Map{"version": Version, "routing_mode": c.RoutingMode, "uptime_s": int(time.Since(g.started).Seconds()),
@@ -3188,6 +3193,7 @@ func (g *Gateway) setJobState(j *job, state string) {
 	snap, node := *j, j.node
 	g.mu.Unlock()
 	g.saveJob(j)
+	g.extJobDone(snap) // ADR-051 RS-1 read-only hooks (ext_routes.go); a no-op in the public build
 	if state == "done" && g.feedback != nil {
 		g.feedback.noteJob(&snap, node) // the owner may rate this answer for 7 days (feedback.go)
 	}

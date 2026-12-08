@@ -209,9 +209,11 @@ func (g *Gateway) fitRoute(c *Canon, finals []*Node) []*Node {
 		out = int(v)
 	}
 	prompt := EstimateTokens(msgText(c.Messages))
-	g.Reg.mu.Lock()
-	defer g.Reg.mu.Unlock()
-	return fitOrder(finals, c.Model, prompt, out, fitHostInflight(g.Reg.Nodes))
+	var ordered []*Node
+	g.Reg.View(func(v RegView) { // ADR-051 R-1: node fields are read under the registry lock
+		ordered = fitOrder(finals, c.Model, prompt, out, fitHostInflight(v.Nodes()))
+	})
+	return ordered
 }
 
 // handleFitView is GET /v1/admin/fit: claimed and measured rates per node and model, kept apart.
@@ -219,46 +221,46 @@ func (g *Gateway) handleFitView(w http.ResponseWriter, r *http.Request) *apiErr 
 	if r.Method != http.MethodGet {
 		return newErr(405, "method not allowed", "method_not_allowed")
 	}
-	g.Reg.mu.Lock()
-	defer g.Reg.mu.Unlock()
 	nodes := []Map{}
-	for _, n := range g.Reg.Nodes {
-		models := map[string]bool{}
-		if n.Fit != nil {
-			for m := range n.Fit.Models {
+	g.Reg.View(func(v RegView) { // ADR-051 R-1: node fields are read under the registry lock; the reply is sent after
+		for _, n := range v.Nodes() {
+			models := map[string]bool{}
+			if n.Fit != nil {
+				for m := range n.Fit.Models {
+					models[m] = true
+				}
+			}
+			for m := range n.fitSeen {
 				models[m] = true
 			}
-		}
-		for m := range n.fitSeen {
-			models[m] = true
-		}
-		if len(models) == 0 {
-			continue
-		}
-		rows := []Map{}
-		for m := range models {
-			row := Map{"model": m}
-			if n.Fit != nil {
-				if c, ok := n.Fit.Models[m]; ok {
-					row["claimed_decode_tps"], row["claimed_prefill_tps"] = round2(c.DecodeTPS), round2(c.PrefillTPS)
-					if c.SignedBy != "" {
-						row["signed_by"] = c.SignedBy // key id only, never the card (CWE-532)
-						if c.ModelMatch != "" {
-							row["model_match"] = c.ModelMatch
+			if len(models) == 0 {
+				continue
+			}
+			rows := []Map{}
+			for m := range models {
+				row := Map{"model": m}
+				if n.Fit != nil {
+					if c, ok := n.Fit.Models[m]; ok {
+						row["claimed_decode_tps"], row["claimed_prefill_tps"] = round2(c.DecodeTPS), round2(c.PrefillTPS)
+						if c.SignedBy != "" {
+							row["signed_by"] = c.SignedBy // key id only, never the card (CWE-532)
+							if c.ModelMatch != "" {
+								row["model_match"] = c.ModelMatch
+							}
 						}
 					}
 				}
+				if o := n.fitSeen[m]; o != nil {
+					row["measured_decode_tps"], row["samples"] = round2(o.DecodeTPS), o.Samples
+				}
+				dec, _, src, disc := fitRates(n, m)
+				row["used_decode_tps"], row["source"], row["discounted"] = round2(dec), src, disc
+				rows = append(rows, row)
 			}
-			if o := n.fitSeen[m]; o != nil {
-				row["measured_decode_tps"], row["samples"] = round2(o.DecodeTPS), o.Samples
-			}
-			dec, _, src, disc := fitRates(n, m)
-			row["used_decode_tps"], row["source"], row["discounted"] = round2(dec), src, disc
-			rows = append(rows, row)
+			sort.Slice(rows, func(a, b int) bool { return rows[a]["model"].(string) < rows[b]["model"].(string) })
+			nodes = append(nodes, Map{"node": n.Name, "tier": n.Cluster, "models": rows})
 		}
-		sort.Slice(rows, func(a, b int) bool { return rows[a]["model"].(string) < rows[b]["model"].(string) })
-		nodes = append(nodes, Map{"node": n.Name, "tier": n.Cluster, "models": rows})
-	}
+	})
 	send(w, 200, Map{"enabled": g.Cfg.Fabric.fitRoutingOn(), "nodes": nodes}, nil)
 	return nil
 }

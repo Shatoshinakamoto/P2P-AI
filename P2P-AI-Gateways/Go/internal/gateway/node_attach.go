@@ -1314,6 +1314,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	}
 	if cur == nil {
 		log.Printf("node attach: peer %s routed as %s (cluster %s)", peerID, n.Name, n.Cluster)
+		a.g.extNodeAttached(n) // ADR-051 RS-1 read-only hook (ext_routes.go); no-op in the public build
 	}
 	return nil
 }
