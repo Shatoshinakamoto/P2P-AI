@@ -48,7 +48,7 @@ setting off, the route answers 404 or 503.
 | `GET` | `/v1/peers/capabilities` | key | Online routable peers with their self-reported platform record (languages, tools, OS) and sandbox probe state. No peer ids or hardware | [peer-capabilities.md](../features/peer-capabilities.md), [probe-jobs.md](../features/probe-jobs.md) |
 
 Every inference route takes the optional header `X-P2P-Trust: private|trusted|public`, the lowest node trust level the
-request may use ([gateway-trust-levels.md](../features/gateway-trust-levels.md)). Answers carry `X-P2P-Job-Id`.
+request may use ([gateway-trust-levels.md](../features/gateway-trust-levels.md)). Answers carry `X-P2P-Job-Id`, and, when the model's licence is known and `GATEWAY_LICENCE_RECEIPTS` is on (default), `X-P2P-Model-License` (SPDX) and `X-P2P-License-Obligations` (comma list) (ADR-056 D59). With `GATEWAY_LICENCE_SHARED_NETWORK` on (default) a model whose licence forbids hosting is refused with 403 `licence_conflict` ([configuration/model-licenses.md](../configuration/model-licenses.md)).
 On a Federation Hub the chat routes also take `X-P2P-Project`: the site's project pseudonym (32 lowercase hex, else
 400), which makes the hub try that project's placed members first, and optionally `X-P2P-Project-Cluster` (a cluster
 pin, empty or a cluster name) ([federation-hub.md](../features/federation-hub.md) section 2.7). Other gateways ignore
