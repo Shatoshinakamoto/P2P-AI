@@ -1,3 +1,20 @@
+## 2026-12-08 — Licence serving rule (no-host) and strict licence facts file
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-863, CWE-20, CWE-732, CWE-770 addressed by design)
+- **Severity:** n/a (licence compliance control; new settings default to the safe value)
+- **Affected:** `P2P-AI-Gateways/Go/internal/licence/licence.go`, `internal/gateway/licence_facts.go`, `server.go`,
+  `config.go`; `deploy/model-licenses.json`; licence mirrors.
+- **What changed:** a model whose every licence choice carries `no-host` (MNPL) is refused on a shared network
+  (`GATEWAY_LICENCE_SHARED_NETWORK`, default on), whatever the request accepts; the setting is the gateway's, never
+  the request's. The optional facts file is parsed strictly (unknown keys, version, model names and licence typos stop
+  start-up), bounded to 1 MiB / 4096 models, refused when group- or world-writable, and only `verified` entries are
+  used unless the operator opts in. Receipts expose only the SPDX id and obligation names.
+- **Why it is secure now:** deny by default for a licence that forbids hosting (NIST AC-3, CWE-863); configuration
+  integrity checks on the facts file (NIST CM-6, CWE-732, CWE-20); resource bounds (CWE-770).
+- **Verification:** `HistoryTest/runs/2026-12-08_042346Z_gateway_64d7fc1` (pass: TestServingRuleNoHost,
+  TestReceipts, TestParseLicenceFacts, TestLoadLicenceFactsFileChecks, TestLicenceFactsServingRule,
+  TestShippedLicenceFactsFile, full gateway package); `HistoryTest/runs/2026-12-08_042621Z_licence_64d7fc1` (pass).
+
 ## 2026-12-08 — Scorecard admission gate for write and exec tools; bounded climb-best counters
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-636, CWE-732, CWE-20, CWE-770, CWE-209 addressed by design)

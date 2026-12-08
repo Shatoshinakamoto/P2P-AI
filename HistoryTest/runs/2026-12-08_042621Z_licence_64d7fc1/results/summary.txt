@@ -1,0 +1,11 @@
+id: 2026-12-08_042621Z_licence_64d7fc1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 37
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 25.4
+commit: 64d7fc1011b7dfb0d46fc594df8e6d3e5cbc96e6
+machine: cloud
