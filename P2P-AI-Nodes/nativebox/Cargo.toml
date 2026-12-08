@@ -27,7 +27,7 @@ path = "src/main.rs"
 [dependencies]
 # serde + serde_json: the probe report (JSON on stdout). De-facto standard, maintained by serde-rs.
 serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.154"
+serde_json = "=1.0.157"
 # base64: the command's output bytes in the Windows result (same contract as p2p-winbox-codex).
 base64 = "=0.22.1"
 

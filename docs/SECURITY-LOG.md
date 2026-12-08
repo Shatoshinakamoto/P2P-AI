@@ -14,6 +14,15 @@
 - **Verification:** `go test -race` on the snapshot, ext and ratchet tests; full gateway module tests; HistoryTest runs
   in the CHANGELOG entry of 2026-12-08 (registry restructure).
 
+## 2026-12-08 — serde_json 1.0.157 in every P2P-AI Rust project (RUSTSEC-2026-0650, RUSTSEC-2026-0649)
+- **Type:** CVE remediation (dependency update)
+- **CVE / CWE / advisory:** RUSTSEC-2026-0650 (parsing `Value` from untrusted input can overflow the stack; affects 1.0.29 to before 1.0.157; CWE-674), RUSTSEC-2026-0649 (deserializing `RawValue` from a `Map` skips JSON validation; affects 1.0.131 to before 1.0.157; CWE-20). Both published 2026-12-06; no CVE alias listed in OSV on 2026-12-08.
+- **Severity:** no CVSS score in the OSV records checked 2026-12-08; EPSS n/a; KEV not listed (no CVE id)
+- **Affected:** Cargo.lock of `P2P-AI-Desktop/app/src-tauri`, `P2P-AI-Desktop/core`, `P2P-AI-Nodes/Rust`, `P2P-AI-Nodes/nativebox` (1.0.154) and `P2P-AI-Nodes/winbox-codex` (1.0.149); `P2P-AI-Nodes/codexbox-linux` was already on 1.0.157
+- **What changed:** `cargo update -p serde_json --precise 1.0.157` in each; the exact pin in `nativebox/Cargo.toml` moved to `=1.0.157` and the minimum in `winbox-codex/Cargo.toml` to `1.0.157`. No other crate changed.
+- **Why it is secure now:** the fixed version bounds nesting when parsing untrusted JSON into `Value` (CWE-674, NIST SI-10) and validates `RawValue` contents (CWE-20); the node and desktop parse gateway and peer JSON, which is untrusted input.
+- **Verification:** advisories read in OSV 2026-12-08; `HistoryTest/runs/2026-12-08_073852Z_rust-deps_1301589` (all tests pass in core, Nodes/Rust, nativebox; winbox-codex `cargo check` passes; src-tauri needs GTK libraries and goes to the single PC pass).
+
 ## 2026-12-08 — Licence serving rule (no-host) and strict licence facts file
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-863, CWE-20, CWE-732, CWE-770 addressed by design)

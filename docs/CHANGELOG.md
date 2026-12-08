@@ -5,6 +5,13 @@
   on the pinned public gateway through `ext` + `gatewayrun`). Docs only, so no test run here; the Private run is
   `HistoryTest/runs/2026-12-08_050647Z_master-gateway_005414e` in P2P-AI-Private.
 
+## 2026-12-08 - serde_json 1.0.157 (security)
+
+### Security
+- serde_json updated to 1.0.157 in `P2P-AI-Desktop/app/src-tauri`, `P2P-AI-Desktop/core`, `P2P-AI-Nodes/Rust`,
+  `P2P-AI-Nodes/nativebox` and `P2P-AI-Nodes/winbox-codex` for RUSTSEC-2026-0650 and RUSTSEC-2026-0649.
+  Evidence: `HistoryTest/runs/2026-12-08_073852Z_rust-deps_1301589`.
+
 ## 2026-12-08 - Registry restructure (ADR-051 R-1, R-2, RS-1)
 
 ### Added

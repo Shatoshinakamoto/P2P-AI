@@ -1,0 +1,11 @@
+id: 2026-12-08_073852Z_rust-deps_1301589
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 24.3
+commit: 1301589470f19c531c4aa068bf31fde33be1b7e2
+machine: cloud
