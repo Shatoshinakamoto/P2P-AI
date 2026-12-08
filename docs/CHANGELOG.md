@@ -7,6 +7,10 @@
   runner-signed attestation with a SARIF/Markdown report. Native engine first; ARTEX only arm's-length inside a lab
   (opt-in). L1-L7 answered: every option supported as a setting, recommended defaults, guards kept. Nothing built.
 
+### Fixed
+- `P2P-AI-Desktop/core/setup-bundle.list` refreshed for Go files added on main (agent guardrail, licence view,
+  node state by peer id); PC `local-ci/desktop` failed its `setup_bundle.py` check on main without it.
+
 Test evidence: [HistoryTest/runs/2026-12-08_205808Z_docs_e5b6152](../HistoryTest/runs/2026-12-08_205808Z_docs_e5b6152) (pass).
 
 ## 2026-12-08 - Tool shares (N6), node state by peer_id, .nxm auto plans (NR-21)

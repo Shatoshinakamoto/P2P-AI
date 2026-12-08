@@ -74,6 +74,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/agent_environment_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/agent_examples.go
 644 P2P-AI-Gateways/Go/internal/gateway/agent_examples_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/agent_guardrail.go
+644 P2P-AI-Gateways/Go/internal/gateway/agent_guardrail_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/agent_repair.go
 644 P2P-AI-Gateways/Go/internal/gateway/agent_repair_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/agent_run_os_test.go
@@ -269,6 +271,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/licence_pool_route_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_request.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_request_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/licence_view.go
+644 P2P-AI-Gateways/Go/internal/gateway/licence_view_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/linux_backends_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/logging.go
 644 P2P-AI-Gateways/Go/internal/gateway/logging_test.go
@@ -355,6 +359,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/node_model_engine_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_model_info.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_model_info_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/node_state_peer_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_workspace.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_workspace_delta.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_workspace_delta_test.go
@@ -367,6 +372,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/node_workspace_tools_documents_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_workspace_tools_table_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_workspace_tools_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/nxm_plans.go
+644 P2P-AI-Gateways/Go/internal/gateway/nxm_plans_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/open_enrollment_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/options.go
 644 P2P-AI-Gateways/Go/internal/gateway/options_test.go
@@ -461,6 +468,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/selftrain.go
 644 P2P-AI-Gateways/Go/internal/gateway/selftrain_api.go
 644 P2P-AI-Gateways/Go/internal/gateway/selftrain_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/served_engine.go
+644 P2P-AI-Gateways/Go/internal/gateway/served_engine_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/server.go
 644 P2P-AI-Gateways/Go/internal/gateway/settings_shares.go
 644 P2P-AI-Gateways/Go/internal/gateway/settings_shares_test.go
@@ -506,6 +515,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/tool_registry_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/tool_score_gate.go
 644 P2P-AI-Gateways/Go/internal/gateway/tool_score_gate_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/tool_share.go
+644 P2P-AI-Gateways/Go/internal/gateway/tool_share_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/tool_stats.go
 644 P2P-AI-Gateways/Go/internal/gateway/toolchain_manifest.go
 644 P2P-AI-Gateways/Go/internal/gateway/toolchain_manifest_test.go
@@ -531,6 +542,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/workspaces.go
 644 P2P-AI-Gateways/Go/internal/gateway/workspaces_api.go
 644 P2P-AI-Gateways/Go/internal/gateway/workspaces_test.go
+644 P2P-AI-Gateways/Go/internal/guardrail/guardrail.go
+644 P2P-AI-Gateways/Go/internal/guardrail/guardrail_test.go
 644 P2P-AI-Gateways/Go/internal/licence/adr056_test.go
 644 P2P-AI-Gateways/Go/internal/licence/detect.go
 644 P2P-AI-Gateways/Go/internal/licence/detect_test.go
@@ -605,6 +618,9 @@
 644 P2P-AI-Nodes/Go/internal/egress/proxy_test.go
 644 P2P-AI-Nodes/Go/internal/egress/relay.go
 644 P2P-AI-Nodes/Go/internal/egress/relay_test.go
+644 P2P-AI-Nodes/Go/internal/guardrail/copy_test.go
+644 P2P-AI-Nodes/Go/internal/guardrail/guardrail.go
+644 P2P-AI-Nodes/Go/internal/guardrail/guardrail_test.go
 644 P2P-AI-Nodes/Go/internal/node/activity.go
 644 P2P-AI-Nodes/Go/internal/node/activity_test.go
 644 P2P-AI-Nodes/Go/internal/node/activity_vectors_test.go
@@ -647,6 +663,8 @@
 644 P2P-AI-Nodes/Go/internal/node/fit_signed.go
 644 P2P-AI-Nodes/Go/internal/node/fit_signed_test.go
 644 P2P-AI-Nodes/Go/internal/node/foreman.go
+644 P2P-AI-Nodes/Go/internal/node/foreman_guard.go
+644 P2P-AI-Nodes/Go/internal/node/foreman_guard_test.go
 644 P2P-AI-Nodes/Go/internal/node/foreman_test.go
 644 P2P-AI-Nodes/Go/internal/node/gateway_proxy_test.go
 644 P2P-AI-Nodes/Go/internal/node/gpu.go
@@ -704,6 +722,8 @@
 644 P2P-AI-Nodes/Go/internal/node/nexus_swarm.go
 644 P2P-AI-Nodes/Go/internal/node/nexus_swarm_test.go
 644 P2P-AI-Nodes/Go/internal/node/node.go
+644 P2P-AI-Nodes/Go/internal/node/nxm_slices.go
+644 P2P-AI-Nodes/Go/internal/node/nxm_slices_test.go
 644 P2P-AI-Nodes/Go/internal/node/ollama.go
 644 P2P-AI-Nodes/Go/internal/node/ollama_format_test.go
 644 P2P-AI-Nodes/Go/internal/node/ollama_sampling_test.go
