@@ -1,3 +1,19 @@
+## 2026-12-08 — Lock-free routing snapshot and gateway extension points
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-362, CWE-367, CWE-770, CWE-284, CWE-862, CWE-248, CWE-829 addressed by design)
+- **Severity:** n/a (new opt-in setting; new public packages that the public binary does not use)
+- **Affected:** `internal/gateway/route_snapshot.go`, `scheduler.go`, `runtime_routing.go`, `registry_facade.go`,
+  `ext_routes.go`, `node_attach.go`, `server.go`; new packages `ext`, `gatewayrun`.
+- **What changed:** the routing snapshot holds deep copies (credential fields left out) and is never written while
+  ranked; `AcquireKV` re-checks the live node, including that it is still registered. Extension routes exist only under
+  fixed prefixes, always behind gateway authentication (admin routes need an admin key); hooks get value copies on a
+  bounded queue with panic recovery; registration closes when the gateway starts; no run-time code loading.
+- **Why it is secure now:** no shared mutable state between readers and writers (CWE-362), exact capacity despite a
+  stale plan (CWE-367, CWE-770), deny-by-default extension routing (NIST AC-3, CWE-284, CWE-862), isolation of hook
+  failures (CWE-248, CWE-400).
+- **Verification:** `go test -race` on the snapshot, ext and ratchet tests; full gateway module tests; HistoryTest runs
+  in the CHANGELOG entry of 2026-12-08 (registry restructure).
+
 ## 2026-12-08 — Licence serving rule (no-host) and strict licence facts file
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-863, CWE-20, CWE-732, CWE-770 addressed by design)

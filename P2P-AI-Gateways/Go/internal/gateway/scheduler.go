@@ -374,14 +374,18 @@ func (r *Registry) fitLocked(n *Node, model string, need, kv float64, now float6
 	}
 	if x := n.findResident(model, now); x != nil {
 		devs := n.devices()
-		if x.Device < 0 || x.Device >= len(devs) {
-			x.Device = 0 // device list shrank: account it on device 0 (CWE-129)
+		dev := x.Device
+		if dev < 0 || dev >= len(devs) {
+			dev = 0 // device list shrank: account it on device 0 (CWE-129)
+			if !r.frozen {
+				x.Device = 0 // the live registry keeps the correction; a snapshot copy is never written (ADR-051 R-2)
+			}
 		}
-		free := devs[x.Device] - r.usedOn(n, x.Device)
+		free := devs[dev] - r.usedOn(n, dev)
 		if kv > 0 && free < kv {
 			return fit{reason: "no room on the model's device for the requested context (KV cache)"}
 		}
-		return fit{ok: true, resident: x, device: x.Device, total: devs[x.Device], free: free - kv}
+		return fit{ok: true, resident: x, device: dev, total: devs[dev], free: free - kv}
 	}
 	if n.unloading(model, now) {
 		return fit{reason: "model is being unloaded"}
@@ -799,7 +803,9 @@ func (r *Registry) Acquire(n *Node, model string, need float64) (*NodeLease, boo
 func (r *Registry) AcquireKV(n *Node, model string, need, kv float64) (*NodeLease, bool) {
 	r.mu.Lock()
 	now := r.clock()
-	if r.excludeReason(n, model, now) != "" {
+	// SECURITY: the node must still be the registered one (it may have left or re-registered since planning, which
+	// with GATEWAY_ROUTE_SNAPSHOT=on can be up to GATEWAY_ROUTE_SNAPSHOT_MS ago; CWE-367).
+	if r.Nodes[n.ID] != n || r.excludeReason(n, model, now) != "" {
 		r.mu.Unlock()
 		return nil, false
 	}
@@ -990,6 +996,17 @@ func effectiveStart(s, at, minStart, now float64) float64 {
 // jobTokensLocked refills and returns the mirror of n's job bucket (n.RatePerMin > 0). Caller holds r.mu.
 func (r *Registry) jobTokensLocked(n *Node, now float64) float64 {
 	s := &n.sched
+	if r.frozen {
+		// ADR-051 R-2: a snapshot is shared by concurrent rankers, so it computes the refill without storing it.
+		t, at := s.jobTokens, s.jobTokensAt
+		if at == 0 {
+			t, at = n.RatePerMin, now
+		}
+		if dt := now - at; dt > 0 {
+			t = math.Min(n.RatePerMin, t+dt*n.RatePerMin/60)
+		}
+		return t
+	}
 	if s.jobTokensAt == 0 {
 		s.jobTokens, s.jobTokensAt = n.RatePerMin, now // a new node starts full, as the node's own bucket does
 	}

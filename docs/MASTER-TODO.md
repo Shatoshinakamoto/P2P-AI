@@ -336,7 +336,7 @@ Planning record only (no runtime code change in this pass): [brainstorm/14-runti
 - [ ] D19 / ADR-044: CRDT board property fuzz.
 - [ ] EV-1: offline evolved scheduler weights against a held-out replay (proposal only).
 - [x] P2P-AI-Private repository exists (holds ADR-032 phase 3, P2P-AI-Private #1, 2026-11-21; confirmed by the maintainer 2026-12-03).
-- [ ] RS-2: in P2P-AI-Private, `cmd/master-gateway` on the RS-1 extension package and the admin frontend skeleton (after RS-1 in the public repo). Needs the Arena GitHub integration to have access to P2P-AI-Private, or the work done there directly.
+- [~] RS-1 done 2026-12-08 (public `ext` + `gatewayrun`). RS-2: in P2P-AI-Private, `cmd/master-gateway` on the RS-1 extension package and the admin frontend skeleton (after RS-1 in the public repo). Needs the Arena GitHub integration to have access to P2P-AI-Private, or the work done there directly.
 - [x] RS-5: history and secrets scan before P2P-AI goes public. **Done 2026-12-05** (HS-02 confirmed throwaway by the maintainer; private zip removed from main, ab8b4063). **Scanned 2026-12-05** (full history of P2P-AI and P2P-AI-IDE, [security/history-scan-2026-12-05.md](security/history-scan-2026-12-05.md)): the 2026-11-03 dev `.env` (rotated 2026-11-17), one throwaway federation hub key in a 2026-11-11 test log (HS-02, maintainer to confirm) and the private zip (HS-03) remain; everything else is test fixtures.
 
 ### 16.1 Pass 6 (proposed ADR-048 to ADR-051, 2026-12-03)
@@ -352,7 +352,7 @@ Source audit and designs: [brainstorm/09](brainstorm/15-source-audit-hot-path.md
 - [~] D33 / A3, A4: `B_eff` speed score; `GATEWAY_TIER_SPILL_SEC` (default off) after a trace replay. Built opt-in: `GATEWAY_TIER_SPILL_SEC` (2026-12-07) and `GATEWAY_SPEED_SCORE=bandwidth` (B_eff, 2026-12-08); the trace replay is left.
 - [~] D34 / ADR-050: prefix-affinity routing on a replayed agent run (prefill tokens −50 %). Prefix affinity built opt-in 2026-12-07 (`GATEWAY_PREFIX_AFFINITY=on`, PR 712); the replayed-run measurement is left.
 - [ ] D36: `q8_0` KV with D2 accounting where the parity set holds; rotated 3.5-bit KV in NEXUS as a research target.
-- [~] D38 / ADR-051: `BenchmarkRank1024`, then R-1 (facade + CI grep guard), R-2 (snapshot), R-3 (package seams). 2026-12-08: `BenchmarkRank1024` (4.73 ms -> 1.92 ms per rank of 1,024 nodes after ADR-049 point 3) and the R-1 guard as a ratchet test (`TestRegistryMutexRatchet`, 41 sites); R-1 moves, R-2 and R-3 are left.
+- [~] D38 / ADR-051: `BenchmarkRank1024`, R-1 (facade + grep guard) **done 2026-12-08** (41 sites -> 0, `Reg.View`), R-2 (snapshot) **built opt-in 2026-12-08** (`GATEWAY_ROUTE_SNAPSHOT=on`; 2.6x ranking throughput with parallel requests on 4 cores), RS-1 extension package **done** ([features/gateway-extensions.md](features/gateway-extensions.md)); R-3 package seams and R-4 left.
 - [ ] EV-5, EV-6: offline mutation-only EP for routing FSMs; opt-in merge-recipe evaluation (research targets, proposals only).
 
 ### 16.2 Pass 7 (P2P-AI-Private mirror, proposed ADR-052 and ADR-053, 2026-12-03)

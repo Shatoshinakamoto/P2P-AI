@@ -20,10 +20,10 @@ import (
 	"testing"
 )
 
-// regMuBaseline is the number of `.Reg.mu.` sites outside the registry: 41 in 12 files on 2026-12-08, 15 in 5 files
-// after registry_facade.go (the same day). The rest are multi-field read loops (api_models, fit_routing,
-// orchestration_tools, server admin views, shared_relay adverts) that R-2 replaces with snapshot reads.
-const regMuBaseline = 15
+// regMuBaseline is the number of `.Reg.mu.` and `.Reg.Nodes` sites outside the registry: 41 lock sites in 12 files on
+// 2026-12-08, 15 after registry_facade.go, 0 after Registry.View (the same day). R-1 is complete, so this is now the
+// grep guard of brainstorm 17 section 2: any new site fails.
+const regMuBaseline = 0
 
 func BenchmarkRank1024(b *testing.B) {
 	now := 1000.0
@@ -62,10 +62,10 @@ func TestRegistryMutexRatchet(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		total += strings.Count(string(b), ".Reg.mu.")
+		total += strings.Count(string(b), ".Reg.mu.") + strings.Count(string(b), ".Reg.Nodes")
 	}
 	if total > regMuBaseline {
-		t.Fatalf("%d direct .Reg.mu. sites outside the registry (baseline %d): add a Registry method instead (ADR-051 R-1)",
+		t.Fatalf("%d direct .Reg.mu. / .Reg.Nodes sites outside the registry (baseline %d): use a Registry method or Reg.View (ADR-051 R-1)",
 			total, regMuBaseline)
 	}
 	if total < regMuBaseline {

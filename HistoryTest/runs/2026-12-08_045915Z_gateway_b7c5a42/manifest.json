@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "094f3642704efd8b80d5304f95dc4fc003ba7adeb9aa87d1dfb07d66a934a4d1",
+   "size": 1669
+  },
+  "command.txt": {
+   "sha256": "58789e688a69ffa5db0a6675cf06e1b97a6855da77d84d060dbbd39753e7a54e",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "c73da71e7995c1f10bd42b0b84d56ca32e576b927e92e36371da204e0d822bc9",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "b1d2ff972f5515e112ff423397a8122cff678bee846d34464dbb4696302915c7",
+   "size": 1573
+  },
+  "results/summary.txt": {
+   "sha256": "68dede3342c5fb96dfdcb29a69207c337fa5149d65868689b69d4d915f39268f",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8c5290494aeab0c8fa1c0c3c207d4a728d7b03c36d1e97185baad187ad7ee93c",
+  "run_id": "2026-12-08_042621Z_licence_64d7fc1"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-s9djwn",
+  "collected_utc": "",
+  "commit": "b7c5a42fb09fc3f1a09ffc03f4d031e3688a5e9c",
+  "count_unit": "packages",
+  "date_utc": "2026-12-08T04:59:15Z",
+  "dirty": false,
+  "duration_s": 194.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_045915Z_gateway_b7c5a42",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-051 R-1/R-2/RS-1: Reg.View, routing snapshot, ext packages",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

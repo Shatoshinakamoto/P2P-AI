@@ -88,8 +88,10 @@ type RuntimeRouting struct {
 	PrefixEntries  int     // GATEWAY_PREFIX_AFFINITY_ENTRIES (256..1048576, default 65536)
 	TierSpillSec   float64 // GATEWAY_TIER_SPILL_SEC (0..600, 0 = off)
 	SpeedBandwidth bool    // GATEWAY_SPEED_SCORE (tps|bandwidth, default tps): ADR-049 point 1
+	Snapshot       bool    // GATEWAY_ROUTE_SNAPSHOT (off|on): ADR-051 R-2 lock-free ranking (route_snapshot.go)
+	SnapshotMS     int     // GATEWAY_ROUTE_SNAPSHOT_MS (1..1000, default 50): the snapshot's largest age
 	// raw words, kept for validation (a typo must stop start-up rather than read as off).
-	ctxWord, kvWord, prefixWord, speedWord string
+	ctxWord, kvWord, prefixWord, speedWord, snapWord string
 }
 
 // runtimeRoutingFromEnv reads the settings. g and num are ConfigFromEnv's GATEWAY_ getters.
@@ -103,13 +105,16 @@ func runtimeRoutingFromEnv(c *Config, g func(key, def string) string, num func(k
 	rt.TierSpillSec = num("TIER_SPILL_SEC", 0)
 	rt.speedWord = strings.ToLower(strings.TrimSpace(g("SPEED_SCORE", "tps")))
 	rt.SpeedBandwidth = rt.speedWord == "bandwidth"
+	rt.snapWord = strings.ToLower(strings.TrimSpace(g("ROUTE_SNAPSHOT", "off")))
+	rt.Snapshot = rt.snapWord == "on"
+	rt.SnapshotMS = int(num("ROUTE_SNAPSHOT_MS", snapshotMSDefault))
 }
 
 // validRuntimeRouting checks the settings (CWE-20): words are off|on, numbers in range; anything else stops start-up.
 func validRuntimeRouting(c *Config) error {
 	rt := &c.Runtime
 	for name, w := range map[string]string{"GATEWAY_CTX_AFFINITY": rt.ctxWord, "GATEWAY_KV_EXACT": rt.kvWord,
-		"GATEWAY_PREFIX_AFFINITY": rt.prefixWord} {
+		"GATEWAY_PREFIX_AFFINITY": rt.prefixWord, "GATEWAY_ROUTE_SNAPSHOT": rt.snapWord} {
 		if w != "" && w != "off" && w != "on" {
 			return errors.New(name + " must be off or on")
 		}
@@ -126,6 +131,14 @@ func validRuntimeRouting(c *Config) error {
 	}
 	if math.IsNaN(rt.TierSpillSec) || rt.TierSpillSec < 0 || rt.TierSpillSec > tierSpillMaxSec {
 		return errors.New("GATEWAY_TIER_SPILL_SEC must be 0-600 (0 = off)")
+	}
+	if rt.SnapshotMS == 0 {
+		rt.SnapshotMS = snapshotMSDefault
+	}
+	// SECURITY: a bounded age keeps routing data at most one second stale (CWE-20); capacity stays exact because
+	// AcquireKV re-checks the live node under the lock.
+	if rt.SnapshotMS < 1 || rt.SnapshotMS > snapshotMSMax {
+		return errors.New("GATEWAY_ROUTE_SNAPSHOT_MS must be 1-1000")
 	}
 	return nil
 }
@@ -427,6 +440,13 @@ func (r *Registry) spillLocked(ranked []scored, order map[string]int) []scored {
 
 // CandidatesHint is CandidatesKV with the request's runtime hints (h may be nil). minTrust is required (NIST AC-4).
 func (r *Registry) CandidatesHint(model string, need, kv float64, minTrust Trust, h *routeHints) []*Node {
+	// ADR-051 R-2: with GATEWAY_ROUTE_SNAPSHOT=on the request ranks a frozen copy without the registry lock
+	// (route_snapshot.go); AcquireKV then re-checks the live node, so capacity stays exact.
+	if r.rt.Snapshot {
+		if out, ok := r.candidatesFromSnapshot(model, need, kv, minTrust, h); ok {
+			return out
+		}
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	ranked, _ := r.rankLocked(model, need, kv, minTrust, h, false)

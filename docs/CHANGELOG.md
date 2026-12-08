@@ -1,3 +1,20 @@
+## 2026-12-08 - Registry restructure (ADR-051 R-1, R-2, RS-1)
+
+### Added
+- Gateway `GATEWAY_ROUTE_SNAPSHOT` (default `off`) and `GATEWAY_ROUTE_SNAPSHOT_MS` (1-1000, default 50): requests rank a
+  frozen copy of the routing state without the registry lock (`route_snapshot.go`); `AcquireKV` re-checks the live
+  node, so capacity stays exact. `BenchmarkRank1024Parallel`: 1.60 ms -> 0.61 ms per rank of 1,024 nodes on 4 cores.
+- Public packages `P2P-AI-Gateways/Go/ext` (compile-time extension routes under `/v1/ext/` and `/v1/admin/ext/`,
+  read-only attach and job hooks) and `gatewayrun` (the gateway's start-up, shared by `cmd/gateway` and private builds)
+  ([features/gateway-extensions.md](features/gateway-extensions.md)).
+
+### Changed
+- R-1 complete: every outside registry read goes through `Registry` methods or `Reg.View`; `TestRegistryMutexRatchet`
+  is a hard guard (0 direct `.Reg.mu` / `.Reg.Nodes` sites). `/v1/admin/fit` now writes its reply after releasing the lock.
+- `AcquireKV` refuses a node that is no longer the registered one (stale plans).
+
+Test evidence: [HistoryTest/runs/2026-12-08_045915Z_gateway_b7c5a42](../HistoryTest/runs/2026-12-08_045915Z_gateway_b7c5a42) (pass; snapshot 0.56 ms vs 1.56 ms per parallel rank).
+
 ## 2026-12-08 - ADR-056 licence routing on the existing registry
 
 ### Added

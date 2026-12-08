@@ -1287,6 +1287,11 @@ type Registry struct {
 	sharedWarnAt                    float64
 	// shards is the automatic-cluster book (autocluster.go); nil = GATEWAY_AUTO_CLUSTERS off. Guarded by mu.
 	shards *shardBook
+	// ADR-051 R-2 (route_snapshot.go, GATEWAY_ROUTE_SNAPSHOT=on): the published routing snapshot, the lock that keeps
+	// to one rebuilder, and frozen = this Registry IS a snapshot copy (read-only: no lazy writes while ranking).
+	snap   atomic.Pointer[routeSnapshot]
+	snapMu sync.Mutex
+	frozen bool
 }
 
 func NewRegistry(cl []Cluster, timeout float64, clock Clock) *Registry {

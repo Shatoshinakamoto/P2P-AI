@@ -112,3 +112,44 @@ func (r *Registry) FreeNow(n *Node) bool {
 	defer r.mu.Unlock()
 	return r.routableLocked(n) && upstreamReasonLocked(n) == ""
 }
+
+// RegView is the read view a View callback gets (ADR-051 R-1, brainstorm 17 section 2 "Reg.View"): the node map and
+// the registry's own checks, all read under the one lock View holds. It is valid only inside the callback.
+// SECURITY: callers must not keep the map, a node pointer's mutable fields, or the view after the callback returns;
+// copy what they need (CWE-362, CWE-667). The view has no write methods.
+type RegView struct {
+	r   *Registry
+	now float64
+}
+
+// View runs fn with the registry locked and a consistent view of it (one clock reading for the whole callback).
+// fn must not call other Registry methods (the lock is not re-entrant) and must not block on other locks the
+// gateway takes before Reg.mu (key store, attach state): take those before calling View, as the callers did.
+func (r *Registry) View(fn func(v RegView)) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	fn(RegView{r: r, now: r.clock()})
+}
+
+// Nodes is the live node map (read-only use, inside the callback only).
+func (v RegView) Nodes() map[string]*Node { return v.r.Nodes }
+
+// Node returns the node with id, or nil.
+func (v RegView) Node(id string) *Node { return v.r.Nodes[id] }
+
+// Now is the registry clock read once when the view was opened.
+func (v RegView) Now() float64 { return v.now }
+
+// InService reports the scheduler's in-service state (not expired, quarantined or drained).
+func (v RegView) InService(n *Node) bool { return v.r.inServiceLocked(n, v.now) }
+
+// Online reports the node's online flag as the admin status shows it.
+func (v RegView) Online(n *Node) bool { return v.r.online(n) }
+
+// CatalogReason is "" when the model catalogue lets n serve model (models_catalog.go).
+func (v RegView) CatalogReason(n *Node, model string) string {
+	return v.r.catalogReasonLocked(n, model)
+}
+
+// SchedStatus is the scheduler part of a node's admin status (state, devices, residents, speed).
+func (v RegView) SchedStatus(n *Node) Map { return v.r.schedStatusLocked(n) }
