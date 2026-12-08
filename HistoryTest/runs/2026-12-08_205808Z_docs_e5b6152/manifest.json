@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e6478b59826cbd01b2327f309e31a68b931082fd96221d73ef9b3c8eebc8262a",
+   "size": 1511
+  },
+  "command.txt": {
+   "sha256": "9f8f7c6cf57ad0871647d6cfff3f307891fcca679912335fba44d8035231c710",
+   "size": 85
+  },
+  "environment.md": {
+   "sha256": "86e0a01e4fae4730fc1c37c60703e4de6ff0c1db4405bc2cc92c300747e25779",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "24492f99427fc2f31482aefb3e01e8cd26e91e1f8d5a01317f8ae852a14595dc",
+   "size": 461
+  },
+  "projects/input/doccheck.sh": {
+   "sha256": "f734da2761e4990a4e53bf903411f924e8f43341b32ea76404c923f2fb511c60",
+   "size": 603
+  },
+  "results/summary.txt": {
+   "sha256": "884e4e345cced1de4595f6501d7e5248c605dfd56bc7b7b866226c1311caf2cc",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eaa801c168aa2ff042e402708e5f65b07af9e220a4ed24de14b958168223a821",
+  "run_id": "2026-12-08_201915Z_node_7fe9c03"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-j7pi3z",
+  "collected_utc": "",
+  "commit": "e5b61523c920bfa03f9149c6bc08da29700634e1",
+  "count_unit": "",
+  "date_utc": "2026-12-08T20:58:08Z",
+  "dirty": false,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_205808Z_docs_e5b6152",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Offline security lab design docs checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

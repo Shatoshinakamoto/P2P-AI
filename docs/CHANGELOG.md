@@ -7,6 +7,8 @@
   runner-signed attestation with a SARIF/Markdown report. Native engine first; ARTEX only arm's-length inside a lab
   if the maintainer allows it (decisions L1-L7). Nothing built.
 
+Test evidence: [HistoryTest/runs/2026-12-08_205808Z_docs_e5b6152](../HistoryTest/runs/2026-12-08_205808Z_docs_e5b6152) (pass).
+
 ## 2026-12-08 - Tool shares (N6), node state by peer_id, .nxm auto plans (NR-21)
 
 ### Added

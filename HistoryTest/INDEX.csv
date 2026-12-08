@@ -1908,3 +1908,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_110041Z_clients_58df9f7,2026-12-08T11:00:41Z,clients,58df9f7,,cloud container,pass,2,0,0,p2pai mission command (G-19)
 2026-12-08_201610Z_gateway_7fe9c03,2026-12-08T20:16:10Z,gateway,7fe9c03,,cloud container,pass,10,0,4,"Go gateway: N6 tool shares, node state by peer_id, NR-21 .nxm auto plans"
 2026-12-08_201915Z_node_7fe9c03,2026-12-08T20:19:15Z,node,7fe9c03,,cloud container,pass,17,0,7,Go node: nxm_slices capability (NR-21)
+2026-12-08_205808Z_docs_e5b6152,2026-12-08T20:58:08Z,docs,e5b6152,claude/project-thread-j7pi3z,cloud container,pass,,,,Offline security lab design docs checks

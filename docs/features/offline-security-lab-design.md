@@ -386,6 +386,6 @@ gateway and runner parts.
 
 ## 16. Test evidence
 
-Docs-only change: [HistoryTest/runs](../../HistoryTest/runs) entry for the docs checks of this page is listed in
-[CHANGELOG.md](../CHANGELOG.md). The build phases will add lab-mode e2e tests, including a negative test per row of
-section 5.2.
+Docs-only change: docs bundle, API-docs coverage and link checks of this page pass,
+[HistoryTest/runs/2026-12-08_205808Z_docs_e5b6152](../../HistoryTest/runs/2026-12-08_205808Z_docs_e5b6152) (pass).
+The build phases will add lab-mode e2e tests, including a negative test per row of section 5.2.
