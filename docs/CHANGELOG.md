@@ -1,3 +1,28 @@
+## 2026-12-08 - Opt-in routing left from ADR-049/051/052, tool score gate, roadmap re-check
+
+### Added
+- Gateway `GATEWAY_SPEED_SCORE=bandwidth` (ADR-049 point 1, default `tps`): the speed term compares B_eff = tokens/s x
+  the GB the gateway placed for the model, so nodes serving big models no longer look slow; `bandwidth_gb_s` in the
+  explain view ([features/runtime-routing.md](features/runtime-routing.md)).
+- Gateway `X-P2P-Route: climb-best[:tiers]` with `X-P2P-Task-Class` on agent runs (ADR-052, `climb_best.go`): each task
+  starts on the rung with the lowest expected climbing cost for its class, from Beta posteriors over the gateway's own
+  validated test results.
+- Gateway `GATEWAY_TOOL_SCORE_MIN`, `GATEWAY_TOOL_SCORES_FILE`, `GATEWAY_TOOL_SCORE_ALLOW` (tool-capability item 12):
+  a model below the scorecard minimum gets no write or exec tools (403 `model_below_tool_score`)
+  ([features/tool-score-gate.md](features/tool-score-gate.md)). `scripts/toolcall_scorecard.py --save-score FILE`
+  writes that file.
+- Gateway tests `BenchmarkRank1024` and `TestRegistryMutexRatchet` (ADR-051 D38 and the R-1 guard).
+
+### Changed
+- Gateway ranking builds the per-node explain maps only for the admin explain view and the job record (ADR-049
+  point 3): 4.73 ms / 24,603 allocations -> 1.92 ms / 2,075 allocations per rank of 1,024 nodes. Same order.
+- Universal roadmap re-checked against the code: MASTER-TODO, NEXT_TODO and OWNER-GOALS rows that were already built
+  are ticked or marked partial (D2, D32, A6, A7, ADR-053 Go audit, D63, replicas relay, federation 7h/7i, Pass 7 port,
+  G-15); D52 deferred (Go-only nodes). Totals regenerated.
+- Test runs: [2026-12-08_030211Z_gateway_8fcbc6c](../HistoryTest/runs/2026-12-08_030211Z_gateway_8fcbc6c/RUN.md)
+  (9 packages pass, benchmark 2.05 ms/op), [2026-12-08_030207Z_scripts_8fcbc6c](../HistoryTest/runs/2026-12-08_030207Z_scripts_8fcbc6c/RUN.md)
+  (scorecard 12/12).
+
 ## 2026-12-07 - Connectivity operator statistics (ADR-026 5b)
 
 ### Added

@@ -1,3 +1,21 @@
+## 2026-12-08 — Scorecard admission gate for write and exec tools; bounded climb-best counters
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-636, CWE-732, CWE-20, CWE-770, CWE-209 addressed by design)
+- **Severity:** n/a (new opt-in controls)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/tool_score_gate.go`, `agent_runs_api.go`, `climb_best.go`,
+  `runtime_routing.go`, `scheduler.go`; `scripts/toolcall_scorecard.py`
+- **What changed:** with `GATEWAY_TOOL_SCORE_MIN` > 0 an agent run whose model's measured tool-call score is below the
+  minimum (or unscored) is refused write and exec tools; the scores file must be a regular file not writable by group
+  or others, strict JSON, bounded, else start-up fails; the script writes it 0600 by atomic rename and refuses links.
+  climb-best keeps per-(class, tier) counts on a closed class menu, at most 64 tiers per class, halved at one million
+  (never cleared, ADR-053). B_eff samples that are NaN, infinite or above 100 TB/s are dropped.
+- **Why it is secure now:** least functionality for models that fail the tool scorecard (NIST AC-6, CM-7; OWASP LLM06);
+  fail closed on unscored models and bad files (CWE-636); file integrity (CWE-732, CWE-367, CWE-59); bounded state
+  (CWE-770); every routing change orders only nodes that already passed trust, licence and origin filters (NIST AC-4).
+- **Verification:** `go vet ./...` and `go test ./...` of the gateway module (9 packages pass) in
+  [2026-12-08_030211Z_gateway_8fcbc6c](../HistoryTest/runs/2026-12-08_030211Z_gateway_8fcbc6c/RUN.md);
+  `scripts/test_toolcall_scorecard.py` 12/12 in [2026-12-08_030207Z_scripts_8fcbc6c](../HistoryTest/runs/2026-12-08_030207Z_scripts_8fcbc6c/RUN.md).
+
 ## 2026-12-07 — Connectivity operator statistics: counts only, bounded, admin-only (ADR-026 5b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (controls for CWE-20, CWE-79, CWE-117, CWE-190, CWE-200, CWE-532, CWE-770)
