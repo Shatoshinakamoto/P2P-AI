@@ -1,3 +1,10 @@
+## 2026-12-08 - Roadmap: ADR-051 RS-2 ticked
+
+### Changed
+- `docs/MASTER-TODO.md` and `docs/DECISIONS.md` (ADR-051): RS-2 is built in P2P-AI-Private PR 32 (Go master gateway
+  on the pinned public gateway through `ext` + `gatewayrun`). Docs only, so no test run here; the Private run is
+  `HistoryTest/runs/2026-12-08_050647Z_master-gateway_005414e` in P2P-AI-Private.
+
 ## 2026-12-08 - Registry restructure (ADR-051 R-1, R-2, RS-1)
 
 ### Added

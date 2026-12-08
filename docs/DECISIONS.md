@@ -1347,7 +1347,7 @@ when a node is busy.
 
 * **Status:** Proposed 2026-12-03 (Pass 6). Nothing is built. Design: [brainstorm/17-restructure-registry-snapshot-and-packages.md](brainstorm/17-restructure-registry-snapshot-and-packages.md).
 * **Status update 2026-12-08:** D38 groundwork built: `BenchmarkRank1024` and the R-1 guard as a ratchet test.
-* **Status update 2026-12-08 (later, owner choice "Registry restructure (ADR-051)"):** R-1 built (41 direct sites -> 0, `Reg.View`, hard grep guard); R-2 built opt-in (`GATEWAY_ROUTE_SNAPSHOT=on`, `route_snapshot.go`; the lease "CAS" is `AcquireKV`'s live re-check); RS-1 built (public `ext` + `gatewayrun` packages); RS-2 in P2P-AI-Private. R-3 and R-4 are not built ([features/gateway-extensions.md](features/gateway-extensions.md)).
+* **Status update 2026-12-08 (later, owner choice "Registry restructure (ADR-051)"):** R-1 built (41 direct sites -> 0, `Reg.View`, hard grep guard); R-2 built opt-in (`GATEWAY_ROUTE_SNAPSHOT=on`, `route_snapshot.go`; the lease "CAS" is `AcquireKV`'s live re-check); RS-1 built (public `ext` + `gatewayrun` packages); RS-2 built in P2P-AI-Private (PR 32, `master/gateway` pins this repository's gateway). R-3 and R-4 are not built ([features/gateway-extensions.md](features/gateway-extensions.md)).
 
 ### Context
 
