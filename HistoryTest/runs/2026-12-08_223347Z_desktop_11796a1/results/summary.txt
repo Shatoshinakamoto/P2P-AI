@@ -1,0 +1,11 @@
+id: 2026-12-08_223347Z_desktop_11796a1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 2.5
+commit: 11796a19a305412c5fd7781ed58d7a89f1fe2740
+machine: cloud
