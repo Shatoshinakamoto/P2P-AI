@@ -530,7 +530,7 @@ Mirrors MASTER-TODO section 16.1. Source audit: [docs/brainstorm/15-source-audit
 - [ ] Maintainer decision on proposed ADR-048 to ADR-051.
 - [~] Node hot path first (queue 11-13): adaptive event batching (A1) **built**, cancel reaches prefill (A9) **built** (ADR-055, 2026-12-04, `HistoryTest/runs/2026-12-04_010415Z_node-go_fea64e6`); ctx buckets (A2) open.
 - [ ] `q8_0` KV with exact accounting on the PC (D36, queue 14).
-- [ ] `BenchmarkRank1024`, then the registry facade (R-1) and the routing snapshot (R-2) (queue 15).
+- [~] `BenchmarkRank1024`, then the registry facade (R-1) and the routing snapshot (R-2) (queue 15). 2026-12-08: `BenchmarkRank1024` and the R-1 ratchet test built; R-1 moves and R-2 left.
 
 ### 9.1.2 Pass 7 follow-ups (2026-12-03)
 
@@ -538,7 +538,7 @@ Mirrors MASTER-TODO section 16.2. Audit: [docs/brainstorm/18-private-master-audi
 
 - [x] Directory client-address fixes (P7-S1, P7-S3), directory tests 24/24.
 - [ ] Maintainer decision on proposed ADR-052 and ADR-053.
-- [ ] Go audit for map-clear resets (ADR-053 step 4, needs Go).
+- [x] Go audit for map-clear resets (ADR-053 step 4, needs Go). Done 2026-12-07 (P2P-AI PR 710: limiters, lockouts, rendezvous and licence pacing evict, never clear).
 - [ ] Queue row 21 (overhead and class-signal measurement).
 - [ ] RS-5: remove the `P2P-AI-Private/` mirror and the zip before going public.
 
@@ -548,7 +548,7 @@ Mirrors MASTER-TODO section 16.3. Page: [docs/brainstorm/19-serving-phases-energ
 
 - [x] A1 per-job token sender and A9 cancel into prefill in the Go node; gateway event body floor (ADR-055).
 - [ ] A1 live run PC → VPS gateway (queue row 24).
-- [ ] D52: port A1/A9 to the other node languages.
+- [-] D52: port A1/A9 to the other node languages. Deferred: Go-only nodes (ADR-034).
 - [ ] D43 experiment (queue row 22), then prefix affinity (ADR-050).
 - [ ] D47 size-ordered node queue (queue row 23).
 
@@ -559,7 +559,7 @@ Mirrors MASTER-TODO section 16.4. Page: [docs/brainstorm/20-license-aware-routin
 - [x] License policy reference rules, golden matrix and project detection (`scripts/license_policy.py`, ADR-056 P0).
 - [ ] ADR-056 P1 catalog license fields and receipts; fix L-F1 (non-commercial 3B candidates).
 - [ ] ADR-056 P2 request policy and stage filtering; P3 UI and client detection; P4 model license detection.
-- [ ] D63 (A10): forward the dropped generation options to attached nodes.
+- [x] D63 (A10): forward the dropped generation options to attached nodes. Done 2026-12-07 (P2P-AI PR 681: sampling options, think and response_format reach attached nodes).
 
 ## 10. Completion tracking and evidence format
 

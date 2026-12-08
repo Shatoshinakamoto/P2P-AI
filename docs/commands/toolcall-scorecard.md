@@ -6,7 +6,7 @@ Added 2026-11-11 at the maintainer's request (Pheonix), item 7 of
 and a reachable Ollama with the model pulled. No root, no Docker.
 
 ```
-python scripts/toolcall_scorecard.py --model TAG [--ollama-url URL] [--tasks FILE] [--only KIND]... [--assist] [--min-score N] [--timeout S] [--num-predict N] [--json]
+python scripts/toolcall_scorecard.py --model TAG [--ollama-url URL] [--tasks FILE] [--only KIND]... [--assist] [--min-score N] [--timeout S] [--num-predict N] [--json] [--save-score FILE]
 ```
 
 | Flag | Default | Allowed | What it does |
@@ -20,6 +20,7 @@ python scripts/toolcall_scorecard.py --model TAG [--ollama-url URL] [--tasks FIL
 | `--timeout` | 120 | 1-3600 | Seconds per model call. |
 | `--num-predict` | 256 | 16-4096 | Most tokens per answer. |
 | `--json` | off | | Print the report as JSON (`object: toolcall.scorecard`, `score`, `tasks`). |
+| `--save-score` | off | a regular file path (not a link); refused with `--only` | Also store the total percent under the model's name in this file, the scores file of the gateway's admission gate (`GATEWAY_TOOL_SCORES_FILE`, [../features/tool-score-gate.md](../features/tool-score-gate.md)). An existing file is validated first and merged; the new file is written with mode 0600 and moved into place atomically. **Security:** the gateway trusts this file to decide who gets write and exec tools; keep it owner-writable. Exit 2 when the file is not a valid scores document. |
 
 ## What is measured
 
@@ -94,6 +95,9 @@ python scripts/toolcall_scorecard.py --model qwen2.5-coder:7b --ollama-url http:
 
 # Only the "do not call a tool" tasks, as JSON
 python scripts/toolcall_scorecard.py --model llama3.2:1b --only decline --json
+# Advanced: score two models into the gateway's admission-gate file
+python scripts/toolcall_scorecard.py --model qwen2.5-coder:7b --save-score /etc/p2p-ai/tool-scores.json
+python scripts/toolcall_scorecard.py --model llama3.2:1b --save-score /etc/p2p-ai/tool-scores.json
 ```
 
 Tests: `python -m unittest scripts/test_toolcall_scorecard.py` (fake Ollama; no model needed).

@@ -271,6 +271,11 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	if e != nil {
 		return nil, e
 	}
+	// Tool-capability item 12 (tool_score_gate.go): a model under GATEWAY_TOOL_SCORE_MIN gets no write or exec tools.
+	// SECURITY: least functionality for models that fail the tool scorecard (NIST AC-6; OWASP LLM06).
+	if e := g.Cfg.ToolScore.check(model, tools); e != nil {
+		return nil, e
+	}
 	// connectors (ADR-058 CN2, connector_tools.go): the remote tools of the named connectors, listed with this
 	// key's own sign-in. They are added after the checks of parseRunTools and have their own policy.
 	taken := map[string]bool{}

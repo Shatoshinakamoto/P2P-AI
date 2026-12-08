@@ -17,7 +17,9 @@ description. Run both to see what the helpers are worth for a model. Clean-up an
 simulated, so a real agent run can still do better.
 
 Inputs: an Ollama base URL, a model name, the task file (all chosen by the operator on the command line).
-Outputs: a table on stdout, or JSON with --json. Exit codes: 0 done (and score >= --min-score), 1 score below
+Outputs: a table on stdout, or JSON with --json. With --save-score FILE the total percent is also stored under the
+model's name in FILE, the scores file the gateway's admission gate reads (GATEWAY_TOOL_SCORES_FILE,
+tool_score_gate.go, tool-capability item 12): {"version": 1, "models": {NAME: PERCENT}}. Exit codes: 0 done (and score >= --min-score), 1 score below
 --min-score, 2 usage or connection error.
 
 Trust boundaries and security:
@@ -29,15 +31,20 @@ Trust boundaries and security:
     has a timeout (CWE-400). Plain http is meant for a local Ollama on loopback or the compose network.
   - The task file is repository content; it is still size-capped and shape-checked before use (CWE-20).
   - Nothing secret is read or printed: no API keys, no environment variables.
+  - --save-score: the existing file is validated before it is changed (same rules as the gateway), a symlink is
+    refused (CWE-59), and the new file is written to a temporary file in the same folder with mode 0600 and moved
+    into place atomically (CWE-367, CWE-732), so a crash never leaves a half-written gate file.
 
 Dependencies: Python 3.9+ standard library only (no third-party packages to audit).
 """
 import argparse
+import contextlib
 import json
 import os
 import re
 import statistics
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -339,6 +346,51 @@ def score(results):
             "median_seconds": round(statistics.median(secs), 2) if secs else 0.0}
 
 
+SCORES_MAX_BYTES = 1 << 20  # same cap as the gateway (maxToolScoresFileBytes)
+SCORES_MAX_MODELS = 4096
+
+
+def save_score(path: str, model: str, percent: float) -> None:
+    """Store percent under model in the gateway scores file at path, creating it when missing.
+
+    Raises UsageError when the existing file is not a valid scores document, is a symlink or is too large.
+    SECURITY: validate-then-replace with an atomic rename; the file is never followed through a link (CWE-59).
+    """
+    if not MODEL_RE.match(model) or not 0 <= percent <= 100:
+        raise UsageError("cannot save: bad model name or score")
+    doc = {"version": 1, "models": {}}
+    if os.path.lexists(path):
+        if os.path.islink(path) or not os.path.isfile(path):
+            raise UsageError("--save-score must name a regular file, not a link")
+        if os.path.getsize(path) > SCORES_MAX_BYTES:
+            raise UsageError("--save-score file is too large")
+        with open(path, encoding="utf-8") as f:
+            try:
+                doc = json.load(f)
+            except ValueError:
+                raise UsageError("--save-score file is not valid JSON") from None
+        if (not isinstance(doc, dict) or set(doc) != {"version", "models"} or doc["version"] != 1
+                or not isinstance(doc["models"], dict)
+                or not all(isinstance(k, str) and MODEL_RE.match(k) and isinstance(v, (int, float))
+                           and not isinstance(v, bool) and 0 <= v <= 100 for k, v in doc["models"].items())):
+            raise UsageError("--save-score file is not a valid scores document")
+    doc["models"][model] = round(float(percent), 1)
+    if len(doc["models"]) > SCORES_MAX_MODELS:
+        raise UsageError("--save-score file would hold too many models")
+    folder = os.path.dirname(os.path.abspath(path))
+    fd, tmp = tempfile.mkstemp(prefix=".scores-", dir=folder)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(doc, f, indent=2, sort_keys=True)
+            f.write("\n")
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        raise
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Score how well an Ollama model calls the project's tools (30 fixed tasks).")
     ap.add_argument("--model", required=True, help="Ollama model tag, for example qwen2.5:3b")
@@ -350,10 +402,14 @@ def main(argv=None):
     ap.add_argument("--num-predict", type=int, default=256, help="most tokens per answer, 16-4096 (default 256)")
     ap.add_argument("--assist", action="store_true", help="apply the gateway's small-model helpers: at most 8 tools per task by word match, and example calls")
     ap.add_argument("--json", action="store_true", help="print the result as JSON")
+    ap.add_argument("--save-score", metavar="FILE", help="also store the total percent in this gateway scores file "
+                    "(GATEWAY_TOOL_SCORES_FILE); refused together with --only")
     a = ap.parse_args(argv)
     try:
         if not MODEL_RE.match(a.model):
             raise UsageError("the model name has characters that are not allowed")
+        if a.save_score and a.only:
+            raise UsageError("--save-score needs the whole task set (leave out --only)")
         if not 0 <= a.min_score <= 100 or not 1 <= a.timeout <= 3600 or not 16 <= a.num_predict <= 4096:
             raise UsageError("--min-score is 0-100, --timeout 1-3600, --num-predict 16-4096")
         doc = load_tasks(a.tasks)
@@ -370,6 +426,12 @@ def main(argv=None):
         print(f"error: {e}", file=sys.stderr)
         return 2
     total = score(results)
+    if a.save_score:
+        try:
+            save_score(a.save_score, a.model, total["percent"])
+        except UsageError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
     report = {"object": "toolcall.scorecard", "version": doc.get("version"), "model": a.model, "assist": a.assist, "score": total, "tasks": results}
     if a.json:
         print(json.dumps(report, indent=2))

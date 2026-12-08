@@ -93,6 +93,39 @@ class ScorecardTest(unittest.TestCase):
         self.assertEqual({k: kinds.count(k) for k in sc.KINDS}, {"select": 10, "args": 8, "chain": 4, "decline": 8})
         self.assertEqual(len({t["id"] for t in DOC["tasks"]}), 30)
 
+    def test_save_score_writes_gate_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "scores.json")
+            rc, _, _ = self.run_main("perfect", "--json", "--save-score", path)
+            self.assertEqual(rc, 0)
+            with open(path, encoding="utf-8") as f:
+                self.assertEqual(json.load(f), {"version": 1, "models": {"qwen2.5:3b": 100.0}})
+            if os.name != "nt":
+                self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+            sc.save_score(path, "llama3.2:1b", 31.25)  # a second model is merged in
+            with open(path, encoding="utf-8") as f:
+                self.assertEqual(json.load(f)["models"], {"qwen2.5:3b": 100.0, "llama3.2:1b": 31.2})
+
+    def test_save_score_refuses_bad_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            bad = os.path.join(d, "bad.json")
+            with open(bad, "w", encoding="utf-8") as f:
+                json.dump({"version": 1, "models": {"m:1b": 150}}, f)
+            with self.assertRaises(sc.UsageError):
+                sc.save_score(bad, "m:1b", 50)
+            with open(bad, "w", encoding="utf-8") as f:
+                json.dump({"version": 1, "models": {}, "extra": 1}, f)
+            with self.assertRaises(sc.UsageError):
+                sc.save_score(bad, "m:1b", 50)
+            if hasattr(os, "symlink"):
+                link = os.path.join(d, "link.json")
+                os.symlink(bad, link)
+                with self.assertRaises(sc.UsageError):
+                    sc.save_score(link, "m:1b", 50)
+            rc, _, err = self.run_main("perfect", "--only", "select", "--save-score", os.path.join(d, "s.json"))
+            self.assertEqual(rc, 2)
+            self.assertIn("--only", err)
+
     def test_perfect_model_scores_100(self):
         rc, out, _ = self.run_main("perfect", "--json")
         rep = json.loads(out)

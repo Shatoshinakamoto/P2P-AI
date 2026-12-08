@@ -18,6 +18,10 @@ package gateway
 //   - Tier spill (ADR-049 point 2, GATEWAY_TIER_SPILL_SEC, 0 = off): when the first candidate's expected wait
 //     (its average job time x in-flight jobs / job slots) is above the threshold and an idle node of a higher tier
 //     is a candidate too, that idle node goes first.
+//   - Bandwidth speed score (ADR-049 point 1, GATEWAY_SPEED_SCORE=bandwidth, default tps): the speed term compares
+//     nodes by B_eff = tokens/s x the gigabytes the answering model holds (delivered memory bandwidth, GB/s) instead
+//     of plain tokens/s, so a node that serves big models no longer looks slow next to one that last ran a small one.
+//     A sample counts only when the gateway knows the model's size on that node (a resident with GB > 0).
 //
 // Inputs / trust boundaries: the request's messages and options (client input, already validated by checkOptions
 // and the request parser); node reports of context and kv_bytes_per_token (untrusted, clamped when parsed in
@@ -83,8 +87,9 @@ type RuntimeRouting struct {
 	PrefixAffinity bool    // GATEWAY_PREFIX_AFFINITY (off|on)
 	PrefixEntries  int     // GATEWAY_PREFIX_AFFINITY_ENTRIES (256..1048576, default 65536)
 	TierSpillSec   float64 // GATEWAY_TIER_SPILL_SEC (0..600, 0 = off)
+	SpeedBandwidth bool    // GATEWAY_SPEED_SCORE (tps|bandwidth, default tps): ADR-049 point 1
 	// raw words, kept for validation (a typo must stop start-up rather than read as off).
-	ctxWord, kvWord, prefixWord string
+	ctxWord, kvWord, prefixWord, speedWord string
 }
 
 // runtimeRoutingFromEnv reads the settings. g and num are ConfigFromEnv's GATEWAY_ getters.
@@ -96,6 +101,8 @@ func runtimeRoutingFromEnv(c *Config, g func(key, def string) string, num func(k
 	rt.CtxAffinity, rt.KVExact, rt.PrefixAffinity = rt.ctxWord == "on", rt.kvWord == "on", rt.prefixWord == "on"
 	rt.PrefixEntries = int(num("PREFIX_AFFINITY_ENTRIES", prefixEntriesDefault))
 	rt.TierSpillSec = num("TIER_SPILL_SEC", 0)
+	rt.speedWord = strings.ToLower(strings.TrimSpace(g("SPEED_SCORE", "tps")))
+	rt.SpeedBandwidth = rt.speedWord == "bandwidth"
 }
 
 // validRuntimeRouting checks the settings (CWE-20): words are off|on, numbers in range; anything else stops start-up.
@@ -106,6 +113,10 @@ func validRuntimeRouting(c *Config) error {
 		if w != "" && w != "off" && w != "on" {
 			return errors.New(name + " must be off or on")
 		}
+	}
+	// SECURITY: an unknown speed-score word stops start-up instead of silently meaning tps (CWE-20, fail closed).
+	if rt.speedWord != "" && rt.speedWord != "tps" && rt.speedWord != "bandwidth" {
+		return errors.New("GATEWAY_SPEED_SCORE must be tps or bandwidth")
 	}
 	if rt.PrefixEntries == 0 {
 		rt.PrefixEntries = prefixEntriesDefault
@@ -403,7 +414,9 @@ func (r *Registry) spillLocked(ranked []scored, order map[string]int) []scored {
 		if c.n.orchOverflow || order[c.n.Cluster] <= order[first.n.Cluster] || c.n.Inflight > 0 {
 			continue
 		}
-		c.why["spilled"] = Map{"from_cluster": first.n.Cluster, "expected_wait_s": round2(wait)}
+		if c.why != nil {
+			c.why["spilled"] = Map{"from_cluster": first.n.Cluster, "expected_wait_s": round2(wait)}
+		}
 		out := make([]scored, 0, len(ranked))
 		out = append(out, c)
 		out = append(out, ranked[:i]...)
@@ -416,10 +429,45 @@ func (r *Registry) spillLocked(ranked []scored, order map[string]int) []scored {
 func (r *Registry) CandidatesHint(model string, need, kv float64, minTrust Trust, h *routeHints) []*Node {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	ranked, _ := r.rankLocked(model, need, kv, minTrust, h)
+	ranked, _ := r.rankLocked(model, need, kv, minTrust, h, false)
 	out := make([]*Node, 0, len(ranked))
 	for _, s := range ranked {
 		out = append(out, s.n)
 	}
 	return out
+}
+
+// maxBandwidthGB bounds one B_eff sample (GB/s). 100 TB/s is far above any device, so only a hostile or broken
+// timing report reaches it; such a sample is dropped rather than clamped (CWE-20).
+const maxBandwidthGB = 100000.0
+
+// observeBandwidthLocked records one B_eff sample (ADR-049 point 1): tokens/s of a completed job times the gigabytes
+// the answering model holds on the node. Samples without a known size (HTTP nodes without a resident, distributed
+// nodes) are skipped, so the score stays neutral for them rather than guessed.
+//
+// Security: tps comes from node-reported timings already bounded by the caller; the product is checked for NaN, Inf
+// and maxBandwidthGB before it touches the EWMA, so one bad report cannot pin a node at the top (CWE-20, CWE-682).
+// Caller holds r.mu.
+func observeBandwidthLocked(n *Node, res *resident, tps float64) {
+	if res == nil || res.GB <= 0 || tps <= 0 {
+		return
+	}
+	b := tps * res.GB
+	if math.IsNaN(b) || math.IsInf(b, 0) || b > maxBandwidthGB {
+		return
+	}
+	if n.sched.beff == 0 {
+		n.sched.beff = b
+	} else {
+		n.sched.beff = (1-ewmaAlpha)*n.sched.beff + ewmaAlpha*b
+	}
+}
+
+// speedOfLocked is the speed figure the score compares: B_eff with GATEWAY_SPEED_SCORE=bandwidth, otherwise the
+// tokens/s EWMA (the behaviour before ADR-049). 0 = not measured yet. Caller holds r.mu.
+func (r *Registry) speedOfLocked(n *Node) float64 {
+	if r.rt.SpeedBandwidth {
+		return n.sched.beff
+	}
+	return n.sched.tps
 }

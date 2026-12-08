@@ -8,6 +8,7 @@ package gateway
 
 import (
 	"context"
+	"math"
 	"strings"
 	"testing"
 )
@@ -47,8 +48,12 @@ func TestValidRuntimeRouting(t *testing.T) {
 	if err := validRuntimeRouting(&c); err != nil || !c.Runtime.CtxAffinity || !c.Runtime.PrefixAffinity || !c.Runtime.KVExact || c.Runtime.TierSpillSec != 30 {
 		t.Fatalf("on: %v %+v", err, c.Runtime)
 	}
+	c = get(map[string]string{"SPEED_SCORE": "Bandwidth"})
+	if err := validRuntimeRouting(&c); err != nil || !c.Runtime.SpeedBandwidth {
+		t.Fatalf("bandwidth: %v %+v", err, c.Runtime)
+	}
 	for _, bad := range []map[string]string{{"CTX_AFFINITY": "yes"}, {"KV_EXACT": "1"}, {"PREFIX_AFFINITY": "true"},
-		{"PREFIX_AFFINITY_ENTRIES": "10"}, {"TIER_SPILL_SEC": "601"}, {"TIER_SPILL_SEC": "x"}} {
+		{"PREFIX_AFFINITY_ENTRIES": "10"}, {"TIER_SPILL_SEC": "601"}, {"TIER_SPILL_SEC": "x"}, {"SPEED_SCORE": "fast"}} {
 		c = get(bad)
 		if err := validRuntimeRouting(&c); err == nil {
 			t.Errorf("accepted %v", bad)
@@ -206,6 +211,39 @@ func TestTierSpill(t *testing.T) {
 	r.rt = RuntimeRouting{TierSpillSec: 60}
 	if got := r.CandidatesHint("m:7b", 5, 0, TrustPublic, &routeHints{})[0].Name; got != "small" {
 		t.Fatalf("wait 30 s under 60 s: first %s, want small", got)
+	}
+}
+
+// ADR-049 point 1: with GATEWAY_SPEED_SCORE=bandwidth a node that delivers more GB/s (a big model at fewer tokens/s)
+// outranks one that ran a small model fast; off keeps the tokens/s order. Hostile samples never reach the EWMA.
+func TestBandwidthSpeedScore(t *testing.T) {
+	r, _ := testRegistry(t)
+	fast := addTestNode(t, r, &Node{Name: "fast-small", VRAMGB: 24})
+	big := addTestNode(t, r, &Node{Name: "slow-big", VRAMGB: 24})
+	r.mu.Lock()
+	for _, x := range []struct {
+		n   *Node
+		gb  float64
+		tps float64
+	}{{fast, 1, 100}, {big, 8, 40}} {
+		x.n.sched.tps = x.tps
+		observeBandwidthLocked(x.n, &resident{Name: "m", GB: x.gb}, x.tps)
+	}
+	// Hostile or unusable samples are dropped: no size, NaN, absurd bandwidth.
+	before := big.sched.beff
+	observeBandwidthLocked(big, nil, 50)
+	observeBandwidthLocked(big, &resident{GB: 8}, math.NaN())
+	observeBandwidthLocked(big, &resident{GB: 1e6}, 1e6)
+	if big.sched.beff != before || before != 320 {
+		t.Fatalf("beff %v (before %v)", big.sched.beff, before)
+	}
+	r.mu.Unlock()
+	if got := r.CandidatesHint("m:7b", 5, 0, TrustPublic, &routeHints{})[0].Name; got != "fast-small" {
+		t.Fatalf("tps score: first %s, want fast-small", got)
+	}
+	r.rt = RuntimeRouting{SpeedBandwidth: true}
+	if got := r.CandidatesHint("m:7b", 5, 0, TrustPublic, &routeHints{})[0].Name; got != "slow-big" {
+		t.Fatalf("bandwidth score: first %s, want slow-big", got)
 	}
 }
 

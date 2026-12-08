@@ -461,7 +461,7 @@ func (r *Registry) pickProvisionTarget(model string, need float64, minTrust Trus
 		if !f.ok || f.resident != nil {
 			continue
 		}
-		if s, _ := r.scoreLocked(n, f, maxTPS, minStart, now); s > bestScore || (s == bestScore && best != nil && n.Name < best.Name) {
+		if s, _ := r.scoreLocked(n, f, maxTPS, minStart, now, false); s > bestScore || (s == bestScore && best != nil && n.Name < best.Name) {
 			best, bestScore = n, s
 		}
 	}

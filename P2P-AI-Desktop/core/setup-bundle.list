@@ -120,6 +120,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/chat_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/client_ip.go
 644 P2P-AI-Gateways/Go/internal/gateway/client_ip_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/climb_best.go
+644 P2P-AI-Gateways/Go/internal/gateway/climb_best_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/code_nav_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/code_nav_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/codex_record_test.go
@@ -225,6 +227,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/fit_host_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/fit_routing.go
 644 P2P-AI-Gateways/Go/internal/gateway/fit_routing_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/fit_signed.go
+644 P2P-AI-Gateways/Go/internal/gateway/fit_signed_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/flow_api.go
 644 P2P-AI-Gateways/Go/internal/gateway/flow_api_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/foreman.go
@@ -403,6 +407,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/reach_serve_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_stats.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_stats_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/registry_seams_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/reputation.go
 644 P2P-AI-Gateways/Go/internal/gateway/reputation_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/rerun_failures_tool.go
@@ -473,6 +478,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/test_matrix_tool_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/test_results.go
 644 P2P-AI-Gateways/Go/internal/gateway/test_results_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/testdata/fit-cards/measured.json
 644 P2P-AI-Gateways/Go/internal/gateway/testdata/master-grants/vector.json
 644 P2P-AI-Gateways/Go/internal/gateway/testdata/master-owner/vector.json
 644 P2P-AI-Gateways/Go/internal/gateway/testdata/routing-presets/chat-shadow-clusters.json
@@ -488,6 +494,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/tool_names_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/tool_registry.go
 644 P2P-AI-Gateways/Go/internal/gateway/tool_registry_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/tool_score_gate.go
+644 P2P-AI-Gateways/Go/internal/gateway/tool_score_gate_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/tool_stats.go
 644 P2P-AI-Gateways/Go/internal/gateway/toolchain_manifest.go
 644 P2P-AI-Gateways/Go/internal/gateway/toolchain_manifest_test.go
@@ -625,6 +633,8 @@
 644 P2P-AI-Nodes/Go/internal/node/file_history_vectors_test.go
 644 P2P-AI-Nodes/Go/internal/node/fit_card.go
 644 P2P-AI-Nodes/Go/internal/node/fit_card_test.go
+644 P2P-AI-Nodes/Go/internal/node/fit_signed.go
+644 P2P-AI-Nodes/Go/internal/node/fit_signed_test.go
 644 P2P-AI-Nodes/Go/internal/node/foreman.go
 644 P2P-AI-Nodes/Go/internal/node/foreman_test.go
 644 P2P-AI-Nodes/Go/internal/node/gateway_proxy_test.go

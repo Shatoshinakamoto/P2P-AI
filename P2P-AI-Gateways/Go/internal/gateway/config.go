@@ -697,6 +697,9 @@ type Config struct {
 	// Runtime holds the opt-in runtime routing switches (runtime_routing.go): GATEWAY_CTX_AFFINITY, GATEWAY_KV_EXACT,
 	// GATEWAY_PREFIX_AFFINITY(_ENTRIES) and GATEWAY_TIER_SPILL_SEC. All off by default.
 	Runtime RuntimeRouting
+	// ToolScore is the scorecard admission gate for write and exec tools (tool_score_gate.go, tool-capability item 12):
+	// GATEWAY_TOOL_SCORE_MIN, GATEWAY_TOOL_SCORES_FILE, GATEWAY_TOOL_SCORE_ALLOW. Off by default.
+	ToolScore ToolScoreGate
 	// Discovery advertising (discovery_advertise.go, docs/features/discovery-advertise.md). Off by
 	// default. DiscoveryAdvertise (GATEWAY_DISCOVERY_ADVERTISE) publishes a signed advertisement to
 	// DiscoveryDirectories (GATEWAY_DISCOVERY_DIRECTORIES, https only) every DiscoveryIntervalSec
@@ -1493,6 +1496,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	hubOperatorConfigFromEnv(&c, g, num) // NR-18 follow-up: operator identity on open hub joins
 	channelsConfigFromEnv(&c, g, num)    // PRV-23m H3: chat channels
 	runtimeRoutingFromEnv(&c, g, num)    // ADR-048/049/050 opt-in runtime routing (runtime_routing.go)
+	toolScoreGateFromEnv(&c, g, num)     // tool-capability item 12 (tool_score_gate.go)
 	c.DiscoveryReachRelays = splitList(g("DISCOVERY_REACH_RELAYS", ""))
 	c.DiscoveryReachRendezvous = splitList(g("DISCOVERY_REACH_RENDEZVOUS", ""))
 	c.DiscoveryReachSTUN = splitList(g("DISCOVERY_REACH_STUN", ""))
@@ -1905,6 +1909,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validRuntimeRouting(c); err != nil { // ADR-048/049/050
+		return err
+	}
+	if err := validToolScoreGate(c); err != nil { // tool-capability item 12
 		return err
 	}
 	if err := validDiscoveryConfig(c); err != nil {
