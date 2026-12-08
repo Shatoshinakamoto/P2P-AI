@@ -1,0 +1,391 @@
+# Offline security lab: sandbox-only pentests of your own code (design)
+
+Status: **proposed 2026-12-08, ADR-063**. Nothing is built. Decisions L1-L7 are open (section 10).
+Thread: "Plan sandbox-only local pentest runs". Owner ask (2026-12-08): use ARTEX (or a pentest agent like it) for
+security test runs and pentests of a person's **own** source code and applications, as an obvious **addition** to the
+network, but only inside sandboxes that have **no network access at all**, so the network can never be turned into a
+platform that attacks anyone else.
+
+Builds on: the sandbox runner ([sandbox-runner.md](sandbox-runner.md)), the universal sandbox and flow file
+([universal-sandbox-and-flows-design.md](universal-sandbox-and-flows-design.md), ADR-035), the built-in native sandbox
+([native-sandbox.md](native-sandbox.md), ADR-057), the Codex Windows sandbox and its WFP block
+([codex-windows-sandbox.md](codex-windows-sandbox.md), ADR-036), agent runs and their approvals
+([agent-runs.md](agent-runs.md)), MCP exec sessions, the agent guardrail ([agent-guardrail.md](agent-guardrail.md)),
+the tool-call score gate ([tool-score-gate.md](tool-score-gate.md)) and project drafts
+([project-drafts.md](project-drafts.md)). ARTEX facts come from nexus-engine
+`docs/roadmap/ARTEX-INTEGRATION-PLAN.md` (2026-12-08).
+
+## Contents
+
+1. [Overview](#1-overview)
+2. [What exists today](#2-what-exists-today)
+3. [How it works](#3-how-it-works)
+4. [Network isolation: how it is enforced](#4-network-isolation-how-it-is-enforced)
+5. [Network isolation: how it is verified and attested](#5-network-isolation-how-it-is-verified-and-attested)
+6. [How targets get in](#6-how-targets-get-in)
+7. [How results and reports get out](#7-how-results-and-reports-get-out)
+8. [Pentest engines: native and ARTEX](#8-pentest-engines-native-and-artex)
+9. [Threat model, abuse and misuse cases](#9-threat-model-abuse-and-misuse-cases)
+10. [Decisions for the maintainer](#10-decisions-for-the-maintainer)
+11. [Opt-in in the desktop app and gateway](#11-opt-in-in-the-desktop-app-and-gateway)
+12. [Phases](#12-phases)
+13. [Dependencies](#13-dependencies)
+14. [Limitations and known risks](#14-limitations-and-known-risks)
+15. [Troubleshooting (planned errors)](#15-troubleshooting-planned-errors)
+16. [Test evidence](#16-test-evidence)
+
+## 1. Overview
+
+An **offline lab** is a sandbox job that holds two things and nothing else: the person's own target (their source
+code, a build of it, or their app's container image) and a pentest engine (P2P-AI's own agent tools, or ARTEX). The
+engine may attack the target as hard as it likes, because the target is the only thing it can reach. The lab has
+**no network interface except loopback inside its own network namespace**: no internet, no LAN, no gateway, no other
+nodes, no host services. The only ways in and out are the ones the runner already has (signed job in, archive out),
+plus one new, narrow channel for model calls (section 8.3).
+
+The rule that makes this safe to put in a public network is **structural, not a promise**:
+
+- No API field, tool, flow key or setting accepts a URL, host name or IP address as a target. Targets are files the
+  person uploads or a snapshot of their own project (section 6).
+- The sandbox the engine runs in has no route to anything (section 4), the runner proves that before and after every
+  lab (section 5), and the gateway only places labs on runners whose signed proof says so.
+- Nothing that could aim the lab elsewhere is configurable, so an operator, a prompt-injected model, or a malicious
+  user cannot turn it on. Lab mode only ever makes a sandbox *stricter* than today's.
+
+This is **not** autonomous offensive security against the world. It is local, offline vulnerability testing of
+your own software, the same category as running a fuzzer, `semgrep` or a DAST scanner against `localhost` in CI.
+
+## 2. What exists today
+
+| Piece | Where | What the lab reuses |
+|---|---|---|
+| Sandbox runner `p2psandbox` | [sandbox-runner.md](sandbox-runner.md) | Separate container, `network_mode: none`, checks `/sys/class/net` has only `lo` at start, refuses otherwise; gateway signs every job and the runner re-verifies it; inputs by `file_id`; `collect` archive out; wall time and size caps |
+| Gateway placement on `network: "none"` | sandbox-runner.md "How it works" | The gateway already refuses a runner whose record is not `network: "none"` |
+| Universal sandbox image (ADR-035) | [universal-sandbox-and-flows-design.md](universal-sandbox-and-flows-design.md) | Pinned Debian 12 lite image; a lab image is a sibling of it |
+| Built-in native sandbox (ADR-057) | [native-sandbox.md](native-sandbox.md) | `linux-native`: seccomp bans new sockets, empty netns best effort; `windows-mxc`: egress, ingress and host loopback Deny |
+| Codex Windows sandbox (ADR-036) | [codex-windows-sandbox.md](codex-windows-sandbox.md) | P2P-AI's own WFP block of every connect and accept of the sandbox account, loopback included, and a start-up proof that refuses the backend while a loopback connect succeeds |
+| Agent runs + per-call approvals | [agent-runs.md](agent-runs.md) | Run loop, tool registry, approval gate, untrusted tool-result framing |
+| MCP exec sessions | mcp-exec-sessions (gateway `mcp_exec_approvals.go`) | `approval_pending` with `arguments_sha256`, identical call runs once |
+| Agent guardrail (opt-in) | [agent-guardrail.md](agent-guardrail.md) | Turn, token and side-effect budgets, hash-chained `tool.guard` audit trail |
+| Tool-call score gate (opt-in) | [tool-score-gate.md](tool-score-gate.md) | Models below a measured minimum get read-only tools |
+| NEXUS engagement pattern | nexus-engine `mcp_nx::engagement` | Plan, intents, `Passive`/`Active` classes, human approval for active steps, findings tied to audit sequence numbers |
+| ARTEX adapter (NEXUS only) | nexus-engine `crates/nexus-proxy/src/artex.rs` | Arm's-length client, AGPL boundary, pinned + SHA-256-verified installer |
+
+**What is missing:** a job type whose target and attacker share an isolated loopback but nothing else (today
+`linux-native` and `codex-elevated` block loopback too, so a target server inside could not even be reached by its
+own tester); per-lab egress canaries and a signed attestation; a target intake that is provably local; a report
+format; an inference channel that works with no network; and the opt-in surfaces.
+
+**Earlier owner decision this touches:** on 2026-12-08 (nexus-engine ARTEX plan, decision 2) ARTEX was kept **out of
+the P2P-AI network**. This plan proposes a narrow exception (ARTEX only as an image inside an offline lab, no ARTEX
+code in nodes or gateways). That is decision L1; if the answer is "keep it out", the lab still ships with P2P-AI's own
+engine only.
+
+## 3. How it works
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as Person (desktop app / IDE / web)
+  participant G as Gateway (GATEWAY_OFFLINE_LAB=on)
+  participant N as Node (lab opt-in)
+  participant R as p2psandbox (lab mode)
+  participant L as Lab job (netns: lo only)
+  participant B as Inference broker (Unix socket)
+  U->>G: upload target (signed file_id) or draft snapshot + authorization statement
+  U->>G: POST /v1/labs {target, engine, budgets}
+  G->>G: validate (no URL/IP fields exist), pick runner with fresh lab attestation
+  G->>N: signed run_job {kind: lab, target digests, engine image digest}
+  N->>R: pass envelope unchanged
+  R->>R: verify signature, pre-flight egress canaries
+  R->>L: start target + engine in one fresh netns (loopback only)
+  L->>B: model calls (chat JSON only) over mounted socket
+  B->>G: inference under the run's key (no URLs, no tools)
+  L-->>R: findings, evidence, transcript (in /work/out)
+  R->>R: post-flight canaries, sign attestation
+  R-->>N: archive + signed attestation
+  N-->>G: result
+  G->>G: verify attestation, store report (owner-only)
+  G-->>U: report (SARIF + Markdown + audit chain)
+```
+
+Step by step:
+
+1. **Intake.** The person picks a target in the desktop app, IDE or web app. The client packs it locally (source
+   folder, build output, or a `docker save`/OCI tarball of their app) and uploads it through the existing file
+   upload, which returns a `file_id` owned by their key. Or they pick a project and a draft/version (section 6).
+2. **Create the lab.** `POST /v1/labs` names the target by `file_id`/project version, an engine (`native` or
+   `artex`), budgets and an authorization statement (section 6.3). The schema has no field that can hold an address.
+3. **Placement.** The gateway sends the job only to a runner that is lab-capable, whose last signed lab attestation
+   is fresh and passed, and that matches the placement policy (decision L3).
+4. **Pre-flight.** The runner re-verifies the gateway's signature, then runs the egress canaries (section 5.2) from
+   inside a fresh lab namespace. Any success stops the lab and takes the runner out of lab service.
+5. **Run.** Target and engine start in the same network namespace, whose only interface is `lo`. The engine reaches
+   the target at `127.0.0.1:<port>` inside the lab. Model calls go through the broker socket.
+6. **Post-flight.** Canaries again, then the runner signs an attestation over the job id, input digests, image
+   digests, the isolation profile hash and both canary results.
+7. **Out.** The archive (findings, evidence, transcript) goes back on the existing result path. The gateway verifies
+   the attestation, stores the report readable by the owner only, and throws the lab away.
+
+## 4. Network isolation: how it is enforced
+
+Defence in depth: each layer alone stops a lab from reaching anything outside it.
+
+| Layer | Control | Reference |
+|---|---|---|
+| API | No URL, host, IP, CIDR or port-of-remote field anywhere in the lab schema; unknown fields are refused (`additionalProperties: false`). | CWE-918, OWASP API7:2023, ASVS V5.1 |
+| Tool set | Lab runs get a **fixed** tool set: no `web_fetch`, no connectors, no tool shares, no MCP servers from outside, no `peer_*` tools. The list is compiled in, not a setting; the guardrail host scope is forced empty (IP literals never match anyway). | NIST CM-7, AC-6; OWASP LLM06 |
+| Where tools run | Every tool that touches the target (HTTP request to the target, run a command, start the app) executes **inside the lab**. The gateway has no HTTP client for lab tools, so a model cannot make the gateway send a request. | CWE-918, NIST SC-7 |
+| Network namespace | **Container backend (default):** `network_mode: none` gives a fresh netns with only `lo`; the lab's `lo` is not the host's loopback. **Multi-container targets** (decision L4): one lab-private network with `internal: true` and no gateway route, or (recommended) everything in one netns. | NIST SC-7(5) deny by default, CIS Docker 5.x |
+| Kernel attack surface | `cap_drop: ALL` (no `NET_ADMIN`, `NET_RAW`); seccomp profile that also denies `AF_PACKET`, `AF_VSOCK`, `AF_NETLINK` except route reads, `setns`, `unshare(CLONE_NEWNET)` after start, `mount`, `bpf`, `ptrace` of the runner; `no-new-privileges`; read-only root; pids, memory, CPU and wall caps. | NIST SC-39, AC-6; CWE-250 |
+| Host sockets | Nothing from the host is mounted but the job's workspace and the inference broker socket. No Docker/Podman socket, no `/run/user`, no X/Wayland. | CWE-668 |
+| Runner | Lab mode refuses to start unless the backend gives a **mandatory** new netns (namespaces are "best effort" in `linux-native` today: a lab requires them, not best effort). | ADR-057 N1, fail closed (NIST SC-24) |
+| Windows | Not in the first phases (decision L6). `codex-elevated` and `windows-mxc` block loopback for the whole account, which also blocks target-to-tester traffic; a Windows lab needs a per-job loopback scope that a PC spike must prove first. Windows users run labs as Linux containers through Docker Desktop or Podman. | ADR-036, ADR-057 |
+
+**Why loopback is allowed at all:** a web app under test has to listen somewhere. Inside its own namespace,
+`127.0.0.1` reaches only processes of the same lab, so it gives the tester a target without giving it a network.
+
+## 5. Network isolation: how it is verified and attested
+
+### 5.1 At runner start (existing, extended)
+
+`p2psandbox` already checks it is not root, is PID 1 and that `/sys/class/net` holds only `lo`. In lab mode it also
+checks: the seccomp profile hash matches the pinned one; capabilities are empty; no Unix socket other than the broker
+is reachable in the job's mount view; and it runs the canary set (5.2) once. Failure = exit 2, no lab service.
+
+### 5.2 Egress canaries (every lab, before and after)
+
+From inside a throw-away process in the lab's namespace, with the lab's profile, the runner tries to:
+
+| Canary | Expected | Catches |
+|---|---|---|
+| TCP connect to a public address (one fixed RFC 5737 TEST-NET address and one public anycast resolver IP) | `ENETUNREACH` | a default route |
+| UDP DNS query to the host's configured resolver | fail | DNS tunnel out |
+| TCP connect to the host's default gateway and RFC 1918 neighbours seen by the runner | fail | LAN reach |
+| TCP connect to the node, gateway and Ollama ports on the **host's** loopback | fail | host-loopback leak (the ADR-036 lesson) |
+| `socket(AF_PACKET)`, `socket(AF_VSOCK)`, `unshare(CLONE_NEWNET)` | `EPERM` | raw or VM-socket escape |
+| Interface list | only `lo` | a stray interface |
+| Listen + connect on lab `127.0.0.1` | **succeeds** | proves the canary is really running inside the lab (a canary that cannot even reach its own loopback is a broken probe, not a pass; lesson from the invalid Codex run of 2026-11-30) |
+
+No canary sends data; a connect that does not fail is itself the alarm. Any unexpected success: the lab is killed,
+its archive is withheld, the runner marks itself `lab: refused` until an operator re-runs the start check, and the
+gateway gets a `lab.egress_detected` event (NIST IR-4, SI-4).
+
+### 5.3 Signed lab attestation
+
+The runner signs (with the node's Ed25519 key that already signs its adverts) a record:
+
+```json
+{"v":1,"job_id":"…","runner":"<peer id>","backend":"container","image":"sha256:…",
+ "engine_image":"sha256:…","target_inputs":["sha256:…"],"isolation_profile":"sha256:…",
+ "preflight":{"ok":true,"canaries":"sha256:…"},"postflight":{"ok":true,"canaries":"sha256:…"},
+ "started":"…","ended":"…"}
+```
+
+The gateway verifies the signature against the peer key it already pins, checks the job id, digests and both
+`ok` flags, and refuses to publish a report without it. The attestation and a hash of the full canary transcript go
+into the report, so the person (and anyone they share the report with) can check it later. Nodes verify the other
+direction already: every `run_job` is gateway-signed and replay-checked, and a lab job additionally carries
+`kind: "lab"`, which a runner without lab opt-in refuses (NIST SI-7, AU-10, CWE-345).
+
+Honest limit: an attestation proves what an **honest** runner observed. A modified runner on a stranger's machine
+could lie; that is why decision L3 keeps labs on the person's own runners by default.
+
+## 6. How targets get in
+
+### 6.1 Allowed target kinds
+
+| Kind | How it arrives | Notes |
+|---|---|---|
+| `source` | Client packs a folder, uploads a tarball, gets a `file_id` | Built inside the lab with toolchain packs, or arrives pre-built (6.2) |
+| `project` | `{project_id, version}` or a draft id: the gateway's own stored copy | No new fetch path; same as ADR-035 copies |
+| `artifact` | Build output (binary, wheel, jar, static site) as a `file_id` | Started by the lab with a fixed entry the person names |
+| `oci` | `docker save` / OCI layout tarball as a `file_id`, digest-pinned | Run as a second process tree in the lab netns (rootless, no privileged flags accepted) |
+
+Every input is named by its SHA-256 in the signed job; the runner refuses a mismatch (existing behaviour).
+
+**Never accepted:** a URL, git remote, registry reference (`docker.io/...`), host name, IP, or "scan my site". The
+gateway never clones, pulls or fetches anything for a lab. A person who wants to test their deployed site builds the
+same code into a lab instead.
+
+### 6.2 Dependencies without network
+
+A lab has no package registry. Options are decision L4: (a) the person uploads vendored or pre-built inputs (the
+desktop app and IDE can build locally first); (b) a separate **prepare** job, which is an ordinary sandbox job with
+the existing opt-in package-cache egress (ADR-035 S6) and **no engine or attack tools**, produces a frozen,
+digest-pinned build that then becomes the lab's input. The lab itself never gets a network, whichever is chosen.
+
+### 6.3 Authorization statement
+
+`POST /v1/labs` requires `authorization: {statement: "own_code" | "authorized", note?}` and the person ticks "This is
+my code or I am authorized to test it" in the UI. It is recorded in the report and the audit log. It is an
+attestation, not proof (same honest limit as NEXUS's `NEXUS_ARTEX_AUTHORIZED`); the real protection is that the lab
+cannot reach anything else.
+
+## 7. How results and reports get out
+
+- **Only path out:** the runner's existing `collect` archive (size-capped, clean relative paths) plus the signed
+  attestation. Inside the lab the engine writes to `/work/out/`; nothing else is collected.
+- **Report bundle** stored by the gateway, readable by the lab owner's key only (deny by default, NIST AC-3):
+  - `findings.sarif` (SARIF 2.1.0) so IDEs and code-scanning tools can show it,
+  - `report.md`: each finding with severity (CVSS v4.0 base vector), CWE id, affected file/route, evidence (the
+    request/response or command output inside the lab), reproduction steps **against the lab**, and a fix hint,
+  - `transcript.jsonl` with the guardrail's hash chain, so edits are detectable (NIST AU-9, AU-10),
+  - `attestation.json` (5.3).
+- **Rendering:** reports are data. The web and desktop views render them as text with output encoding and a strict
+  CSP; target-controlled strings (headers, HTML from the app under test) are never rendered as HTML (CWE-79).
+- **Payload detail** (decision L7): whether proof-of-concept inputs are kept in the report verbatim.
+- **Export:** download, or "open in IDE". The gateway never sends a report anywhere on its own. Reports expire with
+  the run's retention setting.
+
+## 8. Pentest engines: native and ARTEX
+
+### 8.1 Engine interface
+
+A lab names one engine. Each engine is a digest-pinned image plus a manifest: `entry` argv, the in-lab tool list it
+may use, its budget defaults, and whether it needs the inference broker. Engines are pluggable, but the **lab
+envelope (sections 4-7) is not**: an engine can only make things stricter.
+
+### 8.2 Native engine (P2P-AI's own)
+
+An agent run with a fixed lab profile, reusing the existing run loop: the model plans, the tools execute in the lab:
+`lab.start_target`, `lab.http` (HTTP to `127.0.0.1` in the lab only; the tool refuses any other host before it
+opens a socket, and the netns would refuse it anyway), `lab.run` (approved commands from the lab image: e.g.
+`semgrep`, `bandit`, `gosec`, `trivy fs`, `nuclei -target 127.0.0.1` style local scanners, fuzzers), `lab.read`,
+`lab.finding` (record a finding with evidence). The model stays where agent-run models already are (any eligible
+node); only text crosses. The NEXUS engagement pattern supplies `Passive`/`Active` classes and the guardrail supplies
+budgets and the audit chain.
+
+### 8.3 ARTEX engine (if L1 allows it)
+
+ARTEX is AGPL-3.0, so it stays **arm's-length**: a separate image built from the person's or operator's pinned ARTEX
+release (SHA-256 verified, the nexus-engine `artex::download_pinned` approach), run unmodified inside the lab. No
+ARTEX code in nodes, gateways or the desktop app. ARTEX's scope is set to `127.0.0.1` in the lab.
+
+ARTEX needs an LLM. With no network, it gets one through the **inference broker**:
+
+- a Unix socket mounted into the lab, served by the runner (not by the lab), with a tiny in-lab shim on
+  `127.0.0.1:<port>` that ARTEX can use as an OpenAI-compatible base URL;
+- it accepts **only** `POST /v1/chat/completions` JSON with a byte cap, strips any field that is not message text or
+  sampling parameters (no `tools` that run server-side, no URLs, no file references), and forwards to the gateway
+  under the lab run's key with the lab's model choice;
+- it is rate- and token-limited by the guardrail budgets and logs only hashes;
+- it can carry text to the model node and back, nothing else, so it cannot be used to reach a host.
+
+Open questions for the L0 spike: does the pinned ARTEX release accept a custom OpenAI-compatible base URL, does it
+run with no network (no update checks, no telemetry, no CDN assets in its console), and does it accept a loopback-only
+scope. Not verified yet; this plan does not claim them.
+
+AGPL note (not legal advice): running unmodified ARTEX for remote users means its source must stay available to them;
+the lab report links ARTEX's upstream source and the pinned digest. A modified ARTEX would trigger AGPL section 13 for
+the operator.
+
+### 8.4 Model privacy
+
+The target's code and responses reach the model node through the broker or the agent loop. On a private network that
+is the person's own nodes. On the public network it is strangers' nodes, so labs default to the existing
+sensitive-prompt rule (private/trusted nodes only) unless the person opts out.
+
+## 9. Threat model, abuse and misuse cases
+
+Assets: third parties' systems (must never be reached), volunteers' machines, the person's code and findings, the
+network's reputation. STRIDE summary, then misuse cases.
+
+| # | Misuse / threat | Control | Reference |
+|---|---|---|---|
+| M1 | Aim the lab at an external site or IP | No field can hold an address; fixed tool set; tools run in the lab; netns has only `lo`; canaries; attestation | CWE-918, NIST SC-7, AC-4 |
+| M2 | Prompt injection in the target ("fetch http://…", "run curl") | No network tools exist; any attempt fails in the netns; tool results framed `{"untrusted":true}` | OWASP LLM01, LLM06 |
+| M3 | Operator or flow file re-enables network for a lab | Lab envelope is compiled in; flow keys and settings can only narrow; a lab with `network` != none is refused by the gateway and the runner | NIST CM-6, CM-7; ADR-035 narrow-only |
+| M4 | Malicious target or engine escapes the sandbox to the volunteer's host | Container + seccomp + no caps + rootless; labs on the person's own runners by default (L3); public lab hosting only with container/VM isolation, never `host-os` | NIST SC-39, AC-6; CWE-250, CWE-693 |
+| M5 | Lab data exfiltration via the result path | Only `collect` from `/work/out`, size cap; gateway stores, never executes or forwards; owner-only | CWE-200, NIST AC-3 |
+| M6 | Covert channel through the inference broker | Broker accepts chat JSON only, strips URLs/tools, byte and token caps, forwards only to the P2P-AI scheduler; the model node has no lab access | CWE-918, CWE-400, NIST SC-7(5) |
+| M7 | Testing someone else's code to find 0-days for later use elsewhere | Not fully preventable (same as any SAST/fuzzer); authorization statement + audit; per-key rate limits; reports private; the lab never touches a live system | NIST AU-2, AU-12 |
+| M8 | Using the lab to develop malware or detection evasion | No AV/EDR in the lab to test against, engine images contain only listed tools, guardrail budgets, models' own refusals; detection-evasion is out of scope for engine images | CISA Secure by Design |
+| M9 | Resource abuse (crypto-mining, fork bombs) on volunteers | Wall, CPU, memory, pids caps; credits/quotas as for other sandbox jobs | CWE-400, CWE-770, NIST SC-5 |
+| M10 | Forged "passed" attestation by a modified runner | Gateway verifies signature and digests; trust limited to the person's own runners by default; public runners need reputation and a second canary-only probe job (L3) | NIST SI-7, AU-10, CWE-345 |
+| M11 | XSS or terminal escapes from target output in the report | Output encoding, CSP, text-only rendering, control characters escaped | CWE-79, CWE-150, ASVS V5.3 |
+| M12 | Secrets in the target (keys in the repo) leak into reports or logs | Reports owner-only; gateway logs only hashes; the lab runs a secret scan and redacts matched values in `report.md` (kept in SARIF location only) | CWE-532, CWE-200, NIST AU-9 |
+| M13 | Supply chain: a poisoned engine image or ARTEX release | Images pinned by digest and cosign-verified; ARTEX release SHA-256 pinned; SBOM per image; images updated only by PR | SLSA, NIST SP 800-161, CWE-494 |
+| M14 | Lab on a machine whose host loopback serves secrets (Ollama, gateway) | Separate netns; host-loopback canaries; the ADR-036 lesson tested every lab | NIST SC-7, CWE-284 |
+
+## 10. Decisions for the maintainer
+
+Recommendations are marked. Nothing is built until these are answered.
+
+| # | Question | Options | Recommended |
+|---|---|---|---|
+| **L1** | ARTEX in the network (reverses the 12-08 "keep ARTEX out of P2P-AI")? | (a) only as an arm's-length image inside offline labs, no ARTEX code in nodes/gateways; (b) keep ARTEX NEXUS-only, labs use P2P-AI's own engine; (c) labs + ARTEX on the person's own machines only, never on public runners | **(a)**, with ARTEX labs also kept to own runners by L3 |
+| **L2** | Which engine first? | (a) pluggable, native engine first, ARTEX second after the L0 spike; (b) ARTEX first; (c) both together | **(a)** |
+| **L3** | Where can labs run? | (a) the person's own runners by default, public volunteer runners as a separate opt-in for both sides (container/VM only, never host-os); (b) own runners only, ever; (c) anywhere a lab-capable runner is | **(a)** |
+| **L4** | Targets that need dependencies or several services | (a) pre-built/vendored upload or a separate prepare job with the package cache, then an offline lab; multi-service targets share one netns; (b) pre-built uploads only; (c) also allow an `internal: true` lab network for multi-container targets | **(a)** |
+| **L5** | Approvals inside the lab | (a) intrusive steps run on their own inside the lab within guardrail budgets (the lab is the blast radius), with an "approve each active step" switch; (b) every active step needs a person's approval (the NEXUS engagement default); (c) fully autonomous, no switch | **(a)** |
+| L6 | Platforms | Linux container labs first (Windows and macOS via Docker Desktop/Podman); native `linux-native` lab after making its netns mandatory; Windows native only after a PC spike | as written |
+| L7 | Payloads in reports | Keep proof-of-concept inputs verbatim (owner-only) vs. replace with a description | keep verbatim, owner-only |
+
+L6 and L7 go ahead as recommended unless the maintainer says otherwise.
+
+## 11. Opt-in in the desktop app and gateway
+
+Off everywhere by default. All three sides must opt in for a lab to run: gateway, runner/node, and the person.
+
+| Surface | Setting | Default | Notes |
+|---|---|---|---|
+| Gateway | `GATEWAY_OFFLINE_LAB=off\|on` | off | Enables `/v1/labs`; checked at start; refuses `on` if `GATEWAY_EXEC` is off |
+| Gateway | `GATEWAY_OFFLINE_LAB_PUBLIC=off\|on` | off | Labs from or to public-network peers (L3) |
+| Gateway | `GATEWAY_OFFLINE_LAB_ENGINES=native[,artex]` | `native` | Narrow-only list of allowed engines (L1) |
+| Gateway | `GATEWAY_OFFLINE_LAB_MAX_WALL_S`, `_MAX_INPUT_BYTES`, `_PER_KEY_PER_DAY` | 1800, 512 MiB, 10 | Caps (CWE-770) |
+| Node / runner | `P2P_SANDBOX_OFFLINE_LAB=off\|on` | off | Runner advertises `lab: {backends, engines, attested_at}` only after the start check passes |
+| Desktop app | Setup checkbox **"Offline security lab (experimental)"** | unchecked | Hover hint: "Test your own code with security tools in a sandbox that cannot reach the internet, your network or this computer's services." Greyed out without Docker/Podman (hardware gating, L6) |
+| Desktop / IDE / web | **Labs** page | hidden until the gateway reports it | Pick target, engine, budgets; authorization tick; live status; report viewer; "Lab is offline" badge with the attestation result |
+| Flow file | `lab:` section in `P2P-AI.md` | none | Narrow only: budgets, engine, approval switch; cannot add network |
+
+The app names the feature in plain words everywhere: **"Offline lab: no internet, no network."**
+
+## 12. Phases
+
+| Phase | What | Depends on |
+|---|---|---|
+| L0 | Spikes: ARTEX offline with the broker shim (cloud); Windows per-job loopback scope (PC) | L1, L6 |
+| L1 | Runner lab mode (container): mandatory netns, lab seccomp profile, canaries, signed attestation, `lab` capability | - |
+| L2 | Gateway `/v1/labs`: schema, intake by `file_id`/project version, placement, attestation check, report store, caps, `GATEWAY_OFFLINE_LAB*` | L1 |
+| L3 | Native engine: lab profile tools, engine image (pinned scanners), SARIF + Markdown report | L2, L2-decision |
+| L4 | Inference broker + ARTEX engine image | L0, L1-decision |
+| L5 | Desktop Setup checkbox + Labs page; IDE and web report views | L2 |
+| L6 | Prepare job with package cache; `linux-native` lab; Windows native lab if L0 passes | L4-decision |
+
+Per the batching rule, L1-L3 would ship as one PR, L4-L5 as the next.
+
+## 13. Dependencies
+
+Planning only; nothing is added by this change. Expected later, each to be pinned, CVE-checked (OSV, GitHub
+Advisory, NVD, CISA KEV) and recorded when introduced: the lab engine image's scanners (for example `semgrep`,
+`trivy`, `gosec`, `bandit`), any fuzzer, and the ARTEX release (AGPL-3.0, image only). Go standard library for the
+gateway and runner parts.
+
+## 14. Limitations and known risks
+
+- An authorization statement records intent; it does not prove the person owns the code (M7).
+- Attestations from runners not controlled by the person are only as honest as those runners (M10).
+- A lab tests a copy, not the deployed system: configuration and infrastructure issues of a live deployment are
+  out of reach by design.
+- Container isolation shares the host kernel; a kernel exploit inside a lab is the residual risk (M4). A gVisor or VM
+  backend for public lab hosting is a possible later hardening.
+- ARTEX's offline behaviour is unverified until the L0 spike.
+- Formal compliance with NIST, STIG or OWASP requires an assessment; this design follows those controls but does not
+  by itself make the system compliant.
+
+## 15. Troubleshooting (planned errors)
+
+| Error | Meaning |
+|---|---|
+| `400 lab_field_not_allowed` | The request had a field such as `url`, `host` or `ip`; labs take uploads and project versions only |
+| `503 no_lab_runner` | No attached runner has a fresh, passing lab attestation; check `P2P_SANDBOX_OFFLINE_LAB=on` and the runner log |
+| `lab.egress_detected` | A canary connected out; the runner is out of lab service until its start check passes again |
+| `422 lab_attestation_invalid` | The result's attestation signature, digests or canary flags did not verify; no report is published |
+| `403 lab_engine_not_allowed` | The engine is not in `GATEWAY_OFFLINE_LAB_ENGINES` |
+
+## 16. Test evidence
+
+Docs-only change: [HistoryTest/runs](../../HistoryTest/runs) entry for the docs checks of this page is listed in
+[CHANGELOG.md](../CHANGELOG.md). The build phases will add lab-mode e2e tests, including a negative test per row of
+section 5.2.

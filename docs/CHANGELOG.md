@@ -1,3 +1,12 @@
+## 2026-12-08 - Offline security lab design (ADR-063, proposed)
+
+### Added
+- Design [features/offline-security-lab-design.md](features/offline-security-lab-design.md) and ADR-063 (proposed):
+  sandbox-only pentests of a person's own code and apps. Labs have no network but their own loopback, take targets
+  only by upload or project version (no URL/IP fields), run egress canaries before and after, and return a
+  runner-signed attestation with a SARIF/Markdown report. Native engine first; ARTEX only arm's-length inside a lab
+  if the maintainer allows it (decisions L1-L7). Nothing built.
+
 ## 2026-12-08 - Tool shares (N6), node state by peer_id, .nxm auto plans (NR-21)
 
 ### Added
