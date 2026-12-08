@@ -1543,9 +1543,17 @@ An audit of both repositories (nexus-engine `a8fd0d7`) found that the integratio
 * Open: the live PC → VPS run, and the Python, TypeScript, Rust and C++ ports (D52).
 
 
-## ADR-056 — License-Aware Routing: Digest-Pinned License Facts, Narrow-Only Request Policy, Receipts (Proposed; reference rules Built)
+## ADR-056 — License-Aware Routing: Digest-Pinned License Facts, Narrow-Only Request Policy, Receipts (Accepted; L0, facts and receipts Built)
 
-* **Status:** Proposed 2026-12-04 (Pass 10). The reference rules, golden tables and project license detection are
+* **Status:** Accepted 2026-12-08 (Pheonix: "Extend the existing registry"): ADR-056 is built on the ADR-046/047
+  licence registry, not as a separate bit set. Built 2026-12-08: registry flags `no-host`, `host-is-distribution`,
+  `distill-derivative`, `output-naming` and the id `mnpl-0.1`; rule L0 (`GATEWAY_LICENCE_SHARED_NETWORK`, default on);
+  the facts file `deploy/model-licenses.json` (`GATEWAY_MODEL_LICENCES_FILE`,
+  [configuration/model-licenses.md](configuration/model-licenses.md)); receipts `X-P2P-Model-License` /
+  `X-P2P-License-Obligations` (`GATEWAY_LICENCE_RECEIPTS`); L-F1 (`licence` on the Qwen 3B candidates,
+  `ollama_models.py --commercial-only`). The request side is the existing `licence` body object (LIC plan), not new
+  headers; P3/P4 are not built.
+* **Earlier status:** Proposed 2026-12-04 (Pass 10). The reference rules, golden tables and project license detection are
   built as `scripts/license_policy.py` (25 tests), with the generated tables in
   [brainstorm/license-matrix.md](brainstorm/license-matrix.md). The gateway, API and UI phases P1–P4 are proposed
   ([brainstorm/14](brainstorm/20-license-aware-routing.md)). Not legal advice.

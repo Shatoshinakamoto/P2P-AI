@@ -247,6 +247,16 @@ class Report(unittest.TestCase):
         self.assertIn("## 2. Presets × models", out)
         self.assertIn("qwen2.5:3b", out)
 
+    def test_facts_file_is_current(self):
+        # deploy/model-licenses.json is generated from MODELS; a drift means someone edited one side only.
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "deploy", "model-licenses.json"), encoding="utf-8") as f:
+            self.assertEqual(f.read().rstrip("\n"), lp.facts_json())
+        import json
+        d = json.loads(lp.facts_json())
+        self.assertEqual(d["models"]["codestral:22b"]["licence"], "mnpl-0.1")
+        self.assertNotIn("starcoder2:15b", d["models"])  # bigcode-openrail-m has no registry id: stays unknown
+
 
 if __name__ == "__main__":
     unittest.main()

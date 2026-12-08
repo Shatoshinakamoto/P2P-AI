@@ -233,6 +233,23 @@ def usable_in_docker(g):
     return g["vendor"] == "amd" and sys.platform.startswith("linux")
 
 
+# ADR-056 L-F1: licence registry ids whose terms forbid commercial use. --commercial-only leaves these models out.
+NON_COMMERCIAL = frozenset({"qwen-research", "cc-by-nc-4.0", "cc-by-nc-sa-4.0", "mnpl-0.1", "mrl",
+                            "flux-1-dev-non-commercial-license"})
+LICENCE_RE = re.compile(r"\A[a-z0-9][a-z0-9.+-]{0,63}\Z")  # anchored, linear (CWE-1333)
+
+
+def commercial_ok(models):
+    """Drop models whose declared licence forbids commercial use (ADR-056 L-F1). Returns (kept, notes)."""
+    kept, notes = [], []
+    for m in models:
+        if m.get("licence") in NON_COMMERCIAL:
+            notes.append(f"{m['tag']} skipped: {m['licence']} licence is non-commercial (--commercial-only)")
+        else:
+            kept.append(m)
+    return kept, notes
+
+
 def plan(models, ram_gb, gpus, disk_gb, allow_cloud, cloud, max_models, host_mode=False):
     """Choose models. Fast memory = largest single GPU (or 60% of RAM on CPU). Returns (chosen list, notes)."""
     notes_skip = []
@@ -286,6 +303,7 @@ def main():
     ap.add_argument("--allow-cloud", action="store_true", help="also include the cloud models (prompts leave the machine)")
     ap.add_argument("--host-ollama", action="store_true", help="plan for the Ollama installed on the host (uses any GPU, e.g. AMD on Windows); prints host pull commands instead of pulling in Docker")
     ap.add_argument("--json", action="store_true", help="print the plan as JSON")
+    ap.add_argument("--commercial-only", action="store_true", help="skip models whose licence forbids commercial use (ADR-056 L-F1, e.g. the Qwen Research 3B models)")
     ap.add_argument("--debug-detect", action="store_true", help="also print what GPU detection tried (key names, counts, error types; no machine identifiers)")
     ap.add_argument("--pull", action="store_true", help="download the chosen models through the dev stack's ollama-pull job")
     args = ap.parse_args()
@@ -296,6 +314,9 @@ def main():
         for m in models + cloud:
             if not TAG_RE.match(m["tag"]) or m["role"] not in ("embed", "fast", "general", "coder"):
                 raise ValueError("bad entry " + str(m.get("tag")))
+            # SECURITY: the optional licence id is validated like the tag (CWE-20); it only ever removes models.
+            if "licence" in m and not (isinstance(m["licence"], str) and LICENCE_RE.match(m["licence"])):
+                raise ValueError("bad licence on " + str(m.get("tag")))
     except (OSError, ValueError, KeyError, TypeError) as e:
         print("ollama_models: bad candidate file:", e, file=sys.stderr)
         return 2
@@ -304,7 +325,13 @@ def main():
     if args.vram_gb is not None:
         gpus = [{"vendor": "override", "name": "override", "vram_gb": args.vram_gb}]
     disk = args.disk_gb if args.disk_gb is not None else shutil.disk_usage(ROOT).free / 2**30
+    lic_notes = []
+    if args.commercial_only:
+        models, lic_notes = commercial_ok(models)
+        cloud, more = commercial_ok(cloud)
+        lic_notes += more
     chosen, notes = plan(models, ram, gpus, disk, args.allow_cloud, cloud, args.max_models, args.host_ollama)
+    notes = lic_notes + notes
     tags = [m["tag"] for m in chosen if not m["tag"].endswith("-cloud")]  # cloud tags are not pulled
     gf = gpu_file(gpus)
     result = {"ram_gb": round(ram, 1), "gpus": gpus, "disk_gb": round(disk), "models": chosen, "notes": notes, "gpu_file": gf,
