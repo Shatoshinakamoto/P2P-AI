@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a7a52144827ff5a19a9085c27fd2bef8cc06a4c571686b2a04dd07100a67e0be",
+   "size": 1498
+  },
+  "command.txt": {
+   "sha256": "9f8f7c6cf57ad0871647d6cfff3f307891fcca679912335fba44d8035231c710",
+   "size": 85
+  },
+  "environment.md": {
+   "sha256": "772ee68868dea5c7740662b742e55b27bf8f456deff9ded9516c7bd23e8b5051",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "24492f99427fc2f31482aefb3e01e8cd26e91e1f8d5a01317f8ae852a14595dc",
+   "size": 461
+  },
+  "projects/input/doccheck.sh": {
+   "sha256": "f734da2761e4990a4e53bf903411f924e8f43341b32ea76404c923f2fb511c60",
+   "size": 603
+  },
+  "results/summary.txt": {
+   "sha256": "586997e94053cd660df6fb1f7337a94f7627b4d8208d334ab3c597804b38b7ea",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bdef8d1841baf4f20366a42b275009cd75c8977b334ae2bde11015ba10692d67",
+  "run_id": "2026-12-08_205808Z_docs_e5b6152"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "PR 718",
+  "collected_utc": "",
+  "commit": "2f5ab39243d155a958c95f412efd055c891c51d2",
+  "count_unit": "",
+  "date_utc": "2026-12-08T21:09:10Z",
+  "dirty": false,
+  "duration_s": 1.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_210910Z_docs_2f5ab39",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Offline security lab design docs checks (ADR-063 accepted)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -38762,7 +38762,8 @@ gateway and runner parts.
 ### 16. Test evidence
 
 Docs-only change: docs bundle, API-docs coverage and link checks of this page pass,
-[HistoryTest/runs/2026-12-08_205808Z_docs_e5b6152](HistoryTest/runs/2026-12-08_205808Z_docs_e5b6152) (pass).
+[HistoryTest/runs/2026-12-08_205808Z_docs_e5b6152](HistoryTest/runs/2026-12-08_205808Z_docs_e5b6152) (pass),
+[HistoryTest/runs/2026-12-08_210910Z_docs_2f5ab39](HistoryTest/runs/2026-12-08_210910Z_docs_2f5ab39) (pass, after the answers).
 The build phases will add lab-mode e2e tests, including a negative test per row of section 5.2.
 
 
