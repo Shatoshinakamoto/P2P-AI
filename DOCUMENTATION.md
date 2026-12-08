@@ -9304,6 +9304,8 @@ setting off, the route answers 404 or 503.
 | `POST` | `/api/pull` | admin | Ask chosen nodes (or the gateway's own Ollama) to download and load a model, digest checked | [model-catalog.md](docs/features/model-catalog.md) |
 | `GET` | `/v1/peers/capabilities` | key | Online routable peers with their self-reported platform record (languages, tools, OS) and sandbox probe state. No peer ids or hardware | [peer-capabilities.md](docs/features/peer-capabilities.md), [probe-jobs.md](docs/features/probe-jobs.md) |
 
+Since 2026-12-08 every chat answer (`/v1/chat/completions`, `/v1/completions`, `/api/chat`, `/api/generate`) carries `served_model_engine` (`ollama` or `nexus-proxy`, the engine kind only, never a node): in the non-stream body, and in the last stream chunk (the one with `finish_reason`; the last JSON line for Ollama-style streams). Headers cannot carry it because they leave before a node is picked ([served_engine.go](P2P-AI-Gateways/Go/internal/gateway/served_engine.go)).
+
 Every inference route takes the optional header `X-P2P-Trust: private|trusted|public`, the lowest node trust level the
 request may use ([gateway-trust-levels.md](docs/features/gateway-trust-levels.md)). Extension routes of a private build (ADR-051 RS-1) live only under `/v1/ext/` (any valid key) and `/v1/admin/ext/` (admin key); the public build answers 404 there ([features/gateway-extensions.md](docs/features/gateway-extensions.md)). Answers carry `X-P2P-Job-Id`, and, when the model's licence is known and `GATEWAY_LICENCE_RECEIPTS` is on (default), `X-P2P-Model-License` (SPDX) and `X-P2P-License-Obligations` (comma list) (ADR-056 D59). With `GATEWAY_LICENCE_SHARED_NETWORK` on (default) a model whose licence forbids hosting is refused with 403 `licence_conflict` ([configuration/model-licenses.md](docs/configuration/model-licenses.md)).
 On a Federation Hub the chat routes also take `X-P2P-Project`: the site's project pseudonym (32 lowercase hex, else
@@ -56051,6 +56053,11 @@ and stays in shell history (CWE-214).
 | `projects get` | `ID` | The project record (JSON). |
 | `projects delete` | `ID` | Delete the project (owner only). |
 | `run` | `-f request.json`, or `[--wall S] -- argv...` (`--wall` 1-3600, default 60) | A sandbox run on a peer (`POST /v1/runs`, the gateway needs `GATEWAY_EXEC`). Prints the evidence; exits 1 when the status is not `succeeded`. The request file is a [run request](docs/features/sandbox-runner.md) and unknown fields are refused. |
+| `mission start` | `-p`/`--project ID`, `-m`/`--model MODEL`, `--goal TEXT` (all required), `--kind autopilot\|improve` (default `autopilot`), `--acceptance FILE.json` (autopilot only; a JSON array of checks or `{"acceptance":[...]}`, at most 64 KiB), `--max-cycles N`, `--max-hours N`, `--max-minutes N`, `--interval-s N` (0 or absent: the gateway default; negative refused), `--follow` | Start a mission (`POST /v1/missions`; needs the editor role, and for autopilot the gateway's `GATEWAY_EXEC` for the key and `AUTOPILOT` on). Prints the mission id; `--follow` then prints its events until it is stopped or completed. Added 2026-12-08 (G-19). |
+| `mission list` | | `id`, kind, state and goal of the key's missions (admin: all), tab-separated. |
+| `mission get` / `dossier` | `ID` | The mission record, or the Autopilot completion dossier (JSON; 404 until its checks pass). |
+| `mission events` | `ID [--after N] [--follow] [--follow-max DUR]` (`--follow-max` default 24h) | One event per line (`seq`, UTC time, type, text). `--follow` polls every 2 s until the mission is stopped or completed, Ctrl-C, or `--follow-max`; warns when the gateway says the event chain does not verify. |
+| `mission pause` / `resume` / `stop` | `ID` | Pause, resume or stop the mission; prints the new state. |
 | `version` | | The client version. |
 | `help` | | The usage text. |
 
@@ -56102,6 +56109,9 @@ p2pai --ca-file /etc/p2p/gateway-ca.pem --url https://gw.lan:8443 --json chat -m
 p2pai run --wall 30 -- python3 -c "print(sum(range(10)))"
 p2pai run -f run.json            # {"steps":[{"argv":["make","test"]}],"files":{"Makefile":"..."},"wall_s":300}
 p2pai --json embed -m nomic-embed-text "first text" "second text"
+p2pai mission start -p "$PROJECT" -m qwen2.5-coder:7b --goal "make the failing tests pass" \
+      --acceptance checks.json --max-cycles 5 --follow   # checks.json: [{"id":"t","kind":"tests","framework":"go"}]
+p2pai mission stop msn_0123456789abcdef
 ```
 
 ### Security
