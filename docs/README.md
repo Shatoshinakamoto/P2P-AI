@@ -93,6 +93,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/hardware-gating.md](features/hardware-gating.md) | The desktop Setup page greys out Docker/Podman and options this computer lacks the minimum hardware for, and says which requirement fails and why (added 2026-12-06) |
 | [features/desktop-app.md](features/desktop-app.md) | The desktop app's Node view (phase 1): one window to set up, start and watch the volunteer Docker setup; Gateway, Node and Connectivity pages (NAT check, relays, punch state) |
 | [commands/desktop-app.md](commands/desktop-app.md) | npm scripts of the desktop app |
+| [configuration/model-licenses.md](configuration/model-licenses.md) | `deploy/model-licenses.json` and the GATEWAY_MODEL_LICENCES_* / LICENCE_SHARED_NETWORK / LICENCE_RECEIPTS settings (ADR-056) |
 | [configuration/desktop-app.md](configuration/desktop-app.md) | The desktop app's Tauri settings and capability, key by key |
 | [features/desktop-boards-page.md](features/desktop-boards-page.md) | Desktop Gateway view: read-only task boards panel (NR-11 boards, foreman claims) |
 | [features/desktop-app-core.md](features/desktop-app-core.md) | The desktop app's Rust core: reads the options list, checks every choice and builds the setup argument list |

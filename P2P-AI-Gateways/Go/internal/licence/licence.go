@@ -58,6 +58,7 @@ const (
 	LicenceStabilityCommunity  = "stabilityai-ai-community" // LIC-11 (2026-12-05)
 	LicenceDeepSeek            = "deepseek"                 // LIC-11 (2026-12-05)
 	LicenceMistralResearch     = "mrl"                      // LIC-11 (2026-12-05)
+	LicenceMNPL                = "mnpl-0.1"                 // ADR-056 (2026-12-08): Mistral Non-Production License
 	LicenceUnknown             = "unknown"
 )
 
@@ -88,6 +89,7 @@ var spdxOf = map[string]string{
 	LicenceStabilityCommunity:  "LicenseRef-Stability-AI-Community",
 	LicenceDeepSeek:            "LicenseRef-DeepSeek-License",
 	LicenceMistralResearch:     "LicenseRef-Mistral-Research-License",
+	LicenceMNPL:                "LicenseRef-MNPL-0.1",
 	LicenceUnknown:             "NOASSERTION",
 }
 
@@ -104,7 +106,19 @@ const (
 	FlagUnknown         = "unknown"
 	FlagTestFixture     = "test-fixture"
 	FlagPerVoice        = "per-voice-dataset-license-varies"
+	// ADR-056 (2026-12-08, owner choice "Extend the existing registry"): the serving and output terms of model
+	// licences, from docs/brainstorm/20-license-aware-routing.md and scripts/license_policy.py (bits NO_HOST,
+	// HOST_IS_DIST, DISTILL, NAMING). Adding a flag to an entry never refuses a request on its own: only the rules
+	// that name it do (the shared-network serving rule for no-host) and receipts report the rest.
+	FlagNoHost       = "no-host"              // may not be supplied as a hosted service, even free (MNPL 3.2)
+	FlagHostIsDist   = "host-is-distribution" // serving over an API counts as distribution (Gemma ToU 1.1(b))
+	FlagDistillDeriv = "distill-derivative"   // a model trained on outputs is a derivative (Gemma 1.1(e))
+	FlagOutputNaming = "output-naming"        // outputs used to train a distributed model oblige a name (Llama 1.b.i, Qwen 4.b)
 )
+
+// obligationFlags are the flags a receipt reports (X-P2P-License-Obligations): duties of the person who uses the
+// answer, never a block on their own (ADR-056 L2).
+var obligationFlags = []string{FlagAttribution, FlagOutputNaming, FlagHostIsDist, FlagDistillDeriv, FlagShareAlike, FlagCopyleft}
 
 // The registry: one entry per licence id, carrying its SPDX string and its flags. The tables
 // below are the registry in source form (registry/unx-license-flags.json, UNX-DOC-03) so the
@@ -129,8 +143,8 @@ var registry = map[string]entry{
 	// `use-restrictions` and `rail` as part of its required set.
 	LicenceCreativeMLOpenRAILM: {spdxOf[LicenceCreativeMLOpenRAILM], []string{FlagCommercialOK, FlagUseRestrictions, FlagRail}, "RI L 2025-01"},
 	LicenceOpenRAILPlus:        {spdxOf[LicenceOpenRAILPlus], []string{FlagCommercialOK, FlagUseRestrictions, FlagRail}, "RI L 2025-01"},
-	LicenceLlama32:             {spdxOf[LicenceLlama32], []string{FlagUseRestrictions, FlagAttribution}, "model licence, weights only"},
-	LicenceGemma:               {spdxOf[LicenceGemma], []string{FlagUseRestrictions, FlagAttribution}, "model licence, weights only"},
+	LicenceLlama32:             {spdxOf[LicenceLlama32], []string{FlagUseRestrictions, FlagAttribution, FlagOutputNaming}, "model licence, weights only"},
+	LicenceGemma:               {spdxOf[LicenceGemma], []string{FlagUseRestrictions, FlagAttribution, FlagHostIsDist, FlagDistillDeriv}, "model licence, weights only (Gemma 1-3; Gemma 4 is Apache-2.0)"},
 	LicenceFLUXDevNC:           {spdxOf[LicenceFLUXDevNC], []string{FlagNonCommercial, FlagUseRestrictions}, "FLUX.1-dev"},
 	LicenceAGPL3:               {spdxOf[LicenceAGPL3], []string{FlagCopyleft, FlagShareAlike, FlagAttribution}, ""},
 	LicenceGPL3:                {spdxOf[LicenceGPL3], []string{FlagCopyleft, FlagShareAlike, FlagAttribution}, ""},
@@ -138,14 +152,17 @@ var registry = map[string]entry{
 	// LIC-11 (2026-12-05): model licences seen on Hugging Face cards (`license:` tag or
 	// `license: other` + `license_name:`). Flags follow the published texts; a licence with a
 	// user-count or revenue threshold is NOT commercial-allowed here (same rule as llama3.2).
-	LicenceLlama31:            {spdxOf[LicenceLlama31], []string{FlagUseRestrictions, FlagAttribution}, "model licence, weights only"},
+	LicenceLlama31:            {spdxOf[LicenceLlama31], []string{FlagUseRestrictions, FlagAttribution, FlagOutputNaming}, "model licence, weights only"},
 	LicenceLlama33:            {spdxOf[LicenceLlama33], []string{FlagUseRestrictions, FlagAttribution}, "model licence, weights only"},
 	LicenceLlama4:             {spdxOf[LicenceLlama4], []string{FlagUseRestrictions, FlagAttribution}, "model licence, weights only"},
-	LicenceQwen:               {spdxOf[LicenceQwen], []string{FlagUseRestrictions, FlagAttribution}, "model licence, weights only"},
-	LicenceQwenResearch:       {spdxOf[LicenceQwenResearch], []string{FlagNonCommercial, FlagUseRestrictions, FlagAttribution}, "model licence, weights only"},
+	LicenceQwen:               {spdxOf[LicenceQwen], []string{FlagUseRestrictions, FlagAttribution, FlagOutputNaming}, "model licence, weights only"},
+	LicenceQwenResearch:       {spdxOf[LicenceQwenResearch], []string{FlagNonCommercial, FlagUseRestrictions, FlagAttribution, FlagOutputNaming}, "model licence, weights only"},
 	LicenceStabilityCommunity: {spdxOf[LicenceStabilityCommunity], []string{FlagUseRestrictions, FlagAttribution}, "model licence, weights only"},
 	LicenceDeepSeek:           {spdxOf[LicenceDeepSeek], []string{FlagCommercialOK, FlagUseRestrictions, FlagRail, FlagAttribution}, "model licence, weights only"},
 	LicenceMistralResearch:    {spdxOf[LicenceMistralResearch], []string{FlagNonCommercial, FlagUseRestrictions}, "model licence, weights only"},
+	// ADR-056: the MNPL forbids supplying the model as a hosted or managed service even free of charge (3.2), so a
+	// shared network may never serve it (rule L0, Requirement.SharedNetwork / ServingReason).
+	LicenceMNPL: {spdxOf[LicenceMNPL], []string{FlagNonCommercial, FlagNoHost}, "model licence, weights only (Codestral)"},
 	// `unknown` is a first-class entry: the resolution of a missing, unrecognised or unusable
 	// licence. It carries only `unknown`, so it can never satisfy a named requirement.
 	LicenceUnknown: {spdxOf[LicenceUnknown], []string{FlagUnknown}, "not identified; ask, never guess"},
@@ -607,6 +624,10 @@ type Requirement struct {
 	// AllowUnknown, when the project names it, permits a model with an unknown licence. This
 	// is per project and per request; it is the only way an unknown licence is ever routed.
 	AllowUnknown bool
+	// SharedNetwork marks that the answer is served on a shared network (other people's requests, other people's
+	// nodes). A model whose licence carries no-host is then refused (ADR-056 L0). Set by the gateway, never by a
+	// request: a request cannot turn it off.
+	SharedNetwork bool
 	// MaxEntries bounds the lists (CWE-770).
 	MaxEntries int
 }
@@ -744,6 +765,14 @@ func Evaluate(model, declared string, req Requirement, acc Accepted) Decision {
 		d.Flags = flagList(mf)
 		d.Outcome = LicenceConflict
 		d.Reason = "licence conflict: the descriptor claims both commercial and non-commercial use"
+		return d
+	}
+	// 3b. ADR-056 L0: a no-host licence is never served on a shared network, whatever the project or person accepts.
+	if req.SharedNetwork && noHostForced(expr) {
+		d.Ids = append([]string(nil), expr.Licences...)
+		d.Flags = flagList(mf)
+		d.Outcome = LicenceConflict
+		d.Reason = "licence conflict: the licence forbids serving the model as a hosted service on a shared network"
 		return d
 	}
 	// 4. The project's named licences must be satisfied by one of the model's ids.
@@ -1254,4 +1283,87 @@ func containsID(ids []string, want string) bool {
 func ValidAcceptedEntry(s string) bool {
 	e := ParseExpression(s)
 	return !e.Unknown && len(e.Licences) > 0 && !containsID(e.Licences, LicenceUnknown)
+}
+
+// ServingReason applies ADR-056 rule L0 alone, for requests that carry no licence constraint: "" when declared may
+// be served, otherwise the refusal. Only a resolved licence with no-host is refused; an unknown or empty declaration
+// is left to the request's own licence rules (it is not evidence of no-host).
+//
+// Security: the rule is the gateway's, not the request's, so every request path calls it (NIST AC-3, CWE-863).
+func ServingReason(declared string, shared bool) string {
+	if !shared || strings.TrimSpace(declared) == "" {
+		return ""
+	}
+	if noHostForced(ParseExpression(declared)) {
+		return "the model's licence forbids serving it as a hosted service on a shared network"
+	}
+	return ""
+}
+
+// noHostForced reports whether every licence choice the expression leaves the operator carries no-host. For
+// "A OR B" one free branch is enough to serve; for "A AND B" / "A WITH X" any no-host term forbids it.
+func noHostForced(e Expression) bool {
+	// The OR groups the operator may pick from: a plain "A OR B" is one group per id; a mixed expression carries
+	// its AND groups in Branches; AND/WITH and single ids are one group holding every id.
+	groups := e.Branches
+	if len(groups) == 0 {
+		if e.Kind == "or" {
+			for _, id := range e.Licences {
+				groups = append(groups, []string{id})
+			}
+		} else {
+			groups = [][]string{e.Licences}
+		}
+	}
+	// SECURITY: serving is allowed when at least one group the operator may take has no no-host term; when every
+	// group forbids hosting the model is refused (fail closed for "A AND no-host").
+	for _, g := range groups {
+		forbidden := false
+		for _, id := range g {
+			if flagSet[id][FlagNoHost] {
+				forbidden = true
+				break
+			}
+		}
+		if !forbidden {
+			return false
+		}
+	}
+	return len(groups) > 0
+}
+
+// Receipt is what an answer reports about its model's licence (ADR-056 D59): the SPDX string of the declaration's
+// ids and the obligation flags the person must honour. Empty when the declaration does not resolve.
+type Receipt struct {
+	SPDX        string   // e.g. "Apache-2.0" or "LicenseRef-Gemma-Terms AND MIT"
+	Obligations []string // sorted obligation flags, may be empty
+}
+
+// ReceiptOf builds the receipt of declared. Only registry ids and flags reach it, so the result is safe for a
+// response header (CWE-113: no CR/LF or free text from a node or a request).
+func ReceiptOf(declared string) (Receipt, bool) {
+	e := ParseExpression(declared)
+	if e.Unknown || len(e.Licences) == 0 || containsID(e.Licences, LicenceUnknown) {
+		return Receipt{}, false
+	}
+	spdx := make([]string, 0, len(e.Licences))
+	ob := map[string]bool{}
+	for _, id := range e.Licences {
+		if s := spdxOf[id]; s != "" {
+			spdx = append(spdx, s)
+		}
+		for _, f := range obligationFlags {
+			if flagSet[id][f] {
+				ob[f] = true
+			}
+		}
+	}
+	if len(spdx) == 0 {
+		return Receipt{}, false
+	}
+	joiner := " AND "
+	if len(e.Licences) > 1 && strings.Contains(strings.ToUpper(declared), " OR ") {
+		joiner = " OR "
+	}
+	return Receipt{SPDX: strings.Join(spdx, joiner), Obligations: flagList(ob)}, true
 }

@@ -263,14 +263,7 @@ func (g *Gateway) knownDigest(model string) string {
 // pullLocal pulls model into the gateway's own Ollama (the static node) and, when digest is
 // set, checks the result and deletes a mismatching model (CWE-494).
 func (g *Gateway) pullLocal(ctx context.Context, model, digest string) (bool, string) {
-	ep := ""
-	g.Reg.mu.Lock()
-	for _, n := range g.Reg.Nodes {
-		if n.IsStatic {
-			ep = n.Endpoint
-		}
-	}
-	g.Reg.mu.Unlock()
+	ep := g.Reg.StaticEndpoint("")
 	if ep == "" {
 		return false, "no_local_ollama"
 	}

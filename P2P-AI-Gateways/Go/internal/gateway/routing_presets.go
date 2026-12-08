@@ -237,9 +237,7 @@ func (g *Gateway) checkPreset(p routingPreset) (problems, notes []string) {
 		}
 	}
 	if rt, ok := p.Headers["X-P2P-Route"]; ok {
-		g.Reg.mu.Lock()
-		tiers := g.Reg.tiersInOrder()
-		g.Reg.mu.Unlock()
+		tiers := g.Reg.TiersInOrder()
 		var msg string
 		if p.Target == "run" {
 			_, _, _, msg = parseRunRoute(rt, tiers)

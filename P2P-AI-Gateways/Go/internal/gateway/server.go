@@ -936,14 +936,7 @@ func (g *Gateway) syncLoop() {
 
 // RefreshLocal updates the static local-Ollama node's model list.
 func (g *Gateway) RefreshLocal() {
-	g.Reg.mu.Lock()
-	var statics []*Node
-	for _, n := range g.Reg.Nodes {
-		if n.IsStatic {
-			statics = append(statics, n)
-		}
-	}
-	g.Reg.mu.Unlock()
+	statics := g.Reg.StaticNodes()
 	for _, n := range statics {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		req, _ := http.NewRequestWithContext(ctx, "GET", n.Endpoint+"/api/tags", nil)
@@ -966,9 +959,7 @@ func (g *Gateway) RefreshLocal() {
 					}
 				}
 				_ = g.Reg.Heartbeat(n, names) // static node: local only, cannot fail
-				g.Reg.mu.Lock()
-				n.Digests = digests
-				g.Reg.mu.Unlock()
+				g.Reg.SetDigests(n, digests)
 			}
 			resp.Body.Close()
 		}
@@ -1272,14 +1263,7 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 	case m == "GET" && p == "/metrics":
 		return g.serveMetrics(w, r, ip)
 	case m == "GET" && p == "/health":
-		n := 0
-		g.Reg.mu.Lock()
-		for _, x := range g.Reg.Nodes {
-			if g.Reg.online(x) {
-				n++
-			}
-		}
-		g.Reg.mu.Unlock()
+		n, _ := g.Reg.NodeCounts()
 		return ok(w, Map{"status": "ok", "nodes_online": n})
 	case m == "GET" && p == "/v1/probe":
 		// Unauthenticated by design (a node probes before it has any credential); the pre-auth IP
@@ -2581,6 +2565,10 @@ func (g *Gateway) plan(c *Canon, mode, clusterHdr string, trust Trust) (finals, 
 		if c.LicenceOutcome != "" {
 			return nil, nil // no node meets the licence requirement: fail closed, no lower-level fallback
 		}
+	} else if r := g.licenceServingReason(c.Model); r != "" {
+		// ADR-056 L0 for requests without a licence constraint: a no-host model is never served on a shared network.
+		c.LicenceOutcome = r
+		return nil, nil
 	}
 	if len(c.Tools) > 0 {
 		// SECURITY: a request with tools goes to a NEXUS Engine node only when its proxy declared tool-calls-out, so
@@ -2666,12 +2654,12 @@ func (g *Gateway) licenceFilterLocked(c *Canon, ns []*Node) ([]*Node, string) {
 // declaration means "unknown". SECURITY: unknown is never defaulted to permissive (CWE-863).
 func (g *Gateway) licenceReasonLocked(c *Canon, n *Node) string {
 	if c.Licence == nil {
-		return ""
+		return g.licenceServingReason(c.Model) // ADR-056 L0 only (licence_facts.go)
 	}
-	declared := ""
+	// ADR-056 P1: catalogue first, then the reviewed facts file (licence_facts.go); the manifest is catalogue-only.
+	declared := g.declaredLicence(c.Model)
 	var manifest []licence.ManifestUnit
 	if m, ok := g.Reg.catalog.Lookup(c.Model); ok {
-		declared = m.Licence
 		manifest = m.Manifest
 	}
 	// LIC-7b: with no catalogue licence, an operator-trusted node's attestation bound to the pinned digest may fill
@@ -2690,7 +2678,10 @@ func (g *Gateway) licenceReasonLocked(c *Canon, n *Node) string {
 	// silently dropping units (CWE-20/CWE-863).
 	// LIC-10: optional units may be left out only on a node that promised to load without them.
 	allowPartial := g.Cfg.LicencePools && n.LicencePools
-	d, refused := licence.EvaluateLaneOnePool(c.Model, declared, "", manifest, *c.Licence, c.LicenceAccepted, allowPartial)
+	// ADR-056 L0: the gateway, not the request, says whether this is a shared network (no request field reaches it).
+	req := *c.Licence
+	req.SharedNetwork = g.Cfg.LicenceFacts.SharedNetwork
+	d, refused := licence.EvaluateLaneOnePool(c.Model, declared, "", manifest, req, c.LicenceAccepted, allowPartial)
 	if !refused && d.Outcome == licence.Routed && len(d.ExcludedUnits) > 0 {
 		// The list depends only on the catalogue and the request, so every pool node gets the same one.
 		c.LicencePoolExclude = d.ExcludedUnits
@@ -2747,6 +2738,9 @@ func rankLicenceReason(reason string) int {
 // D31 adds licence_pool_denied (model ok, runtime unit not acceptable); other licence
 // refusals keep the existing licence_denied code for backward compatibility.
 func licenceErrorCode(reason string) string {
+	if reason == licence.ServingReason(licence.LicenceMNPL, true) { // ADR-056 L0
+		return "licence_conflict"
+	}
 	if strings.HasPrefix(reason, "runtime manifest unit ") || reason == "a required runtime dataset/component/pool unit is not licence-compatible" || reason == "runtime licence manifest exceeds the size limit" {
 		return "licence_pool_denied"
 	}
@@ -3444,7 +3438,12 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		// The reason never contains prompt text or node names (internal/licence.go Decision.Reason).
 		// D31: licence_pool_denied means the model was acceptable but a required runtime
 		// manifest unit (dataset/index/component/pool member) was not (page 12 §2.5).
-		e := newErr(503, "no model in this request's licence set can run on this network: "+c.LicenceOutcome, licenceErrorCode(c.LicenceOutcome))
+		code := licenceErrorCode(c.LicenceOutcome)
+		if code == "licence_conflict" {
+			// ADR-056 L0: this model can never be served here, so it is a refusal, not a capacity answer.
+			return newErr(403, "this model's licence forbids serving it on a shared network", code)
+		}
+		e := newErr(503, "no model in this request's licence set can run on this network: "+c.LicenceOutcome, code)
 		e.retry = 0
 		return e
 	}
@@ -3537,6 +3536,7 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	body := c.nodeBody(msgs, c.Stream, c.Tools, c.Options)
 	w.Header().Set("X-P2P-Workspace-Id", c.WorkspaceID)
 	w.Header().Set("X-P2P-Job-Id", j.ID)
+	g.setLicenceReceipt(w.Header(), c.Model) // ADR-056 D59 receipts (licence_facts.go)
 	g.metrics.observeLatency(latDispatch, "", time.Since(accepted).Seconds())
 
 	if !c.Stream {

@@ -409,15 +409,7 @@ func (g *Gateway) writeMetrics(b *strings.Builder) {
 	family("p2p_gateway_inflight_requests", "gauge", "Inference requests running on this replica.")
 	fmt.Fprintf(b, "p2p_gateway_inflight_requests %d\n", inflight)
 
-	online, total := 0, 0
-	g.Reg.mu.Lock()
-	for _, n := range g.Reg.Nodes {
-		total++
-		if g.Reg.online(n) {
-			online++
-		}
-	}
-	g.Reg.mu.Unlock()
+	online, total := g.Reg.NodeCounts()
 	family("p2p_gateway_nodes", "gauge", "Nodes known to this replica, by state.")
 	fmt.Fprintf(b, "p2p_gateway_nodes{state=\"online\"} %d\n", online)
 	fmt.Fprintf(b, "p2p_gateway_nodes{state=\"offline\"} %d\n", total-online)

@@ -1,3 +1,27 @@
+## 2026-12-08 - ADR-056 licence routing on the existing registry
+
+### Added
+- Licence registry id `mnpl-0.1` (Mistral Non-Production Licence, Codestral) and flags `no-host`,
+  `host-is-distribution`, `distill-derivative`, `output-naming` (ADR-056 built on ADR-046/047, Pheonix 2026-12-08).
+- Gateway rule L0 `GATEWAY_LICENCE_SHARED_NETWORK` (default `on`): a model whose licence forbids hosting is refused
+  with 403 `licence_conflict`, also for requests without a licence constraint.
+- Gateway `GATEWAY_MODEL_LICENCES_FILE` / `GATEWAY_MODEL_LICENCES_UNVERIFIED` (`licence_facts.go`) and the generated
+  `deploy/model-licenses.json` (`scripts/license_policy.py facts`)
+  ([configuration/model-licenses.md](configuration/model-licenses.md)).
+- Licence receipts `X-P2P-Model-License` and `X-P2P-License-Obligations` (`GATEWAY_LICENCE_RECEIPTS`, default `on`).
+- `scripts/ollama_models.py --commercial-only` (ADR-056 L-F1).
+
+### Changed
+- `deploy/ollama-models.json`: `qwen2.5:3b` and `qwen2.5-coder:3b` carry `"licence": "qwen-research"` (non-commercial).
+- Licence mirrors (CLI, desktop, web) and text fingerprints re-synced; `licence_mirror_sync_check.py` expects 26 ids.
+- ADR-056 status: Accepted, L0/facts/receipts built ([DECISIONS.md](DECISIONS.md)).
+- Gateway ADR-051 R-1 step: `registry_facade.go` methods replace 26 of the 41 direct `.Reg.mu` lock sites outside
+  the registry; `TestRegistryMutexRatchet` baseline lowered to 15 (no behaviour change; covered by the gateway run below).
+
+Test evidence: [HistoryTest/runs/2026-12-08_042346Z_gateway_64d7fc1](../HistoryTest/runs/2026-12-08_042346Z_gateway_64d7fc1)
+(gateway + licence packages, pass), [HistoryTest/runs/2026-12-08_042621Z_licence_64d7fc1](../HistoryTest/runs/2026-12-08_042621Z_licence_64d7fc1)
+(scripts 26 + 11 tests, mirror sync, CLI, desktop 46/46, web 182/182, pass).
+
 ## 2026-12-08 - Opt-in routing left from ADR-049/051/052, tool score gate, roadmap re-check
 
 ### Added

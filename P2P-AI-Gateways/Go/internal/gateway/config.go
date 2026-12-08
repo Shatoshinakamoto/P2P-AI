@@ -700,6 +700,9 @@ type Config struct {
 	// ToolScore is the scorecard admission gate for write and exec tools (tool_score_gate.go, tool-capability item 12):
 	// GATEWAY_TOOL_SCORE_MIN, GATEWAY_TOOL_SCORES_FILE, GATEWAY_TOOL_SCORE_ALLOW. Off by default.
 	ToolScore ToolScoreGate
+	// LicenceFacts is ADR-056 P1 (licence_facts.go): GATEWAY_MODEL_LICENCES_FILE / _UNVERIFIED,
+	// GATEWAY_LICENCE_SHARED_NETWORK (default on) and GATEWAY_LICENCE_RECEIPTS (default on).
+	LicenceFacts LicenceFacts
 	// Discovery advertising (discovery_advertise.go, docs/features/discovery-advertise.md). Off by
 	// default. DiscoveryAdvertise (GATEWAY_DISCOVERY_ADVERTISE) publishes a signed advertisement to
 	// DiscoveryDirectories (GATEWAY_DISCOVERY_DIRECTORIES, https only) every DiscoveryIntervalSec
@@ -1497,6 +1500,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	channelsConfigFromEnv(&c, g, num)    // PRV-23m H3: chat channels
 	runtimeRoutingFromEnv(&c, g, num)    // ADR-048/049/050 opt-in runtime routing (runtime_routing.go)
 	toolScoreGateFromEnv(&c, g, num)     // tool-capability item 12 (tool_score_gate.go)
+	licenceFactsFromEnv(&c, g)           // ADR-056 P1 (licence_facts.go)
 	c.DiscoveryReachRelays = splitList(g("DISCOVERY_REACH_RELAYS", ""))
 	c.DiscoveryReachRendezvous = splitList(g("DISCOVERY_REACH_RENDEZVOUS", ""))
 	c.DiscoveryReachSTUN = splitList(g("DISCOVERY_REACH_STUN", ""))
@@ -1912,6 +1916,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validToolScoreGate(c); err != nil { // tool-capability item 12
+		return err
+	}
+	if err := validLicenceFacts(c); err != nil { // ADR-056 P1
 		return err
 	}
 	if err := validDiscoveryConfig(c); err != nil {

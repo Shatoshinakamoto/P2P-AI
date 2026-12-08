@@ -14,7 +14,7 @@ const CLUSTERS = [
 // tag, name, family, paramsB, quant, vram, ram, ctxK, tier, description
 const MODELS = [
   ["llama3.2:1b", "Llama 3.2 1B", "llama", 1.2, "Q4_K_M", 1.3, 3, 128, "edge", "Tiny and fast. Good for routing, classification and CPU shards."],
-  ["qwen2.5:3b", "Qwen 2.5 3B", "qwen", 3, "Q4_K_M", 3, 6, 32, "edge", "Small multilingual model that runs well on CPUs."],
+  ["qwen2.5:3b", "Qwen 2.5 3B", "qwen", 3, "Q4_K_M", 3, 6, 32, "edge", "Small multilingual model that runs well on CPUs. Qwen Research licence: non-commercial only (ADR-056 L-F1); the 7B is Apache-2.0."],
   ["llama3.1:8b", "Llama 3.1 8B", "llama", 8, "Q4_K_M", 6, 12, 128, "standard", "Great all-rounder for chat on consumer GPUs."],
   ["qwen2.5-coder:14b", "Qwen 2.5 Coder 14B", "qwen", 14, "Q4_K_M", 11, 20, 32, "standard", "Code generation and review."],
   ["mistral-small:24b", "Mistral Small 24B", "mistral", 24, "Q4_K_M", 16, 32, 32, "standard", "Strong reasoning on a single 16-24 GB GPU."],

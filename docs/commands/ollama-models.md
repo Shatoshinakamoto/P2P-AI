@@ -4,7 +4,7 @@ Picks the Ollama models this machine can run and, with `--pull`, downloads them 
 Added 2026-11-10 at the maintainer's request (Pheonix). Needs Python 3.9+; `--pull` needs Docker. No root.
 
 ```
-python scripts/ollama_models.py [--ram-gb N] [--vram-gb N] [--disk-gb N] [--max-models N] [--allow-cloud] [--json] [--debug-detect] [--pull] [--candidates FILE]
+python scripts/ollama_models.py [--ram-gb N] [--vram-gb N] [--disk-gb N] [--max-models N] [--allow-cloud] [--json] [--commercial-only] [--debug-detect] [--pull] [--candidates FILE]
 ```
 
 | Flag | Default | What it does |
@@ -13,6 +13,7 @@ python scripts/ollama_models.py [--ram-gb N] [--vram-gb N] [--disk-gb N] [--max-
 | `--max-models` | 4 | Most local models to choose. |
 | `--allow-cloud` | off | Also list the cloud entries. **Their prompts leave this machine**; they need `ollama signin` and are never pulled by `--pull`. |
 | `--json` | off | Print the plan as JSON. |
+| `--commercial-only` | off | ADR-056 L-F1: skip candidates whose `licence` is non-commercial (`qwen-research`, `cc-by-nc-*`, `mnpl-0.1`, `mrl`, FLUX dev NC). Today that removes `qwen2.5:3b` and `qwen2.5-coder:3b` (Qwen Research licence; the 0.5b/7b/14b sizes are Apache-2.0). Each skipped model is listed as a note. A bad `licence` value in the candidate file stops the script (exit 2). |
 | `--debug-detect` | off | Also print what GPU detection tried (`detect:` lines, or `detect` in the JSON): registry key names, counts and error types. No machine identifiers. Use it when a GPU is not found. |
 | `--pull` | off | Run `docker compose ... --profile init run --rm ollama-pull` with `P2P_MODEL` set to the chosen tags (needs `deploy/.env` from `generate_env.py`). Exit 3 when it fails. |
 | `--candidates` | `deploy/ollama-models.json` | Candidate list ([../files/ollama-models.md](../files/ollama-models.md)). |

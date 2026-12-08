@@ -257,6 +257,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/licence_attest.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_attest_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_combine_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/licence_facts.go
+644 P2P-AI-Gateways/Go/internal/gateway/licence_facts_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_flow_bridge.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_flow_bridge_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_pool_route_test.go
@@ -407,6 +409,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/reach_serve_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_stats.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_stats_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/registry_facade.go
 644 P2P-AI-Gateways/Go/internal/gateway/registry_seams_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/reputation.go
 644 P2P-AI-Gateways/Go/internal/gateway/reputation_test.go
@@ -521,6 +524,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/workspaces.go
 644 P2P-AI-Gateways/Go/internal/gateway/workspaces_api.go
 644 P2P-AI-Gateways/Go/internal/gateway/workspaces_test.go
+644 P2P-AI-Gateways/Go/internal/licence/adr056_test.go
 644 P2P-AI-Gateways/Go/internal/licence/detect.go
 644 P2P-AI-Gateways/Go/internal/licence/detect_test.go
 644 P2P-AI-Gateways/Go/internal/licence/licence.go

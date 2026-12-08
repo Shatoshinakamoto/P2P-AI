@@ -122,11 +122,9 @@ func (g *Gateway) stickToRunNode(id string, finals []*Node) []*Node {
 	if home == nil {
 		return finals
 	}
-	g.Reg.mu.Lock()
 	// The node must be able to start now: in service, under the in-flight cap and inside its reported free slots.
 	// A busy node gives no preference, so the step goes to the best free node instead of waiting (fail-safe).
-	free := g.Reg.routableLocked(home) && upstreamReasonLocked(home) == ""
-	g.Reg.mu.Unlock()
+	free := g.Reg.FreeNow(home)
 	if !free {
 		return finals
 	}

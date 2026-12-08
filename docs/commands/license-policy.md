@@ -36,6 +36,7 @@ and by `--repo`. A file is written only with `--out`.
 | `separation` | `--templates` (required) | The 10 most similar template pairs (word-set and bigram Dice), and a self-test that classifies every template against all of them |
 | `capacity` | — | Share of models each preset may use, and the M/M/1 wait per service time at ρ 0.5 and 0.7 |
 | `report` | `--templates`, `--repo` (optional) | Everything as one Markdown page |
+| `facts` | `--out` (optional) | The gateway licence facts file (JSON) for `GATEWAY_MODEL_LICENCES_FILE`; `deploy/model-licenses.json` is generated with `facts --out deploy/model-licenses.json`. Licences with no Go registry id are left out, so those models stay unknown ([configuration/model-licenses.md](../configuration/model-licenses.md)) |
 
 Regenerate the golden page with a checkout of `github/choosealicense.com`:
 

@@ -20,4 +20,4 @@ License, which is non-commercial only** (§2.a; model cards on Hugging Face). Th
 Apache-2.0: 7b and 14b were read, 32b follows the family rule. On a network that serves commercial users, leave the
 3b entries out or replace them, for example with the 1.5b sizes (re-check their cards). License-aware routing
 ([brainstorm/14](../brainstorm/20-license-aware-routing.md), ADR-056) will make the gateway refuse such models for
-commercial projects.
+commercial projects. **Done 2026-12-08:** both entries carry `"licence": "qwen-research"`, `scripts/ollama_models.py --commercial-only` leaves them out, and the gateway refuses them for commercial requests by their registry flags.

@@ -1200,9 +1200,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 		return nil
 	}
 	if cur != nil && !full {
-		a.g.Reg.mu.Lock()
-		present := a.g.Reg.Nodes[cur.ID] == cur
-		a.g.Reg.mu.Unlock()
+		present := a.g.Reg.Present(cur)
 		if present {
 			if err := a.g.Reg.Heartbeat(cur, models); err != nil {
 				return err

@@ -80,7 +80,7 @@ maintainer asked for requests that carry the project's license, a checkbox multi
 1. ☐ **Maintainer:** accept, change or reject ADR-040 to ADR-053 and ADR-056. ADR-054 and ADR-055 are built; review
    them like code. **Review every model license entry** in `scripts/license_policy.py` (`MODELS`; "family rule"
    rows were not re-read).
-2. ☐ **ADR-056 P1:**
+2. ☑ **ADR-056 P1 (built 2026-12-08, [features/licence-routing.md](features/licence-routing.md) 9.8):**
    - catalog `license`, `license_bits` and `training_data` from a reviewed `deploy/model-licenses.json`;
    - `NO_HOST` refused at load on shared gateways;
    - receipt headers;
