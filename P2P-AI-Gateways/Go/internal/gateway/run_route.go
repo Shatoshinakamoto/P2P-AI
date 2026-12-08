@@ -253,12 +253,7 @@ type runHome struct {
 // stickToHomeShard implements NR-6 run stickiness (brainstorm/05 section 4). Shard labels are read under the
 // registry lock (they are written by the shard book under it).
 func (g *Gateway) stickToHomeShard(id string, finals []*Node) []*Node {
-	g.Reg.mu.Lock()
-	shards := make(map[*Node]string, len(finals))
-	for _, n := range finals {
-		shards[n] = n.Shard
-	}
-	g.Reg.mu.Unlock()
+	shards := g.Reg.ShardsOf(finals)
 	runHomesMu.Lock()
 	home, ok := runHomes[id]
 	if !ok {

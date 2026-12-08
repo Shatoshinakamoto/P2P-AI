@@ -20,8 +20,10 @@ import (
 	"testing"
 )
 
-// regMuBaseline is the number of `.Reg.mu.` sites outside the registry on 2026-12-08 (41 in 12 files).
-const regMuBaseline = 41
+// regMuBaseline is the number of `.Reg.mu.` sites outside the registry: 41 in 12 files on 2026-12-08, 15 in 5 files
+// after registry_facade.go (the same day). The rest are multi-field read loops (api_models, fit_routing,
+// orchestration_tools, server admin views, shared_relay adverts) that R-2 replaces with snapshot reads.
+const regMuBaseline = 15
 
 func BenchmarkRank1024(b *testing.B) {
 	now := 1000.0

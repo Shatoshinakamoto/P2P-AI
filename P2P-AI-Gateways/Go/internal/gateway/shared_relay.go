@@ -654,9 +654,7 @@ func (rl *replicaRelay) apply(ads map[string]*relayAdvert) {
 			loaded = append(loaded, LoadedModel{Name: m.Name, Digest: m.Digest, GB: m.GB})
 		}
 		if old := cur[peer]; old != nil {
-			rl.g.Reg.mu.Lock()
-			present := rl.g.Reg.Nodes[old.n.ID] == old.n
-			rl.g.Reg.mu.Unlock()
+			present := rl.g.Reg.Present(old.n)
 			if present && old.sig == sig && old.replica == ad.Replica && old.homeID == ad.ID {
 				_ = rl.g.Reg.Heartbeat(old.n, append([]string{}, ad.Models...)) // relayed entries never touch Redis
 				rl.g.Reg.SetLoaded(old.n, loaded, est)
@@ -684,9 +682,7 @@ func (rl *replicaRelay) apply(ads map[string]*relayAdvert) {
 	}
 	for peer, old := range cur {
 		if next[peer] == nil {
-			rl.g.Reg.mu.Lock()
-			present := rl.g.Reg.Nodes[old.n.ID] == old.n
-			rl.g.Reg.mu.Unlock()
+			present := rl.g.Reg.Present(old.n)
 			if present {
 				_ = rl.g.Reg.Remove(old.n.ID)
 			}

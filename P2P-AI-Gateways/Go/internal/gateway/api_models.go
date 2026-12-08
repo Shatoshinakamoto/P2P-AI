@@ -439,19 +439,7 @@ func (g *Gateway) show(w http.ResponseWriter, ctx context.Context, k *APIKey, b 
 // localShow asks the static local Ollama for model metadata; nil when there is no such node,
 // it does not have the model, or the call fails (best effort, the caller falls back).
 func (g *Gateway) localShow(ctx context.Context, model string) Map {
-	var ep string
-	g.Reg.mu.Lock()
-	for _, n := range g.Reg.Nodes {
-		if !n.IsStatic {
-			continue
-		}
-		for _, m := range n.Models {
-			if m == model {
-				ep = n.Endpoint
-			}
-		}
-	}
-	g.Reg.mu.Unlock()
+	ep := g.Reg.StaticEndpoint(model)
 	if ep == "" {
 		return nil
 	}

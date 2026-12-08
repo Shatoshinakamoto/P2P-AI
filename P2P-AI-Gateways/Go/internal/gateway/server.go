@@ -936,14 +936,7 @@ func (g *Gateway) syncLoop() {
 
 // RefreshLocal updates the static local-Ollama node's model list.
 func (g *Gateway) RefreshLocal() {
-	g.Reg.mu.Lock()
-	var statics []*Node
-	for _, n := range g.Reg.Nodes {
-		if n.IsStatic {
-			statics = append(statics, n)
-		}
-	}
-	g.Reg.mu.Unlock()
+	statics := g.Reg.StaticNodes()
 	for _, n := range statics {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		req, _ := http.NewRequestWithContext(ctx, "GET", n.Endpoint+"/api/tags", nil)
@@ -966,9 +959,7 @@ func (g *Gateway) RefreshLocal() {
 					}
 				}
 				_ = g.Reg.Heartbeat(n, names) // static node: local only, cannot fail
-				g.Reg.mu.Lock()
-				n.Digests = digests
-				g.Reg.mu.Unlock()
+				g.Reg.SetDigests(n, digests)
 			}
 			resp.Body.Close()
 		}
@@ -1272,14 +1263,7 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 	case m == "GET" && p == "/metrics":
 		return g.serveMetrics(w, r, ip)
 	case m == "GET" && p == "/health":
-		n := 0
-		g.Reg.mu.Lock()
-		for _, x := range g.Reg.Nodes {
-			if g.Reg.online(x) {
-				n++
-			}
-		}
-		g.Reg.mu.Unlock()
+		n, _ := g.Reg.NodeCounts()
 		return ok(w, Map{"status": "ok", "nodes_online": n})
 	case m == "GET" && p == "/v1/probe":
 		// Unauthenticated by design (a node probes before it has any credential); the pre-auth IP
