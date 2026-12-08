@@ -153,6 +153,7 @@ type nodeSched struct {
 	quarantinedUntil float64
 	provisioning     int     // model loads in progress (set by provisioning code)
 	tps              float64 // EWMA of generated tokens per second; 0 = not measured yet
+	beff             float64 // EWMA of tokens/s x model GB (ADR-049 B_eff, GB/s); 0 = not measured yet
 	startS           float64 // EWMA of seconds from sending a job to its first answer; 0 = not measured yet
 	startAt          float64 // registry clock of the newest start sample (startHalfLife)
 	// jobTokens mirrors the node's own token bucket for jobs (Node.RatePerMin; refilled at RatePerMin/60 a second
@@ -499,16 +500,19 @@ func (r *Registry) excludeReason(n *Node, model string, now float64) string {
 
 // scored is one ranked candidate.
 type scored struct {
-	n   *Node
-	f   fit
-	why Map
+	n     *Node
+	f     fit
+	why   Map     // score breakdown; nil unless the caller asked for an explanation (ADR-049 point 3)
+	score float64 // total score, the sort key
 }
 
 // scoreLocked scores a node that fits. maxTPS is the fastest measured candidate speed and minStart the
 // shortest measured start latency (0 = none measured). The score is a pure function of the registry state,
 // so the same state always gives the same order (ties keep the registry's stable order).
+// explain=false skips building the breakdown map (ADR-049 point 3: the hot path ranks every node per request and only
+// the admin explain view and the job record read the map); the score is the same either way.
 // Caller holds r.mu.
-func (r *Registry) scoreLocked(n *Node, f fit, maxTPS, minStart float64, now float64) (float64, Map) {
+func (r *Registry) scoreLocked(n *Node, f fit, maxTPS, minStart float64, now float64, explain bool) (float64, Map) {
 	affinity := 0.0
 	if f.resident != nil {
 		affinity = wAffinity
@@ -519,8 +523,9 @@ func (r *Registry) scoreLocked(n *Node, f fit, maxTPS, minStart float64, now flo
 	}
 	queue := wQueue / float64(1+n.Inflight)
 	speed := wSpeed / 2 // not measured yet: neutral
-	if n.sched.tps > 0 && maxTPS > 0 {
-		speed = wSpeed * n.sched.tps / maxTPS
+	// ADR-049 point 1: with GATEWAY_SPEED_SCORE=bandwidth both sides of the ratio are B_eff (runtime_routing.go).
+	if sp := r.speedOfLocked(n); sp > 0 && maxTPS > 0 {
+		speed = wSpeed * sp / maxTPS
 	}
 	health := wHealth * (1 - math.Min(1, n.sched.failRate))
 	latency := wLatency / 2 // not measured yet: neutral
@@ -536,6 +541,9 @@ func (r *Registry) scoreLocked(n *Node, f fit, maxTPS, minStart float64, now flo
 		reputation = wReputation * r.repScoreLocked(n, now)
 		total += reputation
 	}
+	if !explain {
+		return total, nil
+	}
 	why := Map{
 		"node": n.Name, "cluster": n.Cluster, "state": r.stateLocked(n, now), "score": round2(total),
 		"components": Map{"affinity": round2(affinity), "headroom": round2(headroom), "queue": round2(queue),
@@ -543,6 +551,9 @@ func (r *Registry) scoreLocked(n *Node, f fit, maxTPS, minStart float64, now flo
 		"resident": f.resident != nil, "device": f.device, "device_gb": round2(f.total), "free_after_gb": round2(f.free),
 		"inflight": n.Inflight, "tokens_per_s": round2(n.sched.tps), "failure_rate": round2(n.sched.failRate),
 		"start_s": round3(n.sched.startS), "start_s_effective": round3(start),
+	}
+	if r.rt.SpeedBandwidth {
+		why["bandwidth_gb_s"] = round2(n.sched.beff)
 	}
 	if len(f.evict) > 0 {
 		names := make([]string, 0, len(f.evict))
@@ -571,14 +582,15 @@ func (r *Registry) minStartLocked() float64 {
 	return m
 }
 
-// maxTPSLocked is the fastest measured speed of any online node: the reference the speed
+// maxTPSLocked is the fastest measured speed (tokens/s, or B_eff with GATEWAY_SPEED_SCORE=bandwidth) of any online
+// node: the reference the speed
 // score is relative to, the same for planning and for the explanation stored with a job.
 // Caller holds r.mu.
 func (r *Registry) maxTPSLocked() float64 {
 	m := 0.0
 	for _, n := range r.Nodes {
 		if r.online(n) {
-			m = math.Max(m, n.sched.tps)
+			m = math.Max(m, r.speedOfLocked(n))
 		}
 	}
 	return m
@@ -594,7 +606,10 @@ func (r *Registry) maxTPSLocked() float64 {
 //
 // h (may be nil) carries the request's opt-in runtime hints (runtime_routing.go): exact KV memory, prefix and context
 // affinity bonuses, and tier spill. They change only scores and order, never which nodes pass the filters.
-func (r *Registry) rankLocked(model string, need, kv float64, minTrust Trust, h *routeHints) (ranked []scored, excluded []Map) {
+//
+// explain=false (the per-request path) builds neither the score maps nor the excluded list (ADR-049 point 3); the order
+// is identical.
+func (r *Registry) rankLocked(model string, need, kv float64, minTrust Trust, h *routeHints, explain bool) (ranked []scored, excluded []Map) {
 	now := r.clock()
 	order := r.TierIndex()
 	maxTPS, minStart := r.maxTPSLocked(), r.minStartLocked()
@@ -613,7 +628,10 @@ func (r *Registry) rankLocked(model string, need, kv float64, minTrust Trust, h 
 		}
 		reason := ""
 		if !n.Trust().Meets(minTrust) {
-			reason = "node trust " + n.Trust().String() + " is below " + minTrust.String()
+			reason = "below trust"
+			if explain {
+				reason = "node trust " + n.Trust().String() + " is below " + minTrust.String()
+			}
 		} else {
 			reason = r.excludeReason(n, model, now)
 		}
@@ -624,22 +642,27 @@ func (r *Registry) rankLocked(model string, need, kv float64, minTrust Trust, h 
 			}
 		}
 		if reason != "" {
-			excluded = append(excluded, Map{"node": n.Name, "cluster": n.Cluster, "trust": n.Trust().String(), "reason": reason})
+			if explain {
+				excluded = append(excluded, Map{"node": n.Name, "cluster": n.Cluster, "trust": n.Trust().String(), "reason": reason})
+			}
 			continue
 		}
 		ok = append(ok, pending{n, f})
 	}
 	for _, p := range ok {
-		s, why := r.scoreLocked(p.n, p.f, maxTPS, minStart, now)
+		s, why := r.scoreLocked(p.n, p.f, maxTPS, minStart, now, explain)
 		if pb, cb := r.runtimeBonusLocked(p.n, model, h, now); pb+cb > 0 {
 			s += pb + cb
-			comps, _ := why["components"].(Map)
-			comps["prefix"], comps["ctx"] = round2(pb), round2(cb)
-			why["score"] = round2(s)
+			if why != nil {
+				comps, _ := why["components"].(Map)
+				comps["prefix"], comps["ctx"] = round2(pb), round2(cb)
+				why["score"] = round2(s)
+			}
 		}
-		why["trust"] = p.n.Trust().String()
-		why["_score"] = s
-		ranked = append(ranked, scored{p.n, p.f, why})
+		if why != nil {
+			why["trust"] = p.n.Trust().String()
+		}
+		ranked = append(ranked, scored{n: p.n, f: p.f, why: why, score: s})
 	}
 	sort.SliceStable(ranked, func(i, j int) bool {
 		a, b := ranked[i], ranked[j]
@@ -650,16 +673,12 @@ func (r *Registry) rankLocked(model string, need, kv float64, minTrust Trust, h 
 		if order[a.n.Cluster] != order[b.n.Cluster] {
 			return order[a.n.Cluster] < order[b.n.Cluster]
 		}
-		sa, sb := a.why["_score"].(float64), b.why["_score"].(float64)
-		if sa != sb {
-			return sa > sb
+		if a.score != b.score {
+			return a.score > b.score
 		}
 		return a.n.Name < b.n.Name // deterministic order for equal scores
 	})
 	ranked = r.spillLocked(ranked, order) // ADR-049: GATEWAY_TIER_SPILL_SEC > 0 only
-	for _, s := range ranked {
-		delete(s.why, "_score")
-	}
 	sort.SliceStable(excluded, func(i, j int) bool { return excluded[i]["node"].(string) < excluded[j]["node"].(string) })
 	return ranked, excluded
 }
@@ -675,7 +694,7 @@ func (r *Registry) Candidates(model string, need float64, minTrust Trust) []*Nod
 func (r *Registry) CandidatesKV(model string, need, kv float64, minTrust Trust) []*Node {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	ranked, _ := r.rankLocked(model, need, kv, minTrust, nil)
+	ranked, _ := r.rankLocked(model, need, kv, minTrust, nil, false)
 	out := make([]*Node, 0, len(ranked))
 	for _, s := range ranked {
 		out = append(out, s.n)
@@ -724,7 +743,7 @@ func (r *Registry) Explain(model string, need float64, minTrust Trust) Map {
 func (r *Registry) ExplainKV(model string, need, kv float64, minTrust Trust) Map {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	ranked, excluded := r.rankLocked(model, need, kv, minTrust, nil)
+	ranked, excluded := r.rankLocked(model, need, kv, minTrust, nil, true)
 	cands := make([]Map, 0, len(ranked))
 	for _, s := range ranked {
 		cands = append(cands, s.why)
@@ -835,7 +854,7 @@ func (r *Registry) AcquireKV(n *Node, model string, need, kv float64) (*NodeLeas
 		}
 		shared = l
 	}
-	_, why := r.scoreLocked(n, f, r.maxTPSLocked(), r.minStartLocked(), now)
+	_, why := r.scoreLocked(n, f, r.maxTPSLocked(), r.minStartLocked(), now, true)
 	var evicted []resident
 	for _, x := range f.evict {
 		evicted = append(evicted, *x)
@@ -936,6 +955,8 @@ func (r *Registry) Release(l *NodeLease, o Outcome) {
 		if l.res != nil {
 			fitObserveLocked(n, l.res.Name, tps) // NR-15: per-model measurement (fit_routing.go)
 		}
+		observeBandwidthLocked(n, l.res, tps) // ADR-049 B_eff (runtime_routing.go); only read when switched on
+
 	}
 	start := o.StartSeconds
 	if start <= 0 && o.GenSeconds > 0 {

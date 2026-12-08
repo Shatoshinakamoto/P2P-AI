@@ -1307,6 +1307,7 @@ CM-7). This record does not by itself make anything compliant with these standar
 
 * **Status:** Proposed 2026-12-03 (Pass 6). Nothing is built. Evidence: [brainstorm/15-source-audit-hot-path.md](brainstorm/15-source-audit-hot-path.md) A3, A4, A5.
 * **Status update 2026-12-07:** Point 2 (tier spill) is built as `GATEWAY_TIER_SPILL_SEC`, default 0 = off ([features/runtime-routing.md](features/runtime-routing.md)). Points 1 and 3 are not built.
+* **Status update 2026-12-08:** Point 1 is built opt-in as `GATEWAY_SPEED_SCORE=bandwidth` (default `tps`), with B_eff = tokens/s x the GB the gateway placed for the model. Point 3 is built (always on, same order): the request path builds no explain maps; `BenchmarkRank1024` went from 4.73 ms / 24,603 allocations to 1.92 ms / 2,075 per rank of 1,024 nodes. `maxTPS` was already computed once per pass.
 
 ### Decision (proposed)
 
@@ -1345,6 +1346,7 @@ when a node is busy.
 ## ADR-051 — Registry Facade, Copy-on-Write Routing Snapshot and Gateway Package Seams (Proposed)
 
 * **Status:** Proposed 2026-12-03 (Pass 6). Nothing is built. Design: [brainstorm/17-restructure-registry-snapshot-and-packages.md](brainstorm/17-restructure-registry-snapshot-and-packages.md).
+* **Status update 2026-12-08:** D38 groundwork built: `BenchmarkRank1024` and the R-1 guard as a ratchet test (`TestRegistryMutexRatchet`: direct `.Reg.mu` sites may only fall from 41). R-1's moves, R-2, R-3 and R-4 are not built.
 
 ### Context
 
@@ -1394,6 +1396,12 @@ and streak, on a 50/50 easy/hard stream with costs 1/4/16/64 and a fixed per-att
 Expected cost falls by 15–48 % against the yo-yo default at V ≤ 8 on the model stream. The result rests on
 illustrative p values. Experiment queue row 21 (Brainstormed.md) replays measured `route` records before this
 becomes Accepted.
+
+**Status update 2026-12-08:** built opt-in for agent runs as `X-P2P-Route: climb-best[:tiers]` with
+`X-P2P-Task-Class` (`climb_best.go`, [features/runtime-routing.md](features/runtime-routing.md) section 2.3). The
+posteriors come from the gateway's own validated test results per (class, tier), with the pass-11 priors worth two
+observations, not yet from experience-store `route` records (those name a model, not a rung). The default stays
+unchanged (no route = no ladder). Point 2 and the studio column (point 4) are not built.
 
 ## ADR-053 — Bounded Security State Evicts or Refuses, Never Clears (Built in TypeScript and Go)
 
