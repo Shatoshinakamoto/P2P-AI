@@ -13,6 +13,8 @@
   is a hard guard (0 direct `.Reg.mu` / `.Reg.Nodes` sites). `/v1/admin/fit` now writes its reply after releasing the lock.
 - `AcquireKV` refuses a node that is no longer the registered one (stale plans).
 
+Test evidence: [HistoryTest/runs/2026-12-08_045915Z_gateway_b7c5a42](../HistoryTest/runs/2026-12-08_045915Z_gateway_b7c5a42) (pass; snapshot 0.56 ms vs 1.56 ms per parallel rank).
+
 ## 2026-12-08 - ADR-056 licence routing on the existing registry
 
 ### Added

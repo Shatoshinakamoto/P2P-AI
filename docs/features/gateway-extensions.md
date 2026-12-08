@@ -113,6 +113,6 @@ None added (Go standard library: `sync/atomic.Pointer`, `regexp`).
 
 ## 8. Test evidence
 
-See the HistoryTest runs linked from the CHANGELOG entry of 2026-12-08 (registry restructure): gateway race tests
+[HistoryTest/runs/2026-12-08_045915Z_gateway_b7c5a42](../../HistoryTest/runs/2026-12-08_045915Z_gateway_b7c5a42) (pass): gateway race tests
 for the snapshot, `BenchmarkRank1024Parallel` (4 cores: 1.60 ms -> 0.61 ms per rank of 1,024 nodes, 2.6x) and the
 `ext` package tests.
