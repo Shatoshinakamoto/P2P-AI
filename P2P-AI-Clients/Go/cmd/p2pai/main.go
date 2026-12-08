@@ -88,6 +88,10 @@ Commands:
   files list|upload|get|download|delete ...
   projects list|create|get|delete ...
   run (-f request.json | [flags] -- argv...)   run commands in a peer's sandbox (gateway EXEC on)
+  mission start|list|get|events|dossier|pause|resume|stop ...   Autopilot / Auto Improve missions
+     mission start -p PROJECT -m MODEL --goal TEXT [--kind autopilot|improve] [--acceptance FILE.json]
+                   [--max-cycles N] [--max-hours N] [--max-minutes N] [--interval-s N] [--follow]
+     mission events ID [--after N] [--follow] [--follow-max DUR]
   version                         the client version
 
 Global flags (before the command):
@@ -175,6 +179,8 @@ func (c *cli) main(ctx context.Context, args []string) error {
 		return c.projects(ctx, rest)
 	case "run":
 		return c.runCmd(ctx, rest)
+	case "mission", "missions":
+		return c.mission(ctx, rest) // Autopilot / Auto Improve missions (mission.go)
 	}
 	return usagef("unknown command %q", sanitize(cmd))
 }

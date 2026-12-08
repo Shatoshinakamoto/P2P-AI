@@ -1,0 +1,11 @@
+id: 2026-12-08_110041Z_clients_58df9f7
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 1.4
+commit: 58df9f76e9b187a18e89a7897a9be786c22530f7
+machine: cloud

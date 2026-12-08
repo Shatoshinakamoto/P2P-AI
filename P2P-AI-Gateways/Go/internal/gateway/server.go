@@ -3565,7 +3565,7 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		}
 		pt, ct = pt+p, ct+k
 		g.setJobState(j, "done")
-		g.formatFull(w, c, txt, calls, res, pt, ct)
+		g.formatFull(w, c, txt, calls, res, pt, ct, g.jobEngine(j))
 		return nil
 	}
 
@@ -3610,9 +3610,14 @@ func thinkingOf(r Map) string {
 	return th
 }
 
-func (g *Gateway) formatFull(w http.ResponseWriter, c *Canon, text string, calls []Map, r Map, tp, tc int) {
+// engine is the served engine kind (served_engine.go), added as "served_model_engine" when not empty.
+func (g *Gateway) formatFull(w http.ResponseWriter, c *Canon, text string, calls []Map, r Map, tp, tc int, engine string) {
 	if c.API == "completions" { // legacy OpenAI text completion (api_completions.go)
-		send(w, 200, completionBody(c, "cmpl-"+randHex(8), time.Now().Unix(), text, finishReason(r), tp, tc), nil)
+		body := completionBody(c, "cmpl-"+randHex(8), time.Now().Unix(), text, finishReason(r), tp, tc)
+		if engine != "" {
+			body["served_model_engine"] = engine
+		}
+		send(w, 200, body, nil)
 		return
 	}
 	if c.API == "openai" {
@@ -3632,9 +3637,13 @@ func (g *Gateway) formatFull(w http.ResponseWriter, c *Canon, text string, calls
 			msg["tool_calls"] = toOpenAICalls(calls)
 			fr = "tool_calls"
 		}
-		send(w, 200, Map{"id": "chatcmpl-" + randHex(8), "object": "chat.completion", "created": time.Now().Unix(), "model": c.Model,
+		body := Map{"id": "chatcmpl-" + randHex(8), "object": "chat.completion", "created": time.Now().Unix(), "model": c.Model,
 			"choices": []Map{{"index": 0, "message": msg, "finish_reason": fr}},
-			"usage":   Map{"prompt_tokens": tp, "completion_tokens": tc, "total_tokens": tp + tc}}, nil)
+			"usage":   Map{"prompt_tokens": tp, "completion_tokens": tc, "total_tokens": tp + tc}}
+		if engine != "" {
+			body["served_model_engine"] = engine // engine kind only, never a node (CWE-200)
+		}
+		send(w, 200, body, nil)
 		return
 	}
 	dr := "stop"
@@ -3642,6 +3651,9 @@ func (g *Gateway) formatFull(w http.ResponseWriter, c *Canon, text string, calls
 		dr = s
 	}
 	base := Map{"model": c.Model, "created_at": time.Now().UTC().Format(time.RFC3339Nano), "done": true, "done_reason": dr, "prompt_eval_count": tp, "eval_count": tc}
+	if engine != "" {
+		base["served_model_engine"] = engine
+	}
 	if c.API == "generate" {
 		base["response"] = text
 	} else {
@@ -3837,7 +3849,7 @@ func (s *streamOut) finish() (int, int) {
 		k = EstimateTokens(txt)
 	}
 	if s.c.API == "completions" {
-		s.write(s.cmplChunk("", finishReason(s.final)))
+		s.write(s.withEngine(s.cmplChunk("", finishReason(s.final))))
 		if s.c.IncludeUsage {
 			b, _ := json.Marshal(Map{"id": s.oid, "object": "text_completion", "created": s.created, "model": s.c.Model, "choices": []Map{},
 				"usage": Map{"prompt_tokens": p, "completion_tokens": k, "total_tokens": p + k}})
@@ -3855,7 +3867,7 @@ func (s *streamOut) finish() (int, int) {
 			s.write(s.oai(Map{"tool_calls": toOpenAICalls(s.calls)}, nil))
 			fr = "tool_calls"
 		}
-		s.write(s.oai(Map{}, fr))
+		s.write(s.withEngine(s.oai(Map{}, fr))) // the last chunk carries served_model_engine (served_engine.go)
 		if s.c.IncludeUsage {
 			b, _ := json.Marshal(Map{"id": s.oid, "object": "chat.completion.chunk", "created": s.created, "model": s.c.Model, "choices": []Map{},
 				"usage": Map{"prompt_tokens": p, "completion_tokens": k, "total_tokens": p + k}})
@@ -3870,6 +3882,9 @@ func (s *streamOut) finish() (int, int) {
 		dr = d
 	}
 	last := Map{"model": s.c.Model, "created_at": time.Now().UTC().Format(time.RFC3339Nano), "done": true, "done_reason": dr, "prompt_eval_count": p, "eval_count": k}
+	if e := s.g.jobEngine(s.j); e != "" {
+		last["served_model_engine"] = e
+	}
 	if s.c.API == "generate" {
 		last["response"] = ""
 	} else {

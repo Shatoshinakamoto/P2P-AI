@@ -1,3 +1,16 @@
+## 2026-12-08 — served_model_engine and p2pai mission: disclosure and path checks
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-200, CWE-74, CWE-150 considered)
+- **Severity:** n/a
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/served_engine.go`, `server.go`; `P2P-AI-Clients/Go/cmd/p2pai/mission.go`
+- **What changed:** chat answers name the engine kind that served them, read from the gateway's own job record (never
+  from the node's answer) and never a node name or address. The new CLI mission command checks mission ids against
+  `^msn_[0-9a-f]{16}$` before building a path, caps the acceptance file at 64 KiB, bounds `--follow`, and strips
+  terminal escapes from gateway text.
+- **Why it is secure now:** least disclosure (CWE-200, NIST AC-4); no path injection (CWE-74); no terminal escape
+  injection (CWE-150); bounded polling (CWE-400).
+- **Verification:** `HistoryTest/runs/2026-12-08_105811Z_gateway_58df9f7` (pass), `HistoryTest/runs/2026-12-08_110041Z_clients_58df9f7` (pass).
+
 ## 2026-12-08 — Opt-in agent guardrail for gateway agent runs and node foreman loops (NR-20)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-400, CWE-770, CWE-918, CWE-345, CWE-532 addressed)

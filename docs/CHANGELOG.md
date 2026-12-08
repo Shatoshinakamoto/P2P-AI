@@ -1,3 +1,15 @@
+## 2026-12-08 - served_model_engine on chat answers; p2pai mission command
+
+### Added
+- Gateway: every chat answer (`/v1/chat/completions`, `/v1/completions`, `/api/chat`, `/api/generate`) carries
+  `served_model_engine` (`ollama` or `nexus-proxy`, engine kind only) in the non-stream body and in the last stream
+  chunk (`served_engine.go`; P2P-AI-IDE HX-12 / I8a, owner goals G-07 and G-16).
+- `p2pai mission start|list|get|events [--follow]|dossier|pause|resume|stop` (Go CLI, `cmd/p2pai/mission.go`; G-19)
+  ([commands/p2pai.md](commands/p2pai.md)).
+
+Test evidence: [HistoryTest/runs/2026-12-08_105811Z_gateway_58df9f7](../HistoryTest/runs/2026-12-08_105811Z_gateway_58df9f7) (pass),
+[HistoryTest/runs/2026-12-08_110041Z_clients_58df9f7](../HistoryTest/runs/2026-12-08_110041Z_clients_58df9f7) (pass).
+
 ## 2026-12-08 - Agent guardrail for agent runs and foreman loops (NR-20) and project licence view
 
 ### Added
