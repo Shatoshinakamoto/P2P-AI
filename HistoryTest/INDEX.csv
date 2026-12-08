@@ -1900,3 +1900,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_030211Z_gateway_8fcbc6c,2026-12-08T03:02:11Z,gateway,8fcbc6c,,cloud container,pass,9,0,3,"Gateway: ADR-049 bandwidth score + explain on demand, ADR-052 climb-best, ADR-051 Rank1024 + ratchet, tool score gate"
 2026-12-08_042346Z_gateway_64d7fc1,2026-12-08T04:23:46Z,gateway,64d7fc1,claude/project-thread-s9djwn,cloud container,pass,2,0,0,"ADR-056 licence registry flags, L0 serving rule, facts file, receipts: gateway + licence packages"
 2026-12-08_042621Z_licence_64d7fc1,2026-12-08T04:26:21Z,licence,64d7fc1,claude/project-thread-s9djwn,cloud container,pass,37,0,0,"ADR-056 licence mirrors, facts generator, --commercial-only"
+2026-12-08_045915Z_gateway_b7c5a42,2026-12-08T04:59:15Z,gateway,b7c5a42,claude/project-thread-s9djwn,cloud container,pass,12,0,4,"ADR-051 R-1/R-2/RS-1: Reg.View, routing snapshot, ext packages"

@@ -4,8 +4,8 @@ Source documents: 31; problems: 0
 
 ENTRIES_TOTAL = 922
 DONE = 534
-PARTIAL = 181
-OPEN = 168
+PARTIAL = 182
+OPEN = 167
 DEFERRED = 4
 UNMARKED = 35
 NOT_DONE = 388
@@ -25,7 +25,7 @@ Design status: total=18; done=10; partial=5; open=0; deferred=1; unmarked=2
 Distributed (sharded) runtime: total=43; done=25; partial=11; open=7; deferred=0; unmarked=0
 Feature designs: total=70; done=58; partial=1; open=2; deferred=0; unmarked=9
 Historical: total=10; done=3; partial=0; open=7; deferred=0; unmarked=0
-Master to-do: total=227; done=133; partial=45; open=48; deferred=1; unmarked=0
+Master to-do: total=227; done=133; partial=46; open=47; deferred=1; unmarked=0
 Owner goals 2026-12-05: total=30; done=4; partial=19; open=6; deferred=1; unmarked=0
 Release: total=25; done=13; partial=11; open=0; deferred=0; unmarked=1
 Requirements: total=54; done=29; partial=22; open=1; deferred=0; unmarked=2
@@ -38,7 +38,7 @@ BY SOURCE DOCUMENT
 NEXT_TODO.md: total=260; done=167; partial=52; open=40; deferred=1; unmarked=0
 P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md: total=16; done=11; partial=5; open=0; deferred=0; unmarked=0
 P2P-AI-Distributed/CPP/docs/TODO.md: total=43; done=25; partial=11; open=7; deferred=0; unmarked=0
-docs/MASTER-TODO.md: total=227; done=133; partial=45; open=48; deferred=1; unmarked=0
+docs/MASTER-TODO.md: total=227; done=133; partial=46; open=47; deferred=1; unmarked=0
 docs/REQUIREMENTS_TRACEABILITY.md: total=54; done=29; partial=22; open=1; deferred=0; unmarked=2
 docs/SECURITY.md: total=33; done=14; partial=1; open=18; deferred=0; unmarked=0
 docs/architecture.md: total=3; done=1; partial=0; open=0; deferred=0; unmarked=2
