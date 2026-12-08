@@ -275,6 +275,12 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 			}
 		}
 		for _, t := range in.tools {
+			if t.Kind == toolKindPeer {
+				note += agentPeerNote
+				break
+			}
+		}
+		for _, t := range in.tools {
 			if t.Name == "environments" {
 				note += agentEnvironmentsNote
 				break
@@ -554,7 +560,7 @@ func (g *Gateway) agentBudgetedCall(ctx context.Context, run *agentRun, step, n 
 		return content, stop
 	}
 	// Connector calls are never cached: the remote service's data changes outside this run (ADR-058 CN2).
-	mutating := t.Write || t.Exec || t.Kind == toolKindSandbox || t.Kind == toolKindConnector || toolNeedsApproval(t)
+	mutating := t.Write || t.Exec || t.Kind == toolKindSandbox || t.Kind == toolKindConnector || t.Kind == toolKindPeer || toolNeedsApproval(t)
 	key := ""
 	if !mutating {
 		if b, err := json.Marshal(Map{"t": c.name, "a": c.args}); err == nil { // map keys marshal sorted
@@ -1003,6 +1009,8 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 		}
 	} else if enabled && t.Kind == toolKindConnector {
 		proposed["access"], proposed["connector"] = "connector", t.Conn
+	} else if enabled && t.Kind == toolKindPeer {
+		proposed["access"], proposed["share"], proposed["peer_level"] = "peer", t.Peer, t.PeerLevel
 	}
 	g.agents.emit(run.ID, "tool.proposed", "", ev(proposed), nil)
 	refuse := func(code, msg string) (string, *apiErr) {
@@ -1028,6 +1036,10 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 		// A connector tool is a remote service's tool, not a workspace tool: its own checks, approvals and trust
 		// floor (connector_tools.go, ADR-058 CN2).
 		return g.agentConnectorCall(ctx, run, step, n, c, t, ev, refuse)
+	}
+	if t.Kind == toolKindPeer {
+		// A shared tool runs on another member's computer through the tool share connector (tool_share.go, N6).
+		return g.agentPeerCall(ctx, run, step, n, c, t, ev, refuse)
 	}
 	// Repair slips with one reading ("5" for 5, "src/" for "src"), then check the call against the tool's schema
 	// so a wrong call is answered with the field at fault and the signature (agent_args.go).

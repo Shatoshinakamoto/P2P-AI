@@ -1260,6 +1260,14 @@ func (r *Registry) setAdminLocked(name, state string, at int64) bool {
 	return true
 }
 
+// AdminStateOf returns the operator override of a node name ("draining" or "quarantined"), or "" when none is set
+// (shown in GET /v1/admin/nodes/attached).
+func (r *Registry) AdminStateOf(name string) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.admin[name]
+}
+
 // SetProvisioning adjusts n's count of model loads in progress (provisioning code calls it
 // with +1 before sending load_model and -1 when the node answers).
 func (r *Registry) SetProvisioning(n *Node, d int) {

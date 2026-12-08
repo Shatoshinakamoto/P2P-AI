@@ -193,7 +193,10 @@ type agentRun struct {
 	MaxConnectorCalls  int                  `json:"max_connector_calls,omitempty"`
 	ConnectorCalls     int                  `json:"connector_calls,omitempty"`
 	ConnectorReads     []string             `json:"connector_reads,omitempty"`
-	ConnectorData      bool                 `json:"connector_data,omitempty"`
+	// ToolShares are the N6 tool shares the run named and PeerTools the tools it got from them (tool_share.go).
+	ToolShares    []string        `json:"tool_shares,omitempty"`
+	PeerTools     []agentPeerTool `json:"peer_tools,omitempty"`
+	ConnectorData bool            `json:"connector_data,omitempty"`
 	// Run tree (ADR-060 BW2, run_tree.go). Parent is the mission or run this run belongs to (nil for a run a person
 	// started without parent_run). Children counts the helpers spawn_agent started; ChildSteps and ChildTokens are
 	// what they used: the steps count against this run's max_steps (shared limits, B4).
@@ -307,6 +310,9 @@ func (r *agentRun) view(withResult bool) Map {
 	}
 	if r.Children > 0 {
 		m["children"], m["child_steps"], m["child_tokens"] = r.Children, r.ChildSteps, r.ChildTokens
+	}
+	if len(r.ToolShares) > 0 {
+		m["tool_shares"] = append([]string{}, r.ToolShares...)
 	}
 	if len(r.Connectors) > 0 {
 		m["connectors"] = append([]string{}, r.Connectors...)

@@ -94,6 +94,7 @@ type Gateway struct {
 	acctHomes       []acctHome       // trusted account services (accounts_accept.go); empty unless GATEWAY_ACCOUNTS_ACCEPT=on
 	acct            acctLive         // the hub-announced home and revocations (accounts_accept.go, phase A2b)
 	rv              *reachRendezvous // /v1/reach/* (reach_rendezvous.go); nil unless GATEWAY_REACH_RENDEZVOUS=on
+	toolShares      *shareStore      // /v1/tool-shares/* (tool_share.go); nil unless GATEWAY_TOOL_SHARES=on
 	shares          *settingsShares  // /v1/settings-shares/* (settings_shares.go); nil unless GATEWAY_SETTINGS_SHARES is open or keys
 	audit           auditLog         // admin changes and refused admin requests (admin_observe.go)
 	adminLogAt      atomic.Int64     // last Redis admin-history log line (shared_admin.go)
@@ -540,6 +541,11 @@ func New(cfg Config) *Gateway {
 			g.hub = h
 			log.Printf("federation hub on (hub_id=%s hub_public_key_hex=%s)", h.hubID, hex.EncodeToString(h.pub))
 		}
+	}
+	if cfg.Fabric.toolSharesOn() {
+		// N6 tool shares: a signed-in desktop lends its own MCP tools to agent runs in its projects (tool_share.go).
+		g.toolShares = newShareStore()
+		log.Printf("tool shares on (GATEWAY_TOOL_SHARES=on)")
 	}
 	if cfg.SettingsShares == "open" || cfg.SettingsShares == "keys" {
 		// NEXUS settings share codes: end-to-end encrypted blobs only, capped (settings_shares.go); kept on disk
@@ -1363,6 +1369,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleExperience(w, r, ip)
 	case isSelfTrainRoute(p):
 		return g.handleSelfTrain(w, r, ip)
+	case isToolShareRoute(p):
+		return g.handleToolShares(w, r, ip)
 	case isMissionRoute(p):
 		return g.handleMissions(w, r, ip)
 	case p == "/v1/projects" || strings.HasPrefix(p, "/v1/projects/") || strings.HasPrefix(p, "/v1/sessions/"):
@@ -1507,6 +1515,23 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		name, _ := b["node"].(string)
 		state, _ := b["state"].(string)
+		// An attached (NEXUS / Go) node may be named by its peer_id instead (desktop redesign, 2026-12-08): the
+		// gateway resolves it to the registry name it routes under. Exactly one of node and peer_id.
+		if pid, has := b["peer_id"]; has {
+			ps, _ := pid.(string)
+			// SECURITY: strict 40-hex pattern before any lookup (CWE-20).
+			if name != "" || !peerIDRe.MatchString(ps) {
+				return newErr(400, "give either node or peer_id (40 lowercase hex characters)", "invalid_request")
+			}
+			if g.attach == nil {
+				return newErr(404, "node not found", "not_found")
+			}
+			rn, known := g.attach.nameOfPeer(ps)
+			if !known {
+				return newErr(404, "node not found", "not_found")
+			}
+			name = rn
+		}
 		// SECURITY: closed set of states and the node-name allow-list (CWE-20).
 		if !nameRe.MatchString(name) || (state != StateDraining && state != StateQuarantined && state != StateReady) {
 			return newErr(400, "node must be a node name and state one of draining, quarantined, ready", "invalid_request")
@@ -1720,7 +1745,14 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if g.attach == nil {
 			return newErr(404, "node attachment is off", "not_found")
 		}
-		return ok(w, g.attach.adminNodes())
+		out := g.attach.adminNodes()
+		// The operator's drain/quarantine override per routed node ("" = none; POST /v1/admin/nodes/state).
+		for _, n := range out["nodes"].([]Map) {
+			if st := g.Reg.AdminStateOf(n["node_name"].(string)); st != "" {
+				n["admin_state"] = st
+			}
+		}
+		return ok(w, out)
 	case m == "POST" && p == "/v1/admin/nodes/approve":
 		k, e := g.auth(ip, r, true)
 		if e != nil {
@@ -1768,6 +1800,9 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return ok(w, out)
+	case m == "POST" && p == nxmPlansRoute:
+		// NR-21: a signed plan from the .nxm slices attached nodes advertise (nxm_plans.go; GATEWAY_NXM_PLANS).
+		return g.adminAutoPlan(w, r, ip)
 	case m == "GET" && p == "/v1/admin/plans/key":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e

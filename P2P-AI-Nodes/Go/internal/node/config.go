@@ -283,6 +283,9 @@ type Config struct {
 	// (`nexus-fit --card measured --sign`). Sent as capabilities `fit_signed`; the gateway trusts a card only if
 	// its signer is pinned there (GATEWAY_FIT_CARD_KEYS). At most 8 files, 64 KiB each; a bad file stops the start.
 	FitSignedCards map[string]string `json:"fit_signed_cards"`
+	// NxmSlices (NR-21, nxm_slices.go, default none): NEXUS model slices this machine's stage worker serves, sent as
+	// capabilities `nxm_slices` so a gateway can build signed layer-split plans (POST /v1/admin/plans/auto).
+	NxmSlices []NxmSlice `json:"nxm_slices"`
 	// P11-7 / P11-5 (phase_hints.go, owner-declared, default off): PowerMode "eco" says the owner capped this GPU's
 	// power outside P2P-AI; DraftlessSpec lists exact model-free decode speed-ups the owner turned on and measured
 	// (ngram, prompt_lookup, mtp, grammar_jump). Sent as capabilities; a gateway only reorders inside a tier on them.
@@ -546,6 +549,9 @@ func ParseConfig(data []byte) (Config, error) {
 		c.ComposeSocket = filepath.Clean(c.ComposeSocket)
 	}
 	if err := validateMCPHost(c.MCPHost); err != nil {
+		return c, err
+	}
+	if err := checkNxmSlices(c.NxmSlices); err != nil { // NR-21: fail closed on a bad slice (CM-6)
 		return c, err
 	}
 	if err := validateDiscoveryConfig(c); err != nil {

@@ -171,14 +171,14 @@ func (g *Gateway) agentSpawnCall(ctx context.Context, run *agentRun, step, n int
 		for _, x := range list {
 			s, _ := x.(string)
 			t, has := allowed[s]
-			if !has || t.Kind == toolKindSpawn || t.Kind == toolKindConnector {
+			if !has || t.Kind == toolKindSpawn || t.Kind == toolKindConnector || t.Kind == toolKindPeer {
 				return refuse("invalid_arguments", "the helper can only get your own workspace tools")
 			}
 			names = append(names, s)
 		}
 	} else {
 		for _, name := range parent.Tools {
-			if t, has := allowed[name]; has && t.Kind != toolKindSpawn && t.Kind != toolKindConnector {
+			if t, has := allowed[name]; has && t.Kind != toolKindSpawn && t.Kind != toolKindConnector && t.Kind != toolKindPeer {
 				names = append(names, name)
 			}
 		}

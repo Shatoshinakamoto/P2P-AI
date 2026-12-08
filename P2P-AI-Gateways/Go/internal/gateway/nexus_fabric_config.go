@@ -93,6 +93,12 @@ type FabricConfig struct {
 	// NexusSweep (off|on, default off; GATEWAY_NEXUS_SWEEP): ADR-038 E9a network sweep jobs, POST /v1/nexus/sweep
 	// (nexus_sweep.go). Off: the route answers 404.
 	NexusSweep string
+	// ToolShares (off|on, default off; GATEWAY_TOOL_SHARES): N6 desktop tool shares, /v1/tool-shares and the
+	// "peer" run tool kind (tool_share.go). Off: the routes answer 404 and runs refuse tool_shares.
+	ToolShares string
+	// NxmPlans (off|on, default off; GATEWAY_NXM_PLANS): POST /v1/admin/plans/auto builds and signs a
+	// P2PGPU-PLAN-V1 plan from the .nxm slices attached nodes advertise (nxm_plans.go). Off: 404.
+	NxmPlans string
 	// NexusCouncil (off|on, default off; GATEWAY_NEXUS_COUNCIL): ADR-038 E9c network councils, POST /v1/nexus/council
 	// (nexus_council.go). Off: the route answers 404.
 	NexusCouncil string
@@ -174,6 +180,8 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.MasterGrantKeys = strings.TrimSpace(g("MASTER_GRANT_KEYS", ""))
 	f.MasterGrantsRevoked = strings.TrimSpace(g("MASTER_GRANTS_REVOKED", ""))
 	f.NexusSweep = strings.ToLower(strings.TrimSpace(g("NEXUS_SWEEP", "off")))
+	f.ToolShares = strings.ToLower(strings.TrimSpace(g("TOOL_SHARES", "off")))
+	f.NxmPlans = strings.ToLower(strings.TrimSpace(g("NXM_PLANS", "off")))
 	f.NexusCouncil = strings.ToLower(strings.TrimSpace(g("NEXUS_COUNCIL", "off")))
 	f.NexusSwarm = strings.ToLower(strings.TrimSpace(g("NEXUS_SWARM", "off")))
 	f.NexusTrainingGrants = strings.ToLower(strings.TrimSpace(g("NEXUS_TRAINING_GRANTS", "off")))
@@ -266,6 +274,18 @@ func (f FabricConfig) validate() error {
 	case "", "off", "on":
 	default:
 		return errors.New("GATEWAY_ADMIN_SCOPES must be off or on")
+	}
+	switch f.ToolShares {
+	case "", "off", "on":
+	default:
+		// SECURITY: fail closed at start on an unknown word (CWE-20).
+		return errors.New("GATEWAY_TOOL_SHARES must be off or on")
+	}
+	switch f.NxmPlans {
+	case "", "off", "on":
+	default:
+		// SECURITY: fail closed at start on an unknown word (CWE-20).
+		return errors.New("GATEWAY_NXM_PLANS must be off or on")
 	}
 	if err := f.validateFitCardKeys(); err != nil {
 		return err

@@ -471,6 +471,10 @@ func (n *Node) Capabilities() map[string]any {
 		if fs := n.fitSigned.wire(modelNames); fs != nil {
 			caps["fit_signed"] = fs
 		}
+		// NR-21: declared NEXUS model slices for gateway-built layer-split plans (nxm_slices.go).
+		if sl := nxmSlicesWire(n.Cfg.NxmSlices); sl != nil {
+			caps["nxm_slices"] = sl
+		}
 		phaseHintsWire(&n.Cfg, caps) // P11-5 / P11-7 owner-declared decode hints (phase_hints.go)
 		if info != nil {
 			rec := info.wire()

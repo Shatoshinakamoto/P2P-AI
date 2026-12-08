@@ -128,9 +128,10 @@ func (f FabricConfig) agentGuardProfile() (guardrail.Profile, error) {
 // service or starts a helper is a write; the rest is read-only.
 func agentToolLevel(t workspaceTool) guardrail.Level {
 	switch {
-	case (t.Exec && !t.ExecFixed) || t.Kind == toolKindSandbox:
+	case (t.Exec && !t.ExecFixed) || t.Kind == toolKindSandbox || (t.Kind == toolKindPeer && t.PeerLevel == "destructive"):
 		return guardrail.Destructive
-	case t.Write || t.Exec || toolNeedsApproval(t) || (t.Kind == toolKindConnector && !t.ConnRead):
+	case t.Write || t.Exec || toolNeedsApproval(t) || (t.Kind == toolKindConnector && !t.ConnRead) ||
+		(t.Kind == toolKindPeer && t.PeerLevel != "readonly"):
 		return guardrail.Write
 	default:
 		return guardrail.Readonly

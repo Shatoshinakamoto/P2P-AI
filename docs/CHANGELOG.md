@@ -1,3 +1,22 @@
+## 2026-12-08 - Tool shares (N6), node state by peer_id, .nxm auto plans (NR-21)
+
+### Added
+- Gateway `tool_share.go` (`GATEWAY_TOOL_SHARES=on`, default off): N6 tool shares. A project editor's app shares
+  picked local tools (`POST /v1/tool-shares`, long-poll `GET .../calls`, answer `POST .../calls/{id}`, Stop
+  `DELETE`); agent runs take `tool_shares` and get the new run tool kind `peer` (`peer_<share>__<server>__<tool>`)
+  ([features/tool-shares.md](features/tool-shares.md)). Unblocks the desktop redesign's Phase 10.
+- Gateway `nxm_plans.go` (`GATEWAY_NXM_PLANS=on`, default off): `POST /v1/admin/plans/auto` picks the fewest stages
+  from the `.nxm` slices attached nodes advertise and signs a `P2PGPU-PLAN-V1` plan
+  ([features/nxm-auto-plans.md](features/nxm-auto-plans.md)). Go node `nxm_slices.go`: config `nxm_slices`, sent as
+  capability `nxm_slices`.
+
+### Changed
+- `POST /v1/admin/nodes/state` also takes `peer_id` (40 hex) instead of `node`, so the desktop can drain or
+  quarantine an attached node by its peer id; `GET /v1/admin/nodes/attached` shows `admin_state` per node.
+
+Test evidence: [HistoryTest/runs/2026-12-08_201610Z_gateway_7fe9c03](../HistoryTest/runs/2026-12-08_201610Z_gateway_7fe9c03) (pass),
+[HistoryTest/runs/2026-12-08_201915Z_node_7fe9c03](../HistoryTest/runs/2026-12-08_201915Z_node_7fe9c03) (pass).
+
 ## 2026-12-08 - served_model_engine on chat answers; p2pai mission command
 
 ### Added

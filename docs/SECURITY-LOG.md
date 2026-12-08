@@ -1,3 +1,22 @@
+## 2026-12-08 — Tool shares, node state by peer_id and .nxm auto plans: access and input controls
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-639, CWE-203, CWE-613, CWE-20, CWE-400, CWE-770, CWE-532 addressed)
+- **Severity:** n/a (new opt-in features, off by default)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/tool_share.go`, `agent_runs*.go`, `agent_guardrail.go`,
+  `tool_registry.go`, `run_tree.go`, `schedules.go`, `nxm_plans.go`, `server.go`, `node_approval.go`, `scheduler.go`,
+  `nexus_fabric_config.go`; `P2P-AI-Nodes/Go/internal/node/nxm_slices.go`, `config.go`, `node.go`
+- **What changed:** tool shares need the editor role to create and project access to call (checked at run start and
+  every call; 404 for shares a key cannot see); a share ends when its owner loses project access, on Stop, ttl or 60 s
+  without a poll; write/destructive shared tools need the run owner's approval and the sharer's app is told to ask
+  too; results are fenced as untrusted and stop auto-approval in the run; all sizes and counts are capped; the audit
+  log has ids and an argument hash only. Shared tools never start child runs or schedules. The node state route
+  resolves `peer_id` with a strict 40-hex pattern. Auto plans are admin-only, read slice claims through allow-lists,
+  skip drained/quarantined nodes, refuse disagreeing claims, and reuse the plan signer's self-verify and CSPRNG nonce.
+- **Why it is secure now:** least privilege and server-side authorization on every call (NIST AC-3, AC-6, OWASP
+  API1/API5), session-bound access (CWE-613), bounded resources (NIST SC-5), untrusted tool output (OWASP LLM01/LLM06),
+  audit without secrets (NIST AU-2, AU-3, CWE-532), fail closed on bad config (NIST CM-6).
+- **Verification:** `HistoryTest/runs/2026-12-08_201610Z_gateway_7fe9c03` (gateway, pass), `HistoryTest/runs/2026-12-08_201915Z_node_7fe9c03` (node, pass); gitleaks clean on both run folders.
+
 ## 2026-12-08 — served_model_engine and p2pai mission: disclosure and path checks
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-200, CWE-74, CWE-150 considered)

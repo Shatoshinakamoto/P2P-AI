@@ -128,6 +128,8 @@ func toolAccessClass(t workspaceTool) string {
 	switch {
 	case t.Kind == toolKindConnector:
 		return "connector" // calls a remote service with the key holder's sign-in (connector_tools.go)
+	case t.Kind == toolKindPeer:
+		return "peer" // runs on another project member's computer through a tool share (tool_share.go)
 	case t.Net:
 		return "net" // reaches the public internet through a node's web runner (net_tools.go)
 	case t.Exec && !t.ExecFixed:
@@ -144,6 +146,13 @@ func toolAccessClass(t workspaceTool) string {
 // "new_host_or_input" for web_browse (also every call that types text or chooses an option).
 func toolApproval(t workspaceTool) string {
 	// SECURITY: a connector tool acts with the key holder's own account at a remote service (ADR-058 s2.5).
+	if t.Kind == toolKindPeer {
+		// SECURITY: shared write/destructive tools wait for the run owner; every call also passes the sharer's rules.
+		if t.PeerLevel == "readonly" {
+			return "sharer"
+		}
+		return "required"
+	}
 	if t.Kind == toolKindConnector {
 		if t.ConnRead {
 			return "first_read" // reads_once; every_call asks for every read too
