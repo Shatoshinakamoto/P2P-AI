@@ -63,7 +63,7 @@ class ConfigTests(unittest.TestCase):
     def test_shipped_config_is_valid(self):
         cfg = lc.load_config(Path(__file__).resolve().parent / "local-ci.json")
         self.assertEqual({r.full_name for r in cfg.repos},
-                         {"Shatoshinakamoto/P2P-AI", "Shatoshinakamoto/TandemForge", "Shatoshinakamoto/P2P-AI-IDE"})
+                         {"Shatoshinakamoto/nexus-p2p-network", "Shatoshinakamoto/TandemForge", "Shatoshinakamoto/nexus-p2p-ide"})
 
     def test_rejects_unknown_keys(self):
         with self.assertRaises(lc.ConfigError):

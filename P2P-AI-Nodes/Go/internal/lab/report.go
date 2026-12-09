@@ -63,7 +63,7 @@ func sarif(rep *Report) map[string]any {
 		"runs": []any{map[string]any{
 			"tool": map[string]any{"driver": map[string]any{
 				"name":           "p2p-ai-offline-lab",
-				"informationUri": "https://github.com/Shatoshinakamoto/P2P-AI",
+				"informationUri": "https://github.com/Shatoshinakamoto/nexus-p2p-network",
 				"rules":          []any{},
 			}},
 			"results": results,
