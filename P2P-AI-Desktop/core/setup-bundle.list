@@ -259,6 +259,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/key_issuer.go
 644 P2P-AI-Gateways/Go/internal/gateway/key_issuer_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/kv_cache_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/labs.go
+644 P2P-AI-Gateways/Go/internal/gateway/labs_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/ladder_index.go
 644 P2P-AI-Gateways/Go/internal/gateway/ladder_index_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_attest.go
@@ -576,6 +578,7 @@
 644 P2P-AI-Nodes/Go/cmd/p2pegress/main_test.go
 644 P2P-AI-Nodes/Go/cmd/p2pegress/socket.go
 644 P2P-AI-Nodes/Go/cmd/p2pegress/socket_test.go
+644 P2P-AI-Nodes/Go/cmd/p2plab/main.go
 644 P2P-AI-Nodes/Go/cmd/p2pnode/main.go
 644 P2P-AI-Nodes/Go/cmd/p2preach/main.go
 644 P2P-AI-Nodes/Go/cmd/p2preach/main_test.go
@@ -621,6 +624,12 @@
 644 P2P-AI-Nodes/Go/internal/guardrail/copy_test.go
 644 P2P-AI-Nodes/Go/internal/guardrail/guardrail.go
 644 P2P-AI-Nodes/Go/internal/guardrail/guardrail_test.go
+644 P2P-AI-Nodes/Go/internal/lab/external.go
+644 P2P-AI-Nodes/Go/internal/lab/lab.go
+644 P2P-AI-Nodes/Go/internal/lab/lab_test.go
+644 P2P-AI-Nodes/Go/internal/lab/report.go
+644 P2P-AI-Nodes/Go/internal/lab/scan.go
+644 P2P-AI-Nodes/Go/internal/lab/triage.go
 644 P2P-AI-Nodes/Go/internal/node/activity.go
 644 P2P-AI-Nodes/Go/internal/node/activity_test.go
 644 P2P-AI-Nodes/Go/internal/node/activity_vectors_test.go
@@ -684,6 +693,10 @@
 644 P2P-AI-Nodes/Go/internal/node/keyfile_unix_test.go
 644 P2P-AI-Nodes/Go/internal/node/keyfile_windows.go
 644 P2P-AI-Nodes/Go/internal/node/keyfile_windows_test.go
+644 P2P-AI-Nodes/Go/internal/node/lab_broker.go
+644 P2P-AI-Nodes/Go/internal/node/lab_broker_test.go
+644 P2P-AI-Nodes/Go/internal/node/lab_broker_unix.go
+644 P2P-AI-Nodes/Go/internal/node/lab_broker_windows.go
 644 P2P-AI-Nodes/Go/internal/node/licence_pool.go
 644 P2P-AI-Nodes/Go/internal/node/licence_pool_test.go
 644 P2P-AI-Nodes/Go/internal/node/lifecycle.go
@@ -842,6 +855,11 @@
 644 P2P-AI-Nodes/Go/internal/sandbox/confine_linux.go
 644 P2P-AI-Nodes/Go/internal/sandbox/confine_test.go
 644 P2P-AI-Nodes/Go/internal/sandbox/confine_windows.go
+644 P2P-AI-Nodes/Go/internal/sandbox/lab.go
+644 P2P-AI-Nodes/Go/internal/sandbox/lab_linux.go
+644 P2P-AI-Nodes/Go/internal/sandbox/lab_linux_test.go
+644 P2P-AI-Nodes/Go/internal/sandbox/lab_other.go
+644 P2P-AI-Nodes/Go/internal/sandbox/lab_test.go
 644 P2P-AI-Nodes/Go/internal/sandbox/native.go
 644 P2P-AI-Nodes/Go/internal/sandbox/native_linux_test.go
 644 P2P-AI-Nodes/Go/internal/sandbox/native_test.go
@@ -892,8 +910,10 @@
 644 P2P-AI-Nodes/Go/internal/webrunner/htmltext_test.go
 644 P2P-AI-Nodes/Go/internal/webrunner/route.go
 644 P2P-AI-Nodes/Go/internal/webrunner/server.go
+644 P2P-AI-Nodes/Go/labattest/labattest.go
 644 P2P-AI-Nodes/Go/lanfind/lanfind.go
 644 P2P-AI-Nodes/Go/lanfind/lanfind_test.go
+755 P2P-AI-Nodes/Go/p2psandbox
 644 P2P-AI-Nodes/Go/reachagent/reachagent.go
 644 P2P-AI-Web/TypeScript/.dockerignore
 644 P2P-AI-Web/TypeScript/.env.example
@@ -1077,6 +1097,7 @@
 644 deploy/Dockerfile.sandbox.dev-systems-ubi9
 644 deploy/Dockerfile.sandbox.dev-systems-ubuntu2604
 644 deploy/Dockerfile.sandbox.dev-web-debian12
+644 deploy/Dockerfile.sandbox.lab-debian12
 644 deploy/Dockerfile.sandbox.universal-lite-debian12
 644 deploy/Dockerfile.web
 644 deploy/Dockerfile.windows-vm
@@ -1133,6 +1154,7 @@
 644 deploy/volunteer/compose.gateway-sandbox-local.yml
 644 deploy/volunteer/compose.gateway-sandbox-node.yml
 644 deploy/volunteer/compose.gateway-sandbox.yml
+644 deploy/volunteer/compose.lab.yml
 644 deploy/volunteer/compose.nexus.yml
 644 deploy/volunteer/compose.nvidia.yml
 644 deploy/volunteer/compose.podman.yml

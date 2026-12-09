@@ -279,8 +279,13 @@ func (n *Node) forwardRunJob(cid string, e *Envelope, inputs []syncFile, grant s
 		n.result(cid, false, code, text, nil)
 		return
 	}
-	n.result(cid, true, "", "", map[string]any{"result": map[string]any{
-		"evidence": out["evidence"], "artifact_zip_b64": out["artifact_zip_b64"]}})
+	res := map[string]any{"evidence": out["evidence"], "artifact_zip_b64": out["artifact_zip_b64"]}
+	if att, ok := out["lab_attestation"].(map[string]any); ok {
+		// The runner's signed lab attestation (ADR-063), passed unchanged: the gateway verifies it
+		// against the key it pinned from the runner's info record, so the node cannot forge it.
+		res["lab_attestation"] = att
+	}
+	n.result(cid, true, "", "", map[string]any{"result": res})
 }
 
 // cancelTimeout bounds a forwarded cancel_run: the runner answers at once (it only signals the
@@ -334,4 +339,6 @@ func (n *Node) handleCancelRun(e *Envelope, cmd map[string]any) {
 
 var validCodes = map[string]bool{"invalid_argument": true, "permission_denied": true, "unauthenticated": true,
 	"expired": true, "replay": true, "resource_exhausted": true, "internal": true, "unavailable": true,
-	"not_found": true, "aborted": true, "failed_precondition": true}
+	"not_found": true, "aborted": true, "failed_precondition": true,
+	// An offline lab runner (ADR-063) stopped a lab because an egress canary failed.
+	"lab_egress_detected": true}

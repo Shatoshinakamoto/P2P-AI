@@ -1669,6 +1669,34 @@
       }
     },
     {
+      "id": "offline-lab",
+      "flag": "--offline-lab",
+      "type": "bool",
+      "group": "environments",
+      "default": false,
+      "label": "Offline security lab",
+      "hint": "A second node and a runner with NO network that scan a copy of your own code or app for security problems. It cannot reach any external host: egress canaries run before and after each job and it refuses to run if a network is reachable. Turns the gateway's exec on.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": "A second node and a no-network lab runner on this computer; your own code is copied into it and scanned (no egress of any kind).",
+      "profiles": [
+        "offline-lab"
+      ],
+      "overlays": [
+        "compose.lab.yml"
+      ],
+      "needs": [],
+      "cost": "about 2 GB of memory",
+      "hardware": {
+        "why": "The offline security lab is a second node and a scanner runner that needs about 2 GB of memory.",
+        "ram_gib": 8,
+        "disk_gib": 10
+      }
+    },
+    {
       "id": "web",
       "flag": "--web",
       "type": "choice",

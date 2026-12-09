@@ -48,6 +48,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/chat-bypass-subagents-design.md](features/chat-bypass-subagents-design.md) | Time-boxed approval window and run trees for agent runs (2026-12-07, ADR-060 accepted) |
 | [features/chat-nexus-inspector-design.md](features/chat-nexus-inspector-design.md) | NEXUS receipts, token savings, add to the answer and chat memory (2026-12-07, ADR-061 accepted) |
 | [features/chat-media-jobs-design.md](features/chat-media-jobs-design.md) | Media generation jobs on NEXUS nodes with gateway safeguards (2026-12-07, ADR-062 accepted) |
+| [features/offline-security-lab.md](features/offline-security-lab.md) | Offline security lab (ADR-063, EXPERIMENTAL, built): sandbox-only pentests of your OWN code in a no-network lab runner; `POST /v1/labs` allow-list intake, egress canaries, signed attestation, native `p2plab` engine + `gosec`, ARTEX arm's-length |
 | [features/offline-security-lab-design.md](features/offline-security-lab-design.md) | Offline security lab (2026-12-08, ADR-063 accepted): sandbox-only pentests of your own code and apps with no network at all; isolation, canaries, attestation, ARTEX boundary, decisions L1-L7 |
 | [features/chat-connectors.md](features/chat-connectors.md) | Remote connectors CN1 (2026-12-07): OAuth 2.1 sign-in to operator-listed MCP servers, sealed token store, refresh, revoke, `/v1/connectors` routes |
 | [features/release-process.md](features/release-process.md) | Manual test gates and the signed release procedure (while GitHub Actions minutes are used up) |
@@ -69,6 +70,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2p-codexbox-linux.md](commands/p2p-codexbox-linux.md) | `p2p-codexbox-linux`: `exec`, `probe`, `version`; every flag, the bubblewrap rules, exit codes (ADR-039 M11) |
 | [commands/p2p-nativebox.md](commands/p2p-nativebox.md) | `p2p-nativebox`: `exec`, `probe`, `run`, `check`, `version`; every flag, the JSON contract, exit codes |
 | [commands/native-bin.md](commands/native-bin.md) | `scripts/native_bin.py`: build and check the built-in sandbox programs the desktop installers ship |
+| [commands/p2plab.md](commands/p2plab.md) | `p2plab`: the native offline-security-lab engine (ADR-063) — runs as a lab job's single step with no network, scans your own code, writes a SARIF + Markdown report |
 | [commands/native-sandbox-e2e.md](commands/native-sandbox-e2e.md) | `scripts/native_sandbox_e2e.py`: end-to-end check of the built-in native sandbox on Linux or Windows (gateway, Go node, native runner) |
 | [features/container-engines.md](features/container-engines.md) | Docker or Podman: one setting (`P2P_CONTAINER_ENGINE`, `setup.sh --engine`) for setup, `p2p.py` and the release scripts; Podman differences and the rootless-only network rule |
 | [features/local-ci.md](features/local-ci.md) | Automatic checks without GitHub Actions: `scripts/local_ci.py` runs the old CI checks on the owner's PC and posts commit statuses to PRs in all three repos |

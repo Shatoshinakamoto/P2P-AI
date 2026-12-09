@@ -1,8 +1,11 @@
 # Offline security lab: sandbox-only pentests of your own code (design)
 
-Status: **accepted 2026-12-08, ADR-063**. Nothing is built. Decisions L1-L7 answered 2026-12-08 21:08Z: "all three
-capabilities while retaining safety guards" = every option is a supported setting, the recommended one is the
-default, and no option can lift the lab envelope (section 10.1).
+Status: **accepted 2026-12-08, ADR-063; built (EXPERIMENTAL) 2026-12-09**. Decisions L1-L7 answered 2026-12-08
+21:08Z: "all three capabilities while retaining safety guards" = every option is a supported setting, the
+recommended one is the default, and no option can lift the lab envelope (section 10.1). The implemented feature
+(gateway `POST /v1/labs`, the lab runner, the native `p2plab` engine, the chat-only model broker, the lab image
+and `compose.lab.yml`, `setup.sh --offline-lab`) is documented in
+[offline-security-lab.md](offline-security-lab.md); ARTEX as an arm's-length engine is a follow-up.
 Thread: "Plan sandbox-only local pentest runs". Owner ask (2026-12-08): use ARTEX (or a pentest agent like it) for
 security test runs and pentests of a person's **own** source code and applications, as an obvious **addition** to the
 network, but only inside sandboxes that have **no network access at all**, so the network can never be turned into a

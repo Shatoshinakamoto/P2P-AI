@@ -1,3 +1,28 @@
+## 2026-12-09 - Offline security lab built (ADR-063, EXPERIMENTAL)
+
+### Added
+- Offline security lab ([features/offline-security-lab.md](features/offline-security-lab.md)): sandbox-only
+  pentests of your OWN code, off by default. Gateway `POST /v1/labs` (`GATEWAY_OFFLINE_LAB`, needs `GATEWAY_EXEC`)
+  takes a target as a `file_id` upload xor a held `project_id`+`path` — a strict allow-list with no URL/host/IP
+  field (`lab_field_not_allowed`) — and dispatches one signed `lab` job. The lab runner (`p2psandbox` with
+  `P2P_SANDBOX_OFFLINE_LAB=on`) runs `lab` jobs only in a `network_mode: none` container, runs egress canaries
+  before and after each job, and returns an Ed25519 attestation the gateway verifies (rejecting with
+  `lab_egress_detected` if egress was possible). The native engine `p2plab` (`cmd/p2plab`, `internal/lab`) runs a
+  built-in RE2 pattern scanner plus `gosec` (and `semgrep`/`bandit`/`trivy` if present) and writes
+  `findings.json`, `findings.sarif` (SARIF 2.1.0) and a redacted `report.md`; an optional chat-only node model
+  broker (Unix socket, no network) triages findings by rule id and count only.
+- Lab signing key is an ephemeral in-process Ed25519 key by default (never on disk or a shared volume the node
+  could read); the gateway pins the public key from the node's capability record each attach.
+- Lab runner image [`deploy/Dockerfile.sandbox.lab-debian12`](../deploy/Dockerfile.sandbox.lab-debian12) (p2psandbox
+  + p2plab + `gosec` v2.30.0, GOSUMDB-verified), overlay
+  [`deploy/volunteer/compose.lab.yml`](../deploy/volunteer/compose.lab.yml) (profile `offline-lab`), `setup.sh
+  --offline-lab` and the desktop **Offline security lab** option ([commands/p2plab.md](commands/p2plab.md)).
+
+### Changed
+- `deploy/node-native-entrypoint.sh`: new `P2P_NODE_LAB_INFER_SOCKET`/`P2P_NODE_LAB_INFER_MODEL` render the model
+  broker into `node.json` (Go node only, validated).
+- `deploy/volunteer/compose.yml`: gateway service passes `GATEWAY_OFFLINE_LAB*` (off by default).
+
 ## 2026-12-08 - Offline security lab design (ADR-063, accepted)
 
 ### Added

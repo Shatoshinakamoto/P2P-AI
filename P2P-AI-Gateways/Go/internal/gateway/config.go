@@ -451,6 +451,17 @@ type Config struct {
 	RunMaxRequestBytes int64
 	RunMaxResultBytes  int64
 	RunMaxConcurrent   int
+	// OfflineLab (GATEWAY_OFFLINE_LAB: "off" default, "on") turns on POST /v1/labs (labs.go, ADR-063):
+	// sandbox-only pentests of the caller's own code in a no-network lab runner. Needs Exec on.
+	// OfflineLabEngines (GATEWAY_OFFLINE_LAB_ENGINES, default "native") is the allow-list of engines
+	// a lab may use (native, artex). OfflineLabPublic (GATEWAY_OFFLINE_LAB_PUBLIC) lets labs run on or
+	// for public-network peers (still container-only). OfflineLabMaxWallS caps a lab's wall clock and
+	// OfflineLabPerKeyDay caps labs per key per day (CWE-770).
+	OfflineLab          string
+	OfflineLabEngines   []string
+	OfflineLabPublic    bool
+	OfflineLabMaxWallS  int
+	OfflineLabPerKeyDay int
 	// NetTools (GATEWAY_NET_TOOLS: "off" default, "admin" or "all") turns on the internet tools
 	// (net_tools.go, docs/features/web-fetch.md): web_fetch asks an approved node's web runner for
 	// one public page. "admin" = admin keys only, "all" = every key. Needs GATEWAY_NODE_LISTEN and
@@ -849,6 +860,7 @@ func DefaultConfig() Config {
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
 		ExportTTLSec: 604800, ExportMaxFiles: 1000,
 		Exec: "off", RunMaxRequestBytes: 12 << 20, RunMaxResultBytes: 24 << 20, RunMaxConcurrent: 4, RunProbe: "on",
+		OfflineLab: "off", OfflineLabEngines: []string{"native"}, OfflineLabMaxWallS: 1800, OfflineLabPerKeyDay: 10,
 		NetTools: "off", NetMaxTextBytes: 64 << 10,
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
@@ -1293,6 +1305,16 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.RunMaxResultBytes = int64(num("RUN_MAX_RESULT_BYTES", float64(c.RunMaxResultBytes)))
 	c.RunMaxConcurrent = int(num("RUN_MAX_CONCURRENT", float64(c.RunMaxConcurrent)))
 	c.RunProbe = strings.ToLower(strings.TrimSpace(g("RUN_PROBE", c.RunProbe)))
+	c.OfflineLab = strings.ToLower(strings.TrimSpace(g("OFFLINE_LAB", c.OfflineLab)))
+	if v := splitList(g("OFFLINE_LAB_ENGINES", "")); len(v) > 0 {
+		c.OfflineLabEngines = v
+	}
+	switch strings.ToLower(g("OFFLINE_LAB_PUBLIC", "false")) {
+	case "1", "true", "yes", "on":
+		c.OfflineLabPublic = true
+	}
+	c.OfflineLabMaxWallS = int(num("OFFLINE_LAB_MAX_WALL_S", float64(c.OfflineLabMaxWallS)))
+	c.OfflineLabPerKeyDay = int(num("OFFLINE_LAB_PER_KEY_DAY", float64(c.OfflineLabPerKeyDay)))
 	c.NetTools = strings.ToLower(strings.TrimSpace(g("NET_TOOLS", c.NetTools)))
 	c.NetAllowedHosts = splitList(g("NET_ALLOWED_HOSTS", ""))
 	c.NetMaxTextBytes = int(num("NET_MAX_TEXT_BYTES", float64(c.NetMaxTextBytes)))

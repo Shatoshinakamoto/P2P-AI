@@ -1913,3 +1913,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_221647Z_desktop_1d15e1d,2026-12-08T22:16:47Z,desktop,1d15e1d,PR 718,cloud container,pass,,,,setup-bundle.list check after refresh
 2026-12-08_223346Z_desktop_11796a1,2026-12-08T22:33:46Z,desktop,11796a1,PR 718,cloud container,pass,,,,"Desktop cargo test (app/src-tauri) at PR 718 head, Linux"
 2026-12-08_223347Z_desktop_11796a1,2026-12-08T22:33:47Z,desktop,11796a1,PR 718,cloud container,pass,,,,"Desktop cargo test (core) at PR 718 head, Linux"
+2026-12-09_015551Z_offline-lab_730613a,2026-12-09T01:55:51Z,offline-lab,730613a,claude/project-thread-j7pi3z,cloud container,pass,1,0,,Offline security lab (ADR-063): native engine + fail-closed guard
+2026-12-09_015604Z_node-go_730613a,2026-12-09T01:56:04Z,node-go,730613a,claude/project-thread-j7pi3z,cloud container,pass,3,0,0,Offline lab: nodes sandbox/node/lab packages
+2026-12-09_015704Z_gateway_730613a,2026-12-09T01:57:04Z,gateway,730613a,claude/project-thread-j7pi3z,cloud container,pass,1,0,0,Offline lab: gateway /v1/labs + config schema

@@ -257,6 +257,16 @@ services:
       GATEWAY_WORKSPACE_TOOLS: ${GATEWAY_WORKSPACE_TOOLS:-false}
       GATEWAY_AGENT_RUNS: ${GATEWAY_AGENT_RUNS:-false}
       GATEWAY_EXEC: ${GATEWAY_EXEC:-off}
+      # Offline security lab (ADR-063, setup.sh --offline-lab; docs/features/offline-security-lab.md): POST /v1/labs,
+      # sandbox-only pentests of the caller's OWN code in a no-network lab runner. Off by default (NIST CM-7); needs
+      # GATEWAY_EXEC on. The engine allow-list defaults to the native scanner; artex is opt-in and arm's-length.
+      GATEWAY_OFFLINE_LAB: ${GATEWAY_OFFLINE_LAB:-off}
+      GATEWAY_OFFLINE_LAB_ENGINES: ${GATEWAY_OFFLINE_LAB_ENGINES:-native}
+      # SECURITY: labs stay off the public network unless the operator opts in (still container-only, no egress).
+      GATEWAY_OFFLINE_LAB_PUBLIC: ${GATEWAY_OFFLINE_LAB_PUBLIC:-0}
+      # Caps: a lab's wall-clock seconds and labs per key per day (CWE-770, resource exhaustion).
+      GATEWAY_OFFLINE_LAB_MAX_WALL_S: ${GATEWAY_OFFLINE_LAB_MAX_WALL_S:-1800}
+      GATEWAY_OFFLINE_LAB_PER_KEY_DAY: ${GATEWAY_OFFLINE_LAB_PER_KEY_DAY:-10}
       # ADR-032: share with the P2P-AI master gateway (setup.sh --master; default off = opt in, ADR-037; off = nothing is sent to it).
       # Dormant until a master address ships. The member link's own Ed25519 key, created owner-only on first start.
       GATEWAY_MASTER: ${P2P_MASTER:-off}
