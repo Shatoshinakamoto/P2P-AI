@@ -485,6 +485,12 @@ var configSchema = []configSetting{
 	{"RUN_MAX_REQUEST_BYTES", "agents", "integer", "12582912", fp(65536), fp(33554432), nil, "Largest POST /v1/runs body."},
 	{"RUN_MAX_RESULT_BYTES", "agents", "integer", "25165824", fp(1048576), fp(67108864), nil, "Largest result a peer may return for a run it was sent."},
 	{"RUN_MAX_CONCURRENT", "agents", "integer", "4", fp(1), fp(64), nil, "Runs in flight gateway-wide."},
+	// ADR-063 offline security labs (labs.go): sandbox-only pentests of the caller's own code, no network.
+	{"OFFLINE_LAB", "agents", "enum", "off", nil, nil, []string{"off", "on"}, "POST /v1/labs: sandbox-only pentests of your own code in a no-network lab runner. Needs EXEC on."},
+	{"OFFLINE_LAB_ENGINES", "agents", "list", "native", nil, nil, nil, "Lab engines allowed: native and/or artex (comma-separated)."},
+	{"OFFLINE_LAB_PUBLIC", "agents", "bool", "false", nil, nil, nil, "Allow labs on or for public-network peers (still container-only)."},
+	{"OFFLINE_LAB_MAX_WALL_S", "agents", "integer", "1800", fp(60), fp(3600), nil, "Longest a lab may run."},
+	{"OFFLINE_LAB_PER_KEY_DAY", "agents", "integer", "10", fp(1), fp(1000), nil, "Labs per key per day."},
 	// SECURITY: internet tools read pages through volunteers' web runners; off by default, page text is untrusted
 	// data (docs/features/web-fetch.md).
 	{"NET_TOOLS", "agents", "enum", "off", nil, nil, []string{"off", "admin", "all"}, "Internet tools (web_fetch, web_browse): an approved node's web runner fetches one public page as text, or opens it in a headless browser. off = not offered, admin = admin keys only, all = any key. Needs NODE_LISTEN and WORKSPACE_TOOLS."},

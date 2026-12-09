@@ -130,6 +130,11 @@ type Config struct {
 	// SandboxSocket is the Unix socket of a p2psandbox runner (docs/features/sandbox-runner.md).
 	// Empty (default) = run_job is refused: the node never runs code itself.
 	SandboxSocket string `json:"sandbox_socket"`
+	// LabInferSocket is the Unix socket of the offline-lab model broker (ADR-063, lab_broker.go), shared with a
+	// lab runner only. Empty (default) = no broker: lab engines then run without a model.
+	LabInferSocket string `json:"lab_infer_socket"`
+	// LabInferModel is the local model the broker answers with (required with lab_infer_socket).
+	LabInferModel string `json:"lab_infer_model"`
 	// SandboxAddr is the loopback TCP address of a p2psandbox runner on the same computer, for a node
 	// that runs natively on Windows next to a Windows runner (ADR-036: the Windows runner listens on
 	// TCP, default 127.0.0.1:7400). Only 127.0.0.1:<1024-65535>; cannot be combined with
@@ -369,6 +374,9 @@ func parsePins(raw string) ([]string, error) {
 }
 
 // ParseConfig decodes and validates a JSON config. Unknown keys are ignored.
+// labModelRe is the allow-list for lab_infer_model (ADR-063). RE2, anchored (CWE-1333).
+var labModelRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$`)
+
 func ParseConfig(data []byte) (Config, error) {
 	c := Defaults()
 	if err := json.Unmarshal(data, &c); err != nil {
@@ -522,6 +530,15 @@ func ParseConfig(data []byte) (Config, error) {
 		}
 		if p, _ := strconv.Atoi(c.SandboxAddr[len("127.0.0.1:"):]); p < 1024 || p > 65535 {
 			return c, cfgErr("sandbox_addr must be 127.0.0.1:<port> with a port from 1024 to 65535")
+		}
+	}
+	if c.LabInferSocket != "" {
+		// SECURITY: an absolute path the operator chose, and a plain model name (CWE-20).
+		if !strings.HasPrefix(c.LabInferSocket, "/") || len(c.LabInferSocket) > 100 {
+			return c, cfgErr("lab_infer_socket must be an absolute path of at most 100 bytes")
+		}
+		if !labModelRe.MatchString(c.LabInferModel) || strings.Contains(c.LabInferModel, "//") {
+			return c, cfgErr("lab_infer_model must be a model name (letters, digits, . _ : / -, at most 128)")
 		}
 	}
 	if c.SandboxSocket != "" {

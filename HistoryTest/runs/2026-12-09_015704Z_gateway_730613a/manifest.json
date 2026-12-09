@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2f443456f39ec8b7c46d402d4a47dab57a51bbf3aac2576b861b007664b08109",
+   "size": 1500
+  },
+  "command.txt": {
+   "sha256": "011687a05ea8a5b4c3800854fae439d8180d7ce6e6b90c888f89aa343b515a9c",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "6d8dd23be12c1f389c1404e14c9ef64504aafff584e96de348e3f6daafb6c755",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "f0ffd36e657e78332b70f6626e5a193ff26f4a977da10ada0143489e6488b202",
+   "size": 73
+  },
+  "results/summary.txt": {
+   "sha256": "c448f6769c5dc3882490287670de84f917f2f2959b3a9c9745e736db1daec222",
+   "size": 220
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c6e89e7d07103f7013f3ed89dad8e2ade6783dd52080733a57a9726ba7c2a9e6",
+  "run_id": "2026-12-09_015604Z_node-go_730613a"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-j7pi3z",
+  "collected_utc": "",
+  "commit": "730613ab",
+  "count_unit": "packages",
+  "date_utc": "2026-12-09T01:57:04Z",
+  "dirty": false,
+  "duration_s": 150.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_015704Z_gateway_730613a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (session_01NgztdtcVdn1HNDhw3HkRhu)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Offline lab: gateway /v1/labs + config schema",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fe7f46eff69cf9d276e96408343a78fd6f8bc8aee112ab40cf6c29ad533d54e3",
+   "size": 1463
+  },
+  "command.txt": {
+   "sha256": "bed12ef48a337dbd1a8bfe980ce392decb9dcc51a2c96c7ae9efc420e682dc9e",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "b4f56d47b61a462b0a3653256716417590ce5dd990915edd9614187adc1545f7",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "10e205cf2bd00f6379984b0a58b0a5c94fd3db414564bd8a62e92e33a4c0ae13",
+   "size": 486
+  },
+  "results/summary.txt": {
+   "sha256": "847ed6b9b7a570eb1daf3572a20ca5db4fc3b4461ca4da844689d0b64f107673",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "53eb74fe10068f1c905006643b03387e014f68a3ffadbbde090d82e2ce66d35e",
+  "run_id": "2026-12-08_221647Z_desktop_1d15e1d"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "PR 718",
+  "collected_utc": "",
+  "commit": "11796a19a305412c5fd7781ed58d7a89f1fe2740",
+  "count_unit": "",
+  "date_utc": "2026-12-08T22:33:46Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_223346Z_desktop_11796a1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop cargo test (app/src-tauri) at PR 718 head, Linux",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

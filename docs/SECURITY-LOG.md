@@ -1,3 +1,32 @@
+## 2026-12-09 — Offline security lab (ADR-063): no-network pentests of your own code
+- **Type:** hardening (new opt-in feature, off by default)
+- **CVE / CWE / advisory:** none (CWE-20, CWE-78/79/89/94/327/295/798, CWE-200, CWE-250, CWE-345, CWE-400,
+  CWE-522, CWE-532, CWE-770, CWE-918, CWE-1333 addressed by design)
+- **Severity:** n/a (off by default; `GATEWAY_OFFLINE_LAB=off`, needs `GATEWAY_EXEC`)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{labs.go,runs.go,config.go,server.go,admin_ui.go}`;
+  `P2P-AI-Nodes/Go/{labattest/labattest.go, internal/sandbox/lab*.go, cmd/p2psandbox/main.go,
+  internal/node/{lab_broker*.go,config.go,node.go,sandbox_client.go}, internal/lab/*, cmd/p2plab/main.go}`;
+  `deploy/Dockerfile.sandbox.lab-debian12`, `deploy/volunteer/{compose.lab.yml,compose.yml,setup.sh,options.json}`,
+  `deploy/node-native-entrypoint.sh`
+- **What changed:** a new `lab` sandbox job kind runs offensive-security scanners against the caller's OWN code in
+  a container with no network at all. The gateway intake takes targets only as a local upload or a held project
+  version (no URL/host/IP field; CWE-918) behind a strict allow-list (CWE-20); the runner accepts only `lab` jobs,
+  runs egress canaries before and after each job (TCP/DNS/raw-socket/netns-unshare/default-route negatives plus a
+  positive loopback control; NIST SI-6), and signs an Ed25519 attestation the gateway verifies, rejecting any run
+  where egress was possible (`lab_egress_detected`; CWE-345). The lab signing key is ephemeral and in-process by
+  default so the node (shared group) cannot read it (CWE-250, CWE-522). The model broker the runner reaches is
+  chat-only (no tools/URLs/files, rate-limited; OWASP LLM01/LLM05, CWE-770). Reports redact secrets (CWE-532) and
+  escape markup (CWE-79); scanner rules are RE2 (no ReDoS, CWE-1333). Per-lab wall-clock and per-key-per-day caps
+  (CWE-400, CWE-770). ARTEX (AGPL) is never vendored; the shared verify code is the small public `labattest`
+  package.
+- **Why it is secure now:** the no-network envelope is enforced by the container (network_mode none, cap_drop ALL,
+  read-only root) AND verified every run by canaries + attestation, so a passed lab is evidence it could not reach
+  any external host (NIST SC-7, AC-4, AU-10, SC-12; OWASP ASVS V1/V5/V13). Off by default (NIST CM-7).
+- **Verification:** `go test ./internal/sandbox/ ./internal/node/ ./internal/lab/` (nodes) and
+  `go test ./internal/gateway/` (gateway) pass; `go build` on linux/windows/darwin; gosec v2.30.0 OSV.dev check
+  (2026-12-09) clean; `scripts/volunteer_options.py check` and `render --check` pass. HistoryTest run folder linked
+  in features/offline-security-lab.md.
+
 ## 2026-12-08 — Tool shares, node state by peer_id and .nxm auto plans: access and input controls
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-639, CWE-203, CWE-613, CWE-20, CWE-400, CWE-770, CWE-532 addressed)

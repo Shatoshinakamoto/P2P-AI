@@ -33,6 +33,12 @@ import (
 	"strings"
 )
 
+// BackendCodexLinux (ADR-039 M11, codex_linux.go) is the backend name a runner reports and gateways allow-list.
+const BackendCodexLinux = "codex-linux"
+
+// CodexLinuxHelperName is the helper's file name; the operator's path must end in it.
+const CodexLinuxHelperName = "p2p-codexbox-linux"
+
 // Backend names, as the gateway allow-lists them (P2P-AI-Nodes/spec/NODE-SPEC.md section 3).
 const (
 	BackendVM              = "vm"

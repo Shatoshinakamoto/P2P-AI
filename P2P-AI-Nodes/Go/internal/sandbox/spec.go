@@ -141,6 +141,8 @@ type Job struct {
 	// IdleS is set for a session_open only (JobID is then the session id, WallS its lifetime):
 	// the session closes after this many seconds without a session_op.
 	IdleS int
+	// Lab is set for an offline-lab job (ADR-063, lab.go): only a lab runner takes it.
+	Lab *LabSpec
 }
 
 var (
@@ -452,6 +454,15 @@ func parseJob(body map[string]any, lim Limits, session bool) (*Job, error) {
 				return nil, invalid("collect has an invalid path")
 			}
 			j.Collect = append(j.Collect, c)
+		}
+	}
+	// Offline lab (ADR-063, lab.go). SECURITY: a session is never a lab (labs run the fixed driver).
+	if v, ok := body["lab"]; ok && v != nil {
+		if session {
+			return nil, invalid("a session cannot be a lab")
+		}
+		if j.Lab, err = parseLabSpec(v); err != nil {
+			return nil, err
 		}
 	}
 	// Workspace snapshot (phase 5 sandbox tools).

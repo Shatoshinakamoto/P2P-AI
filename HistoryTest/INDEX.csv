@@ -1908,3 +1908,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_110041Z_clients_58df9f7,2026-12-08T11:00:41Z,clients,58df9f7,,cloud container,pass,2,0,0,p2pai mission command (G-19)
 2026-12-08_201610Z_gateway_7fe9c03,2026-12-08T20:16:10Z,gateway,7fe9c03,,cloud container,pass,10,0,4,"Go gateway: N6 tool shares, node state by peer_id, NR-21 .nxm auto plans"
 2026-12-08_201915Z_node_7fe9c03,2026-12-08T20:19:15Z,node,7fe9c03,,cloud container,pass,17,0,7,Go node: nxm_slices capability (NR-21)
+2026-12-08_205808Z_docs_e5b6152,2026-12-08T20:58:08Z,docs,e5b6152,claude/project-thread-j7pi3z,cloud container,pass,,,,Offline security lab design docs checks
+2026-12-08_210910Z_docs_2f5ab39,2026-12-08T21:09:10Z,docs,2f5ab39,PR 718,cloud container,pass,,,,Offline security lab design docs checks (ADR-063 accepted)
+2026-12-08_221647Z_desktop_1d15e1d,2026-12-08T22:16:47Z,desktop,1d15e1d,PR 718,cloud container,pass,,,,setup-bundle.list check after refresh
+2026-12-08_223346Z_desktop_11796a1,2026-12-08T22:33:46Z,desktop,11796a1,PR 718,cloud container,pass,,,,"Desktop cargo test (app/src-tauri) at PR 718 head, Linux"
+2026-12-08_223347Z_desktop_11796a1,2026-12-08T22:33:47Z,desktop,11796a1,PR 718,cloud container,pass,,,,"Desktop cargo test (core) at PR 718 head, Linux"
+2026-12-09_015551Z_offline-lab_730613a,2026-12-09T01:55:51Z,offline-lab,730613a,claude/project-thread-j7pi3z,cloud container,pass,1,0,,Offline security lab (ADR-063): native engine + fail-closed guard
+2026-12-09_015604Z_node-go_730613a,2026-12-09T01:56:04Z,node-go,730613a,claude/project-thread-j7pi3z,cloud container,pass,3,0,0,Offline lab: nodes sandbox/node/lab packages
+2026-12-09_015704Z_gateway_730613a,2026-12-09T01:57:04Z,gateway,730613a,claude/project-thread-j7pi3z,cloud container,pass,1,0,0,Offline lab: gateway /v1/labs + config schema

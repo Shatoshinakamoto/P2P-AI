@@ -1,3 +1,43 @@
+## 2026-12-09 - Offline security lab built (ADR-063, EXPERIMENTAL)
+
+### Added
+- Offline security lab ([features/offline-security-lab.md](features/offline-security-lab.md)): sandbox-only
+  pentests of your OWN code, off by default. Gateway `POST /v1/labs` (`GATEWAY_OFFLINE_LAB`, needs `GATEWAY_EXEC`)
+  takes a target as a `file_id` upload xor a held `project_id`+`path` — a strict allow-list with no URL/host/IP
+  field (`lab_field_not_allowed`) — and dispatches one signed `lab` job. The lab runner (`p2psandbox` with
+  `P2P_SANDBOX_OFFLINE_LAB=on`) runs `lab` jobs only in a `network_mode: none` container, runs egress canaries
+  before and after each job, and returns an Ed25519 attestation the gateway verifies (rejecting with
+  `lab_egress_detected` if egress was possible). The native engine `p2plab` (`cmd/p2plab`, `internal/lab`) runs a
+  built-in RE2 pattern scanner plus `gosec` (and `semgrep`/`bandit`/`trivy` if present) and writes
+  `findings.json`, `findings.sarif` (SARIF 2.1.0) and a redacted `report.md`; an optional chat-only node model
+  broker (Unix socket, no network) triages findings by rule id and count only.
+- Lab signing key is an ephemeral in-process Ed25519 key by default (never on disk or a shared volume the node
+  could read); the gateway pins the public key from the node's capability record each attach.
+- Lab runner image [`deploy/Dockerfile.sandbox.lab-debian12`](../deploy/Dockerfile.sandbox.lab-debian12) (p2psandbox
+  + p2plab + `gosec` v2.30.0, GOSUMDB-verified), overlay
+  [`deploy/volunteer/compose.lab.yml`](../deploy/volunteer/compose.lab.yml) (profile `offline-lab`), `setup.sh
+  --offline-lab` and the desktop **Offline security lab** option ([commands/p2plab.md](commands/p2plab.md)).
+
+### Changed
+- `deploy/node-native-entrypoint.sh`: new `P2P_NODE_LAB_INFER_SOCKET`/`P2P_NODE_LAB_INFER_MODEL` render the model
+  broker into `node.json` (Go node only, validated).
+- `deploy/volunteer/compose.yml`: gateway service passes `GATEWAY_OFFLINE_LAB*` (off by default).
+
+## 2026-12-08 - Offline security lab design (ADR-063, accepted)
+
+### Added
+- Design [features/offline-security-lab-design.md](features/offline-security-lab-design.md) and ADR-063 (proposed):
+  sandbox-only pentests of a person's own code and apps. Labs have no network but their own loopback, take targets
+  only by upload or project version (no URL/IP fields), run egress canaries before and after, and return a
+  runner-signed attestation with a SARIF/Markdown report. Native engine first; ARTEX only arm's-length inside a lab
+  (opt-in). L1-L7 answered: every option supported as a setting, recommended defaults, guards kept. Nothing built.
+
+### Fixed
+- `P2P-AI-Desktop/core/setup-bundle.list` refreshed for Go files added on main (agent guardrail, licence view,
+  node state by peer id); PC `local-ci/desktop` failed its `setup_bundle.py` check on main without it.
+
+Test evidence: [HistoryTest/runs/2026-12-08_205808Z_docs_e5b6152](../HistoryTest/runs/2026-12-08_205808Z_docs_e5b6152) (pass).
+
 ## 2026-12-08 - Tool shares (N6), node state by peer_id, .nxm auto plans (NR-21)
 
 ### Added

@@ -119,6 +119,7 @@ type Gateway struct {
 	nexusSaved      map[string]*nexusMonth // per-key NEXUS tokens saved this month (nexus_receipts.go), under mu
 	memory          *chatMemoryStore       // sealed per-key chat memories (chat_memory.go); nil unless GATEWAY_CHAT_MEMORY
 	media           *mediaJobs             // media generation jobs (media_jobs.go, ADR-062); routes answer media_off unless GATEWAY_MEDIA
+	labs            *labStore              // offline security labs (labs.go, ADR-063); nil unless GATEWAY_OFFLINE_LAB=on
 	jobOrder        []string
 	// jobPauseUntil (unix nanoseconds) skips shared job-status writes for a few seconds
 	// after one fails, so a Redis outage costs one timeout per window, not three per request.
@@ -289,6 +290,9 @@ func New(cfg Config) *Gateway {
 			g.initErr = fmt.Errorf("channels: %w", err)
 		}
 		g.media = newMediaJobs() // ADR-062: the table exists always; the routes answer media_off unless GATEWAY_MEDIA
+		if cfg.OfflineLab == "on" {
+			g.labs = newLabStore() // ADR-063 offline security labs (labs.go)
+		}
 		if cfg.MCPEndpoint {
 			g.mcp = newMCPStore() // sessions live in memory only (mcp_endpoint.go)
 		}
@@ -1427,6 +1431,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 
 	case m == "POST" && p == "/v1/runs":
 		return g.runs(w, r, ip)
+	case m == "POST" && p == "/v1/labs":
+		return g.handleLabs(w, r, ip) // ADR-063 offline security labs (labs.go); 404 unless GATEWAY_OFFLINE_LAB=on
 	case m == "POST" && p == "/v1/nexus/sweep":
 		return g.nexusSweep(w, r, ip) // ADR-038 E9a sweep jobs (nexus_sweep.go); 404 unless GATEWAY_NEXUS_SWEEP=on
 	case m == "POST" && p == "/v1/nexus/council":

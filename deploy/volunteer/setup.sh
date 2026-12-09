@@ -124,7 +124,7 @@ nexus=0
 nexus_ref="6f1bf532c5a1c5eb75319c2f0e27a8431a68361b"
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" ollama_mode="auto" linux="base" web="off" dev_tools=0
 serve_nodes=0 public_host="" website=0 tracing=0 website_email="" gpus="" mock=0 start=1 build=1 images_mode=auto probe=1 force=0 gateway_on_lan=0 browser=0
-docker_tests=0 universal=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" offer_relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers="" stun_mode="" master="off" accounts_homes=""
+docker_tests=0 universal=0 offline_lab=0 lab_engines="native" role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" offer_relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers="" stun_mode="" master="off" accounts_homes=""
 win_git=0 win_python=0 win_node=0 win_pwsh=0
 split_model=0 split_file="" split_at="auto" split_gpus="0,1" split_backend="vulkan"
 node_role="both" gateway_sandbox="off" tool_host="any" serve_public=0
@@ -166,6 +166,10 @@ What runs:
   --universal          the universal sandbox (ADR-035): a second node with a runner in the universal image
                        (every Debian 12 toolkit plus language servers, gitleaks, osv-scanner; about 6 GB) that
                        holds projects' universal copies; no network, like the Linux environment
+  --offline-lab        the offline security lab (ADR-063, EXPERIMENTAL): a second node and a no-network lab runner
+                       that scan a copy of your OWN code (POST /v1/labs). Own gateway only; turns GATEWAY_EXEC on.
+                       No egress of any kind: there is no field to aim it at an external host (docs/features/
+                       offline-security-lab.md)
   --windows-auto       like --windows, but when this engine cannot run the VM (no KVM, too little memory, not a
                        Linux engine) setup goes on without it and prints how to turn virtualization on
                        (docs/features/volunteer-windows-vm.md, Turn on virtualization). The app's default.
@@ -348,6 +352,7 @@ while [ $# -gt 0 ]; do
         --browser) browser=1; shift ;;
         --docker-tests) docker_tests=1; shift ;;
         --universal) universal=1; shift ;;
+        --offline-lab) offline_lab=1; shift ;;
         --windows) windows=1; shift ;;
         # The app's default (2026-11-23): the VM when KVM works, else setup goes on without it and says how to fix it.
         --windows-auto) windows=1; windows_auto=1; shift ;;
@@ -529,8 +534,8 @@ if [ "$role" = gateway ]; then
     # default, and say so instead of silently ignoring an option the operator asked for (NIST CM-7).
     [ "$linux_set" = 1 ] && [ "$linux" != off ] && die 1 "--role gateway runs no node: --linux is for roles both and node"
     [ "$web" = off ] && [ "$browser" = 0 ] && [ "$docker_tests" = 0 ] && [ "$windows" = 0 ] && [ "$mock" = 0 ] \
-        && [ "$universal" = 0 ] && [ "$windows_jobs" = vm ] \
-        || die 1 "--role gateway runs no node: --web, --browser, --docker-tests, --universal, --windows, --windows-jobs and --mock-ollama are for roles both and node"
+        && [ "$universal" = 0 ] && [ "$offline_lab" = 0 ] && [ "$windows_jobs" = vm ] \
+        || die 1 "--role gateway runs no node: --web, --browser, --docker-tests, --universal, --offline-lab, --windows, --windows-jobs and --mock-ollama are for roles both and node"
     [ "$ollama_mode" = auto ] || die 1 "--role gateway runs no node: --ollama is for roles both and node"
     [ "$node_role" = both ] || die 1 "--role gateway runs no node: --node-role is for roles both and node"
     [ "$serve_public" = 0 ] || die 1 "--role gateway runs no node: --serve-public-network is for roles both and node"
@@ -584,9 +589,9 @@ case "$tool_host" in any|gateway|tools-node) ;; *) die 2 "--tool-host: any, gate
 if [ "$node_role" = models ]; then
     # A models node runs no work environment: the Linux default is turned off, any other one is a contradiction.
     [ "$linux_set" = 1 ] && [ "$linux" != off ] && die 1 "--node-role models runs no tools: leave out --linux (or use --linux off)"
-    [ "$web" = off ] && [ "$browser" = 0 ] && [ "$docker_tests" = 0 ] && [ "$universal" = 0 ] && [ "$windows" = 0 ] \
+    [ "$web" = off ] && [ "$browser" = 0 ] && [ "$docker_tests" = 0 ] && [ "$universal" = 0 ] && [ "$offline_lab" = 0 ] && [ "$windows" = 0 ] \
         && [ "$windows_auto" = 0 ] && [ "$windows_jobs" = vm ] \
-        || die 1 "--node-role models runs no tools: --web, --browser, --docker-tests, --universal, --windows and --windows-jobs need role both or tools"
+        || die 1 "--node-role models runs no tools: --web, --browser, --docker-tests, --universal, --offline-lab, --windows and --windows-jobs need role both or tools"
     linux="off"
 fi
 if [ "$nexus" = 1 ]; then
@@ -594,6 +599,14 @@ if [ "$nexus" = 1 ]; then
     [ "$role" != gateway ] || die 1 "--role gateway runs no node: --nexus is for roles both and node"
     [ "$node_role" != tools ] || die 1 "--node-role tools uses no Ollama: --nexus needs node role both or models"
     match "$nexus_ref" '^[0-9a-f]{40}$' || die 4 "the pinned nexus-engine commit is not a full commit id"
+fi
+if [ "$offline_lab" = 1 ]; then
+    # Offline security lab (ADR-063, EXPERIMENTAL): a second node + a no-network lab runner (compose.lab.yml).
+    # SECURITY: the lab's chat-only model broker answers with this node's local Ollama, so the lab node needs a
+    # model backend; it runs with the default role (both). The lab runner itself never reaches Ollama.
+    [ "$role" != gateway ] || die 1 "--role gateway runs no node: --offline-lab is for roles both and node"
+    [ "$node_role" != tools ] || die 1 "--node-role tools uses no Ollama, which the lab model broker needs: --offline-lab needs node role both"
+    [ "$mode" = local ] || die 1 "--offline-lab runs with your own gateway (not --gateway/--token-file); a remote-gateway lab is a follow-up"
 fi
 if [ "$node_role" = tools ]; then
     # A tools node never asks Ollama, so none is chosen or started for it.
@@ -1651,6 +1664,17 @@ if [ "$universal" = 1 ]; then
     files="$files:compose.universal.yml"; add_profile universal
     [ "$mode" = remote ] && files="$files:compose.universal-remote.yml"
 fi
+# Offline security lab (ADR-063, EXPERIMENTAL): a no-network lab runner and a second node (compose.lab.yml).
+# docs/features/offline-security-lab.md. Local gateway only (guarded above). The broker model is the first of
+# --models, a single tag (the node config forbids a comma list and "//").
+lab_lines=""
+if [ "$offline_lab" = 1 ]; then
+    files="$files:compose.lab.yml"; add_profile offline-lab
+    lab_infer_model="${models%%,*}"
+    lab_lines="# Offline security lab (setup.sh --offline-lab, ADR-063; docs/features/offline-security-lab.md).
+P2P_LAB_ENGINES=$lab_engines
+P2P_LAB_INFER_MODEL=$lab_infer_model"
+fi
 # Windows jobs on this computer (--windows-jobs codex-elevated, ADR-036/037): a second node whose runner is the host's
 # p2psandbox.exe, through the bridge in compose.windows-host.yml; a remote gateway adds the relay.
 # The gateway's own sandbox (--gateway-sandbox, ADR-037 P3): a Linux runner from compose.gateway-sandbox.yml and a
@@ -1788,7 +1812,7 @@ if [ "$mode" = local ]; then
         ws="true"; [ "$web" != off ] && net_tools="admin"
         # Runs for admin keys when there is an environment to run them in: the Linux sandbox, or the Windows VM's
         # runner behind the Windows node (part 3a). SECURITY: admin keys only, never "all" (NIST AC-6).
-        if [ "$linux" != off ] || [ "$windows" = 1 ] || [ "$windows_jobs" = codex-elevated ] || [ "$gateway_sandbox" != off ]; then
+        if [ "$linux" != off ] || [ "$windows" = 1 ] || [ "$windows_jobs" = codex-elevated ] || [ "$gateway_sandbox" != off ] || [ "$offline_lab" = 1 ]; then
             exec_mode="admin"
         fi
         # Gateway only: the environments are on the nodes that join, so runs for admin keys go to them.
@@ -1845,6 +1869,17 @@ GATEWAY_CONTEXT_POOL_SIZE=$( [ -n "$prof_embed" ] && case "$hardware" in unified
 $orch_env"
 fi
 mcp_path=""; [ "$dev_tools" = 1 ] && mcp_path="/usr/local/bin/node"
+
+# Offline security lab gateway settings (setup.sh --offline-lab, ADR-063): POST /v1/labs on. When --dev-tools is
+# off, gw_tools wrote no GATEWAY_EXEC, which the lab needs, so set it here (admin keys only; NIST AC-6, CM-7).
+lab_gw_lines=""
+if [ "$offline_lab" = 1 ] && [ "$mode" = local ]; then
+    lab_gw_lines="# Offline security lab (setup.sh --offline-lab, ADR-063; docs/features/offline-security-lab.md).
+GATEWAY_OFFLINE_LAB=on
+GATEWAY_OFFLINE_LAB_ENGINES=$lab_engines"
+    [ "$dev_tools" = 0 ] && lab_gw_lines="$lab_gw_lines
+GATEWAY_EXEC=admin"
+fi
 
 write_file .env 644 <<EOF
 # deploy/volunteer/.env -- written by setup.sh on $(date -u +%Y-%m-%dT%H:%M:%SZ). No secrets here: they are
@@ -1939,6 +1974,8 @@ $broker_lines
 $windows_lines
 $winhost_lines
 $gwtools_lines
+$lab_gw_lines
+$lab_lines
 # Isolation probes (profile probe): addresses that must stay unreachable, and what each place needs.
 P2P_PROBE_MUST_FAIL=$lan_targets
 P2P_PROBE_BACKEND_PASS=$backend_pass

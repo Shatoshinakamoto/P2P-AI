@@ -1253,6 +1253,11 @@ var nodeSleep = func(n *Node, s float64) bool {
 
 // Run loops until Shutdown. With once it returns 0 on a successful cycle, 1 otherwise.
 func (n *Node) Run(once bool) int {
+	if err := n.startLabBroker(); err != nil {
+		// ADR-063: a configured lab model broker that cannot start is a configuration error (fail closed).
+		fmt.Fprintln(os.Stderr, "lab broker:", err)
+		return 1
+	}
 	if n.Cfg.StatusListen != "" {
 		if err := n.startStatus(); err != nil {
 			return 1
