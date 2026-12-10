@@ -129,3 +129,24 @@ P2P-AI is **in active development and not production-ready**. Built at commit `{
 - **Verified in Docker today**: Go gateway (`:8080` API / `:8090` node port) + outbound P2P nodes in all five languages (`python`, `go`, `rust`, `typescript`, `cpp`) + provider-local Ollama + Next.js web app + segmented Docker network probes (`189 PASS / 0 FAIL` per node language on Windows 11 Docker Desktop), plus `p2preach` NAT hole punching, universal accounts (`p2p-accounts` with OAuth PKCE/TOTP/Passkeys), Federation Hub, Project Drafts, `p2p-winbox-codex` Windows WFP netblock sandbox, and Vulkan two-GPU sharding tests on a single PC (`Qwen2.5-32B` 46:18 split and `qwen2.5:3b` 2-slot tail worker).
 - **Still open before public production**: multi-host WAN sharded inference with a live gateway head driver, public master registry launch, full Windows/Linux multi-host TLS acceptance, and formal third-party security compliance assessment. See [Roadmap &amp; readiness](roadmap/index.html) and [TestHistory](test-history/index.html) (`{{tests.pass}}` pass / `{{tests.partial}}` partial / `{{tests.fail}}` fail / `{{tests.invalid}}` invalid archived runs).
 :::
+
+## The NEXUS Ecosystem
+
+NEXUS P2P Network connects local-first AI runtimes and agentic developer tools into a federated peer mesh:
+
+<div class="cards">
+
+<a class="card" rel="noopener noreferrer" href="https://nexus-engine-docs-sigma.vercel.app/"><span class="card-kicker">Core Runtime</span><span class="card-title">NEXUS Engine</span><span class="card-text">Native Rust AI runtime, OpenAI/Ollama proxy, `.nxm`/`.dbrt` containers, ternary SIMD kernels, and desktop app.</span></a>
+<a class="card" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/"><span class="card-kicker">Agentic IDE</span><span class="card-title">NEXUS P2P IDE</span><span class="card-text">Rust + Tauri + Monaco code editor powered by NEXUS P2P gateways with diff-before-write review and sandboxed runs.</span></a>
+<a class="card" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private"><span class="card-kicker">Private Core</span><span class="card-title">NEXUS P2P Private</span><span class="card-text">Private infrastructure, release signing workflows, and internal research modules.</span></a>
+<a class="card" href="learn/credits.html"><span class="card-kicker">Attribution</span><span class="card-title">Credits &amp; Licences</span><span class="card-text">Third-party notices, OpenAI Codex sandbox attributions, research inspirations, and ecosystem links.</span></a>
+
+</div>
+
+| Repository | Live Docs (Vercel) | GitHub Source | Licence |
+|---|---|---|---|
+| **NEXUS Engine** | [nexus-engine-docs-sigma.vercel.app](https://nexus-engine-docs-sigma.vercel.app/) | [Shatoshinakamoto/nexus-engine](https://github.com/Shatoshinakamoto/nexus-engine) | MIT OR Apache-2.0 |
+| **NEXUS P2P Network** | [p2p-ai-docs.vercel.app](https://p2p-ai-docs.vercel.app/) | [Shatoshinakamoto/nexus-p2p-network](https://github.com/Shatoshinakamoto/nexus-p2p-network) | Apache-2.0 |
+| **NEXUS P2P IDE** | [nexus-p2p-ide-docs.vercel.app](https://nexus-p2p-ide-docs.vercel.app/) | [Shatoshinakamoto/nexus-p2p-ide](https://github.com/Shatoshinakamoto/nexus-p2p-ide) | Apache-2.0 |
+| **NEXUS P2P Private** | Private repository | [Shatoshinakamoto/nexus-p2p-private](https://github.com/Shatoshinakamoto/nexus-p2p-private) | Private |
+
