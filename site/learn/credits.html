@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="../assets/site.css">
 <script src="../assets/theme.js"></script>
 </head>
-<body data-root="../" data-section="learn" data-notoc>
+<body data-root="../" data-section="learn">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-in">
@@ -50,6 +50,7 @@
 <th>Component</th>
 <th>Licence</th>
 <th>Where Used in NEXUS P2P Network</th>
+<th>Link</th>
 </tr>
 </thead>
 <tbody>
@@ -57,45 +58,84 @@
 <td><strong>zstd</strong></td>
 <td>BSD-3-Clause or GPL-2.0</td>
 <td>Distributed tensor and payload compression</td>
+<td><a href="https://github.com/facebook/zstd" rel="noopener noreferrer" class="ext">facebook/zstd</a></td>
 </tr>
 <tr>
 <td><strong>lz4</strong></td>
 <td>BSD-2-Clause</td>
 <td>Fast frame compression in the C++20 distributed engine</td>
+<td><a href="https://github.com/lz4/lz4" rel="noopener noreferrer" class="ext">lz4/lz4</a></td>
 </tr>
 <tr>
 <td><strong>libsodium</strong></td>
 <td>ISC</td>
 <td>Cryptographic primitives and authenticated encryption</td>
+<td><a href="https://doc.libsodium.org/" rel="noopener noreferrer" class="ext">libsodium.org</a></td>
 </tr>
 <tr>
 <td><strong>OpenSSL</strong></td>
 <td>Apache-2.0</td>
 <td>Transport TLS and certificate verification</td>
+<td><a href="https://www.openssl.org/" rel="noopener noreferrer" class="ext">openssl.org</a></td>
 </tr>
 <tr>
 <td><strong>llama.cpp</strong></td>
 <td>MIT</td>
 <td>Optional C++ inference backend (<code>P2PGPU_WITH_LLAMA=ON</code>)</td>
+<td><a href="https://github.com/ggml-org/llama.cpp" rel="noopener noreferrer" class="ext">ggml-org/llama.cpp</a></td>
 </tr>
 <tr>
 <td><strong>OpenAI Codex Sandbox</strong> (<code>openai/codex</code>)</td>
 <td>Apache-2.0</td>
 <td><code>P2P-AI-Nodes/winbox-codex</code> includes unchanged copies of the Windows sandbox runner/setup (<code>vendor/codex/</code> with LICENSE &amp; NOTICE); <code>codexbox-linux</code> links <code>codex-linux-sandbox</code> and <code>codex-protocol</code>; <code>nativebox</code> follows Codex's Linux seccomp layout</td>
+<td><a href="https://github.com/openai/codex" rel="noopener noreferrer" class="ext">openai/codex</a></td>
 </tr>
 <tr>
 <td><strong>Microsoft <code>mxc-sdk</code></strong></td>
 <td>MIT</td>
 <td>Windows sandbox helper (<code>nativebox</code>), built without Microsoft's telemetry component</td>
+<td><a href="https://github.com/microsoft/mxc-sdk" rel="noopener noreferrer" class="ext">microsoft/mxc-sdk</a></td>
 </tr>
 <tr>
 <td><strong>bubblewrap</strong></td>
 <td>LGPL-2.0-or-later</td>
 <td>Invoked from the host OS on Linux (never bundled)</td>
+<td><a href="https://github.com/containers/bubblewrap" rel="noopener noreferrer" class="ext">containers/bubblewrap</a></td>
+</tr>
+<tr>
+<td><strong>ARTEX</strong> (ADR-063 offline lab reference)</td>
+<td>AGPL-3.0</td>
+<td>Referenced for optional out-of-process offline security lab integration under strict AGPL-3.0 compliance (never statically linked into Apache-2.0 binaries)</td>
+<td><a href="https://github.com/BaaRai/ARTEX" rel="noopener noreferrer" class="ext">BaaRai/ARTEX</a></td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="2-nexus-ecosystem-integration--credits">2. NEXUS Ecosystem Integration &amp; Credits</h2>
+<h2 id="2-ai-development-tools">2. AI Development Tools</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Maker</th>
+<th>Role in NEXUS P2P Network</th>
+<th>Link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Claude</strong> (Claude Code, Opus &amp; Sonnet)</td>
+<td>Anthropic</td>
+<td>Coding assistant across Go/Rust/Python/C++20 services, ADRs, security hardening, and documentation, directed and reviewed by the project owner.</td>
+<td><a href="https://claude.com/claude-code" rel="noopener noreferrer" class="ext">claude.com/claude-code</a></td>
+</tr>
+<tr>
+<td><strong>Google Antigravity</strong></td>
+<td>Google</td>
+<td>Agentic development platform used for site generation, cross-repo documentation, visualizers, and Vercel deployment verification.</td>
+<td><a href="https://antigravity.google/" rel="noopener noreferrer" class="ext">antigravity.google</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-nexus-ecosystem-integration--credits">3. NEXUS Ecosystem Integration &amp; Credits</h2>
 <p>NEXUS P2P Network integrates natively with <strong>NEXUS Engine</strong> (<code>nexus-proxy</code> and <code>nexus-runtime</code> via the P2P profile, ADR-033 / ADR-038) and powers <strong>NEXUS P2P IDE</strong> over federated gateways.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -133,7 +173,7 @@
 
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/glossary.html"><span>Previous</span>Glossary</a><span></span></nav>
 </main>
-
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-notable-third-party-components-notice">1. Notable Third-Party Components (NOTICE)</a></li><li class="toc-l2"><a href="#2-ai-development-tools">2. AI Development Tools</a></li><li class="toc-l2"><a href="#3-nexus-ecosystem-integration--credits">3. NEXUS Ecosystem Integration &amp; Credits</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">
