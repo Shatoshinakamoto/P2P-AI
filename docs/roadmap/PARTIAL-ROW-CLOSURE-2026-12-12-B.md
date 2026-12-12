@@ -73,7 +73,7 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Structured JSON logs (MASTER-TODO line 197)
 
-- [ ] PRC-B-17 (BUILD) JSON logs in the five nodes.
+- [x] PRC-B-17 (BUILD) JSON logs in the five nodes. Built 2026-12-12: opt-in JSON logs in all five nodes (Go, Rust, Python, TS, C++); evidence HistoryTest/runs/2026-12-12_125400Z_node-cpp_0a7055b, _125405Z_node-rust_, _125424Z_node-python_, _125425Z_node-ts_ (all pass), Go in 2026-12-12_123800Z_node-go_b74b3d0.
   Progress 2026-12-12: Rust (`src/logjson.rs`, `cargo test --test logjson` 4/4 pass), Python (`p2pnode/logjson.py`, `python3 -m unittest tests.test_logjson` 4/4 pass) and TypeScript (`src/logjson.ts`, `npm run build` then `node --test dist/test/logjson.test.js` 5/5 pass) done with the same flag/env and fields ts, level, msg. C++ code and `tests/logjson.cpp` written (`src/logjson.cpp`) but the CMake test target NOT run: FetchContent cannot download its dependencies here; only `src/logjson.cpp` was compiled and checked with a throwaway g++ harness (pass). Row stays open until `p2pnode_tests logjson` runs.
   Partial 2026-12-12: Go node only: opt-in `--log-json` / `P2P_NODE_LOG_JSON=1` (P2P-AI-Nodes/Go/cmd/p2pnode/logjson.go, `go test ./cmd/p2pnode` PASS incl. log-injection test). Rust, Python, TypeScript and C++ nodes not done, so row stays open.
 - [x] PRC-B-18 (BUILD) Structured logs in the web app.
