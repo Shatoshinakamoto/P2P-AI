@@ -38,14 +38,15 @@
   CVE-2026-59951 / GHSA-84m7-p3x7-pcfv, CVE-2026-116685 / GHSA-5h93-6whr-6q8j, CVE-2026-116684 / GHSA-w4fh-qvv9-3v23,
   CVE-2026-116686 / GHSA-rwrf-2pqf-9j8j, CVE-2026-115563 / GHSA-qx49-fqc8-xw99 (fixed in mcp 1.30.0); wcmatch 8.5.2
   CVE-2026-132276 / GHSA-53pm-wgxf-c6qf (fixed in 11.2). Go (govulncheck -mode=binary): gitleaks v8.30.1 as released
-  pins vulnerable brotli (GO-2026-6888), klauspost/compress (GO-2026-6865), ulikunitz/xz (GO-2025-3922); gosec v2.30.0
+  pins vulnerable brotli (GO-2026-6888), klauspost/compress (GO-2026-6865), ulikunitz/xz (GO-2025-3922),
+  nwaples/rardecode (GO-2025-4020); gosec v2.30.0
   pins golang.org/x/net with GO-2026-7051; Go 1.27.4 builds had GO-2026-7037/7038/7039/7051/7052.
 - **Severity:** CVSS and EPSS not looked up for these ids. CISA KEV catalogue version 2026.12.11 (1826 entries,
   fetched 2026-12-12): none of the six Python CVE ids is listed. The mcp advisories concern network transports and
   OAuth; wcmatch is CPU-only.
 - **Affected:** the toolbox image only (`deploy/Dockerfile.sandbox.lab-toolbox-debian13`).
 - **What changed:** Go: gosec and gitleaks are built from `deploy/lab/gotools` with raised dependencies (brotli
-  v1.2.7, compress v1.20.2, xz v0.5.15, x/net v0.64.0) on Go 1.27.5; govulncheck then reports no vulnerabilities for
+  v1.2.7, compress v1.20.2, xz v0.5.15, rardecode v2.2.0 with mholt/archives v0.1.5, x/net v0.64.0) on Go 1.27.5; govulncheck then reports no vulnerabilities for
   either binary. Python: semgrep 1.189.0 (latest) pins `mcp==1.29.0` exactly and imports it at start-up (removing it
   breaks the CLI, tested), and needs `wcmatch~=8.3`; both stay. Accepted because the mcp code paths (Streamable
   HTTP/SSE server and client transports, bearer-token audience, OAuth client, client outputSchema `$ref` fetching) run

@@ -1918,3 +1918,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_015704Z_gateway_730613a,2026-12-09T01:57:04Z,gateway,730613a,claude/project-thread-j7pi3z,cloud container,pass,1,0,0,Offline lab: gateway /v1/labs + config schema
 2026-12-12_120405Z_gateway_48189ae,2026-12-12T12:04:05Z,gateway,48189ae,,cloud container,pass,13,0,0,Embodied network: gateway full suite + node embodied packages
 2026-12-12_120717Z_embodied-interop_48189ae,2026-12-12T12:07:17Z,embodied-interop,48189ae,,cloud container,pass,,,,Rust nexus-embodb pack-verify accepts the Go commons' skills-only subset
+2026-12-12_134111Z_lab-catalog_ca484ba,2026-12-12T13:41:11Z,lab-catalog,ca484ba,claude/project-thread-iq0mie,cloud container,pass,21,0,0,internal/lab unit tests with the toolbox's real tools on PATH
+2026-12-12_134152Z_offline-lab_ca484ba,2026-12-12T13:41:52Z,offline-lab,ca484ba,claude/project-thread-iq0mie,cloud container,pass,,,,"offline lab e2e with no network: catalogue, plan, scan with 6 toolbox tools, redaction, fail-closed guard"
+2026-12-12_134233Z_offline-lab-main_b74b3d0,2026-12-12T13:42:33Z,offline-lab-main,b74b3d0,main,cloud container,fail,,,,baseline: the new e2e checks against main before the fix (expected to fail)
+2026-12-12_134251Z_lab-toolbox-scan_ca484ba,2026-12-12T13:42:51Z,lab-toolbox-scan,ca484ba,claude/project-thread-iq0mie,cloud container,partial,,,,"toolbox dependency scans: pip-audit (Python lock) and govulncheck (gosec, gitleaks)"

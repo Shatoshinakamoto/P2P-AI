@@ -31,6 +31,8 @@ All added on 2026-12-12 by the tool-integrations thread for Pheonix's tool-catal
 | github.com/andybalholm/brotli | v1.2.7 | raised from the version gitleaks pins | GO-2026-6888 (reachable in gitleaks v8.30.1 as pinned) fixed here |
 | github.com/klauspost/compress | v1.20.2 | raised | GO-2026-6865 fixed here |
 | github.com/ulikunitz/xz | v0.5.15 | raised | GO-2025-3922 fixed here |
+| github.com/nwaples/rardecode/v2 | v2.2.0 | raised | GO-2025-4020 (reachable in a stripped build of gitleaks, found by the recorded scan run) fixed here |
+| github.com/mholt/archives | v0.1.5 | raised so it builds with rardecode v2.2.0 (v0.1.2 does not compile against it) | none |
 | golang.org/x/net | v0.64.0 | raised from the version gosec pins | GO-2026-7051 fixed here |
 | Go toolchain (image `golang:1.27.5-trixie`) | 1.27.5 | builds everything in the image and is gosec's type-checker | Go 1.27.4 builds of both tools had reachable standard-library advisories (GO-2026-7037, -7038, -7039, -7051, -7052), fixed in 1.27.5 |
 
