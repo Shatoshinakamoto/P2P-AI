@@ -357,7 +357,10 @@ class DockerMultiTests(unittest.TestCase):
             "phase both", "stop mock-ollama-b", "phase b-ollama-down",
             "up --no-build --no-deps --wait --wait-timeout 90 -d mock-ollama-b", "stop node-b", "phase b-node-down",
             "up --no-build --no-deps --wait --wait-timeout 90 -d node-b", "phase b-back SMOKE_PEER_B=abc123",
-            "down --volumes --remove-orphans"])
+            # PRC-B-04: the overload phase, then a third node (profile multi3) and its phase.
+            "phase overload",
+            "multi3 up --no-build --no-deps --wait --wait-timeout 120 -d mock-ollama-c node-c", "phase three-nodes",
+            "multi3 down --volumes --remove-orphans"])
         # Every smoke run is --no-deps, so it cannot restart the node a phase stopped.
         for kind, args in calls:
             if kind == "phase":
@@ -367,7 +370,7 @@ class DockerMultiTests(unittest.TestCase):
         code, calls = self.multi(["PEER_B=ABC123", "PEER_B=abc12$", "PEER_B=abc1234"])
         self.assertEqual(code, 1)
         steps = [self.step(c) for c in calls]
-        self.assertEqual(steps[-2:], ["phase both", "down --volumes --remove-orphans"])
+        self.assertEqual(steps[-2:], ["phase both", "multi3 down --volumes --remove-orphans"])
 
     def test_no_build_skips_the_build_and_secrets_stay_off_command_lines(self):
         code, calls = self.multi(["PEER_B=abc123"], build=False)

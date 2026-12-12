@@ -129,7 +129,7 @@ This is an engineering checklist, not a compliance assessment.
 | No Byzantine fault tolerance: the head believes the tail's tokens and the tail believes the head's activations | Verifiable inference is out of scope | Private and trusted profiles; public peers only on explicit opt-in |
 | Worker operators see prompts, activations and KV state in plaintext | No confidential computing | The trust profile warning for public peers |
 | A stolen plan-signing key lets an attacker sign plans | The key is a file, not in an HSM | Owner-only file, separate from the node key, short plan lifetimes, worker-local policy; rotate on suspicion |
-| Model-file TOCTOU: the worker hashes the file by path, then llama.cpp opens it again | llama.cpp loads by path | Read-only model volume in the containers; keep the model directory writable only by the operator |
+| Model-file in-place rewrite: since 2026-12-12 the worker hashes and loads the same open file (a rename or replace of the path no longer matters, `verified_model.hpp`), but a user with write permission can still rewrite the same inode's bytes while it loads; `recheck()` detects this best effort | Same inode cannot be locked against writers on POSIX | Read-only model volume in the containers; keep the model directory writable only by the operator; Windows build denies writers while the handle is open (not yet run) |
 | Logs are not tamper-evident | Out of scope for v0.2 | Forward them to an append-only store |
 | Development secrets in git history (root `.env`, commit 3a6d2fd) | History is not rewritten | Treat those values as public; rotate every deployment that used them |
 

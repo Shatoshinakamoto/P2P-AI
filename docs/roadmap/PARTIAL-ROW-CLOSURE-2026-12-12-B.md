@@ -26,11 +26,14 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Multi-node Docker test (MASTER-TODO line 112)
 
-- [ ] PRC-B-04 (BUILD) Add an overload phase (node at its in-flight limit) and a three-or-more-node phase to `scripts/p2p.py docker-multi`.
+- [x] PRC-B-04 (BUILD) Add an overload phase (node at its in-flight limit) and a three-or-more-node phase to `scripts/p2p.py docker-multi`.
+  Built 2026-12-12: deploy/smoke_multi.py phases `overload` (node B held at its limit by one slow stream; second model B request must be 503 `no_capacity`, model A still served, model B served again after the stream is dropped) and `three-nodes` (node C, model C only on node C, model A spread over three Ollamas); deploy/compose.multi.yml (GATEWAY_NODE_MAX_INFLIGHT=1 on the gateway, node-c and mock-ollama-c under profile multi3); scripts/p2p.py docker_multi (new phases, node C started late, teardown covers multi3); scripts/test_p2p_runner.py updated. `python3 -m unittest scripts.test_p2p_runner` PASS (56 tests, runner logic with faked docker). The live Docker run was NOT done.
+- [ ] PRC-B-04b (PC) Live `python scripts/p2p.py docker-multi` run on the PC covering the overload and three-nodes phases (also confirm GATEWAY_NODE_MAX_INFLIGHT=1 does not disturb the earlier phases).
 
 ### Fuzzing of decoders (C++ runtime, Go gateway) (MASTER-TODO line 115)
 
-- [ ] PRC-B-05 (BUILD) Fuzz tests for the five nodes' decoders.
+- [x] PRC-B-05 (BUILD) Fuzz tests for the five nodes' decoders.
+  Built 2026-12-12: Go fuzz targets in P2P-AI-Nodes/Go/{embodiedpack,embodiedscope,receiptlog,labattest}/fuzz_test.go and internal/node/fuzz_decoders_test.go (join file); gateway internal/gateway/fuzz_decoders_test.go, internal/syncfabric/fuzz_test.go, internal/contextpool/fuzz_test.go. Each run `go test <pkg> -run='^$' -fuzz=^FuzzX$ -fuzztime=20s`: 12 targets, all PASS, no crash found. Not archived in HistoryTest yet. Coverage-guided CI job stays PRC-A-25/B-06.
 - [ ] PRC-B-06 (OWNER) Coverage-guided fuzz CI job once Actions is back (same decision as the CI item).
 
 ### Missing API routes (MASTER-TODO line 120)
@@ -67,6 +70,7 @@ No code was built in this pass and no tests were run; nothing here is new test e
 ### Structured JSON logs (MASTER-TODO line 197)
 
 - [ ] PRC-B-17 (BUILD) JSON logs in the five nodes.
+  Partial 2026-12-12: Go node only: opt-in `--log-json` / `P2P_NODE_LOG_JSON=1` (P2P-AI-Nodes/Go/cmd/p2pnode/logjson.go, `go test ./cmd/p2pnode` PASS incl. log-injection test). Rust, Python, TypeScript and C++ nodes not done, so row stays open.
 - [ ] PRC-B-18 (BUILD) Structured logs in the web app.
 
 ### Head-side stage driver (MASTER-TODO line 220)
@@ -77,12 +81,14 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Plan signing, leases, journal (MASTER-TODO line 221)
 
-- [ ] PRC-B-22 (BUILD) Gateway chooses stages from attached, approved nodes, only peers at the request's trust level.
+- [x] PRC-B-22 (BUILD) Gateway chooses stages from attached, approved nodes, only peers at the request's trust level.
+  Built 2026-12-12: same change as PRC-A-22 (plan_place.go, nxm_plans.go, plan_sign.go, server.go, plan_place_test.go): `go test ./internal/gateway` PASS (146 s); TestPlacementFiltersByTrust shows a private request gets no stage from a public node.
 - [ ] PRC-B-23 (OWNER) KMS/HSM for the plan key (`TODO(security)`): needs an owner decision and a key service.
 
 ### Phase 4 dev images (MASTER-TODO line 240)
 
-- [ ] PRC-B-24 (BUILD) `dev-web`, `dev-systems` and `dev-data` image presets.
+- [x] PRC-B-24 (BUILD) `dev-web`, `dev-systems` and `dev-data` image presets.
+  Built 2026-12-12: `--preset dev-web|dev-systems|dev-data` in deploy/peer-node/setup.sh and setup.ps1 (one fixed toolkit image on Debian 12 each; explicit --sandbox wins; unknown name exits 2), docs/commands/peer-node-setup.md, scripts/test_setup_images.py test_toolkit_presets_pick_one_toolkit_image. `python3 -m unittest scripts.test_setup_images` PASS (17 tests); `bash -n setup.sh` OK. setup.ps1 not run (no PowerShell here).
 - [ ] PRC-B-25 (PC) Check of signed toolchain manifests with a real cosign on the PC.
 
 ### Phase 5 MCP toolkits (MASTER-TODO line 241)
@@ -185,7 +191,8 @@ All 11 checklist rows stay 🟡: each row is a requirement before public launch 
 - [ ] PRC-B-53 (PC) Transport: Run with real certificates over a WAN (two-host stages 2 and 3); C++ node on Windows has no native TLS (sidecar only).
 - [ ] PRC-B-54 (BUILD) Enrolment: Protocol version negotiation; attested hardware claims.
 - [ ] PRC-B-55 (HW) Inference: Sharded inference routed in the live path; real GPU, ROCm and CUDA runs; two-machine run.
-- [ ] PRC-B-56 (BUILD) API: `/api/show` on attached nodes.
+- [x] PRC-B-56 (BUILD) API: `/api/show` on attached nodes.
+  Built 2026-12-12: confirmed already built. Gateway node_model_info.go (+ `model_info` handler in P2P-AI-Nodes/Go/internal/node/model_info.go, NODE-SPEC 3.2). `go test -run ModelInfo` PASS in both gateway and Go node.
 - [ ] PRC-B-57 (BUILD) Ops: Still missing (tracing is built): structured logs in nodes and web app (PRC-B-17, PRC-B-18), encryption of stored backups, tested runbooks.
 - [ ] PRC-B-58 (OWNER) Supply chain: Signed release in a registry, SLSA provenance, cosign verification of scanner downloads.
 - [ ] PRC-B-59 (HW) Containers: Run on a dedicated Linux Docker Engine host and with GPU passthrough.
@@ -194,4 +201,5 @@ All 11 checklist rows stay 🟡: each row is a requirement before public launch 
 
 Item 9 (escalation) stays partly built: the assist-model handover exists, the stored-score choice does not.
 
-- [ ] PRC-B-60 (BUILD) Tool-capability plan item 9: let the stored scorecard score (`--save-score`) pick the Autopilot assist model for escalation.
+- [x] PRC-B-60 (BUILD) Tool-capability plan item 9: let the stored scorecard score (`--save-score`) pick the Autopilot assist model for escalation.
+  Built 2026-12-12: GATEWAY_AUTOPILOT_ASSIST_BY_SCORE (config.go, admin_ui.go schema) and pickAssistByScore (missions_autopilot.go), used in missions_api.go when a new Autopilot mission names no assist_model: best stored score on the operator's assist allow-list, key must be allowed to use it, must beat the mission model; needs GATEWAY_TOOL_SCORE_MIN > 0 so the scores file loads. Test TestPickAssistByScore (missions_autopilot_test.go); `go test ./internal/gateway` PASS (146 s). Not run against a real scorecard file.

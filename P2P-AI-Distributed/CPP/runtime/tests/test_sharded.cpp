@@ -836,6 +836,106 @@ int main() {
     CHECK(!ch.bind_session(10).ok() && ch.session_id() == 9);
   }
 
+  // --- PRC-D-03: activation compression, negotiated per session (default off) ---------------------------------------
+  // The tail announces support in its SIGNED Ack; the head compresses only if it also opted in. Every case checks the
+  // generated tokens equal the local reference, so compression never changes results.
+  {
+    std::vector<int32_t> big_prompt;
+    for (int i = 0; i < 200; ++i) big_prompt.push_back(7 + (i % 3));  // 200 rows -> ~6.4 KB body, compressible
+    const auto want = local_reference(big_prompt, 3);
+    struct ZCase { const char* name; bool tail_accepts; CompressionAlgorithm head_algo; bool expect_negotiated; };
+    const ZCase cases[] = {
+        {"default off both sides", false, CompressionAlgorithm::NONE, false},
+        {"head offers, tail refuses", false, CompressionAlgorithm::ZSTD, false},
+        {"tail accepts, head does not offer", true, CompressionAlgorithm::NONE, false},
+        {"both on, zstd", true, CompressionAlgorithm::ZSTD, true},
+        {"both on, lz4", true, CompressionAlgorithm::LZ4, true},
+    };
+    uint64_t sid = 7000;
+    for (const auto& c : cases) {
+      ++sid;
+      MockStage tail(2, 4), head(0, 2);
+      auto plan = r.plan(700 + sid, sid, 4, 2, Rig::digest());
+      auto scfg = r.server_cfg(&tail, sid);
+      scfg.accept_activation_compression = c.tail_accepts;
+      ServerThread srv(scfg);
+      auto hcfg = r.head_cfg(&head, plan);
+      hcfg.activation_compression = c.head_algo;
+      hcfg.activation_compression_min_bytes = 64;
+      auto ch = make_channel(dial(srv.port), sid, hcfg.limits);
+      StageHead sh(hcfg);
+      auto g = sh.generate(ch, big_prompt, 3, [](int32_t) { return false; });
+      srv.join();
+      const bool ok = g.ok() && g.value().tokens == want;
+      if (!ok) std::printf("  compression case '%s' failed: %s\n", c.name, g.ok() ? "token mismatch" : to_string(g.error().code));
+      CHECK(ok);
+      CHECK(sh.compression_negotiated() == c.expect_negotiated);
+      if (c.expect_negotiated) CHECK(sh.compressed_frames_sent() >= 1);   // the 200-row prefill really went compressed
+      else CHECK(sh.compressed_frames_sent() == 0);
+      CHECK(srv.result.ok());
+    }
+    // A compressed frame to a tail that did NOT announce support is refused (deny by default).
+    {
+      MockStage tail(2, 4), head(0, 2);
+      const uint64_t id = 7100;
+      auto plan = r.plan(7100, id, 4, 2, Rig::digest());
+      ServerThread srv(r.server_cfg(&tail, id));  // accept_activation_compression = false
+      auto hcfg = r.head_cfg(&head, plan);
+      auto ch = make_channel(dial(srv.port), id, hcfg.limits);
+      StageHead sh(hcfg);
+      CHECK(sh.open(ch).ok());
+      CompressionEngine eng; CompressionConfig cc; cc.min_compress_bytes = 0;
+      auto body = encode_activation(0, 1, 8, std::vector<float>(8, 1.f));
+      auto z = eng.compress(body.data(), body.size(), CompressionAlgorithm::NONE, cc);
+      CHECK(z.ok());
+      CHECK(ch.send_frame(MsgType::CompressedActivation, 1,
+                          seal_message(r.a, StageDir::HeadToTail, MsgType::CompressedActivation, id, 1, plan_hash(plan), z.value().data)).ok());
+      srv.join();
+      CHECK(!srv.result.ok() && err_is(srv.result.error(), ErrorCode::InvalidTransition));
+      CHECK(tail.pos == 0);
+    }
+    // Decompression bomb: validly signed, tail accepts compression, 40 MiB of zeros in a few KB. Refused, no compute.
+    {
+      MockStage tail(2, 4), head(0, 2);
+      const uint64_t id = 7200;
+      auto plan = r.plan(7200, id, 4, 2, Rig::digest());
+      auto scfg = r.server_cfg(&tail, id);
+      scfg.accept_activation_compression = true;
+      ServerThread srv(scfg);
+      auto hcfg = r.head_cfg(&head, plan);
+      auto ch = make_channel(dial(srv.port), id, hcfg.limits);
+      StageHead sh(hcfg);
+      CHECK(sh.open(ch).ok());
+      CompressionEngine eng; CompressionConfig cc; cc.min_compress_bytes = 0;
+      std::vector<uint8_t> zeros(40u << 20, 0);
+      auto z = eng.compress(zeros.data(), zeros.size(), CompressionAlgorithm::ZSTD, cc);
+      CHECK(z.ok() && z.value().data.size() < (1u << 20));
+      CHECK(ch.send_frame(MsgType::CompressedActivation, 1,
+                          seal_message(r.a, StageDir::HeadToTail, MsgType::CompressedActivation, id, 1, plan_hash(plan), z.value().data)).ok());
+      srv.join();
+      CHECK(!srv.result.ok());
+      CHECK(tail.pos == 0);
+    }
+    // The frame type is inside the signature: a plain-signed body relabelled as compressed is a BadSignature.
+    {
+      MockStage tail(2, 4), head(0, 2);
+      const uint64_t id = 7300;
+      auto plan = r.plan(7300, id, 4, 2, Rig::digest());
+      auto scfg = r.server_cfg(&tail, id);
+      scfg.accept_activation_compression = true;
+      ServerThread srv(scfg);
+      auto hcfg = r.head_cfg(&head, plan);
+      auto ch = make_channel(dial(srv.port), id, hcfg.limits);
+      StageHead sh(hcfg);
+      CHECK(sh.open(ch).ok());
+      auto body = encode_activation(0, 1, 8, std::vector<float>(8, 1.f));
+      CHECK(ch.send_frame(MsgType::CompressedActivation, 1,
+                          seal_message(r.a, StageDir::HeadToTail, MsgType::Activation, id, 1, plan_hash(plan), body)).ok());
+      srv.join();
+      CHECK(!srv.result.ok() && err_is(srv.result.error(), ErrorCode::BadSignature));
+    }
+  }
+
   std::printf("test_sharded: %d passed, %d failed\n", g_pass, g_fail);
   return g_fail ? 1 : 0;
 }

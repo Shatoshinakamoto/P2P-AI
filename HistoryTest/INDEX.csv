@@ -1919,6 +1919,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_120405Z_gateway_48189ae,2026-12-12T12:04:05Z,gateway,48189ae,,cloud container,pass,13,0,0,Embodied network: gateway full suite + node embodied packages
 2026-12-12_120717Z_embodied-interop_48189ae,2026-12-12T12:07:17Z,embodied-interop,48189ae,,cloud container,pass,,,,Rust nexus-embodb pack-verify accepts the Go commons' skills-only subset
 2026-12-12_123635Z_gateway_1735f04,2026-12-12T12:36:35Z,gateway,1735f04,,cloud container,pass,10,0,4,Gateway Go package after Windows-only test fixes
+2026-12-12_123800Z_node-go_b74b3d0,2026-12-12T12:38:00Z,node-go,b74b3d0,,cloud container,pass,23,0,7,"Go node: fuzz seeds, JSON logs"
+2026-12-12_123859Z_gateway_b74b3d0,2026-12-12T12:38:59Z,gateway,b74b3d0,,cloud container,pass,10,0,4,"Go gateway: trust-level stages, plan re-place, fuzz seeds, assist-by-score"
+2026-12-12_124145Z_distributed-cpp_b74b3d0,2026-12-12T12:41:45Z,distributed-cpp,b74b3d0,,cloud container,fail,,,,"C++ runtime: verified_model TOCTOU, cluster_runtime, compression"
+2026-12-12_124145Z_scripts_b74b3d0,2026-12-12T12:41:45Z,scripts,b74b3d0,,cloud container,pass,73,0,0,p2p runner + setup image presets
+2026-12-12_124508Z_distributed-cpp_b74b3d0,2026-12-12T12:45:08Z,distributed-cpp,b74b3d0,,cloud container,pass,,,,C++ runtime ctest (rerun with lz4/sodium CMake config shims for Debian packages)
 2026-12-12_125014Z_codexbox-linux_0aac111,2026-12-12T12:50:14Z,codexbox-linux,0aac111,,cloud container,pass,,,,p2p-codexbox-linux unit tests + clippy with --codex-cli
 2026-12-12_125015Z_codexbox-linux_0aac111,2026-12-12T12:50:15Z,codexbox-linux,0aac111,,cloud container,pass,,,,"Installed Codex CLI 0.177.3 as the codex-linux stage, non-root e2e"
 2026-12-12_125028Z_node-go_0aac111,2026-12-12T12:50:28Z,node-go,0aac111,,cloud container,pass,4,0,0,Go node module + real codex-linux helper tests after the installed-CLI opt-in

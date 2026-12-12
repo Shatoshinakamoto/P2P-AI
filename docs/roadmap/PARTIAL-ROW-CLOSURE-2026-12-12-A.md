@@ -36,11 +36,13 @@ credential. No code was built in this pass and no tests were run; nothing here i
 - [ ] PRC-A-19 (PC) Playwright run across the other node images plus streaming/job-record browser assertions.
 - [ ] PRC-A-20 (HW) macOS hardware runs.
 - [ ] PRC-A-21 (PC) Docker run with a real embedding model.
-- [ ] PRC-A-22 (BUILD) Choose stages from approved peers at the request's trust level; wire the plan journal into the scheduler so an expired lease is re-placed.
+- [x] PRC-A-22 (BUILD) Choose stages from approved peers at the request's trust level; wire the plan journal into the scheduler so an expired lease is re-placed.
+  Built 2026-12-12: P2P-AI-Gateways/Go/internal/gateway/plan_place.go (new: Registry.TrustOfPeer, PlanJournal.Expired, Gateway.replaceExpiredPlans), plan_sign.go (journal line now keeps stages, trust, auto, supersedes; adminSignPlanMeta), nxm_plans.go (stage candidates only from attached, still-approved peers whose node level meets the request's level = key min_trust raised by X-P2P-Trust; no lower-level fallback), server.go (maintainLoop calls replaceExpiredPlans, so an expired auto plan is re-placed once with a fresh plan, and a gap leaves it pending); tests plan_place_test.go. `go test ./internal/gateway` PASS (146 s); new tests TestPlacementFiltersByTrust, TestExpiredLeaseIsReplaced, TestReplacementWaitsForEligiblePeer PASS. Only auto-placed plans (POST /v1/admin/plans/auto) are re-placed; hand-written plans are not. Not archived in HistoryTest yet. Real-fleet run not done.
 - [ ] PRC-A-23 (OWNER) KMS/HSM custody for the plan-signing key (`TODO(security)`).
 - [ ] PRC-A-24 (HW) CUDA/ROCm/Metal per-backend runners.
 - [ ] PRC-A-25 (OWNER) GitHub Actions CI gating (minutes exhausted since 2026-11-02); includes a coverage-guided fuzz CI job.
-- [ ] PRC-A-26 (BUILD) Go node fuzz targets.
+- [x] PRC-A-26 (BUILD) Go node fuzz targets.
+  Built 2026-12-12: Go fuzz targets in P2P-AI-Nodes/Go/{embodiedpack,embodiedscope,receiptlog,labattest}/fuzz_test.go and internal/node/fuzz_decoders_test.go (join file); gateway internal/gateway/fuzz_decoders_test.go, internal/syncfabric/fuzz_test.go, internal/contextpool/fuzz_test.go. Each run `go test <pkg> -run='^$' -fuzz=^FuzzX$ -fuzztime=20s`: 12 targets, all PASS, no crash found. Not archived in HistoryTest yet. Coverage-guided CI job stays PRC-A-25/B-06.
 
 ## Left partial (still `[~]` in NEXT_TODO.md, with reason)
 

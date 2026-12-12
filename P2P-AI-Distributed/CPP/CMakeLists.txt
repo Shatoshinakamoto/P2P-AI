@@ -203,9 +203,9 @@ endif()
 # ---- Library ------------------------------------------------------------------------
 set(P2PGPU_SOURCES
   runtime/src/gguf.cpp runtime/src/llama_adapter.cpp runtime/src/tcp_channel.cpp
-  runtime/src/cluster_planner.cpp runtime/src/prompt_verifier.cpp runtime/src/compression.cpp
+  runtime/src/cluster_planner.cpp runtime/src/cluster_runtime.cpp runtime/src/prompt_verifier.cpp runtime/src/compression.cpp
   runtime/src/ed25519_verifier.cpp runtime/src/control_plane.cpp runtime/src/gguf_cpu_backend.cpp
-  runtime/src/backend_registry.cpp runtime/src/gguf_inference.cpp
+  runtime/src/backend_registry.cpp runtime/src/verified_model.cpp runtime/src/gguf_inference.cpp
   runtime/src/stage_protocol.cpp runtime/src/ggml_stage.cpp)
 if(P2PGPU_MTLS)
   # mTLS transport, tail-stage worker and head-side driver building blocks. POSIX and Windows (Winsock and
@@ -328,6 +328,14 @@ p2pgpu_harden(smoke)
 add_executable(test_inference runtime/tests/test_inference.cpp)
 target_link_libraries(test_inference PRIVATE p2pgpu_runtime)
 p2pgpu_harden(test_inference)
+# PRC-D-06: hash and load the same open model file (CWE-367).
+add_executable(test_verified_model runtime/tests/test_verified_model.cpp)
+target_link_libraries(test_verified_model PRIVATE p2pgpu_runtime)
+p2pgpu_harden(test_verified_model)
+# PRC-D-02 / PRC-D-04: cluster plan path and prompt-verified message ladder.
+add_executable(test_cluster_runtime runtime/tests/test_cluster_runtime.cpp)
+target_link_libraries(test_cluster_runtime PRIVATE p2pgpu_runtime)
+p2pgpu_harden(test_cluster_runtime)
 add_executable(infer_cli runtime/src/infer_cli.cpp)
 target_link_libraries(infer_cli PRIVATE p2pgpu_runtime)
 p2pgpu_harden(infer_cli)
@@ -337,6 +345,8 @@ add_test(NAME runtime_unit COMMAND test_runtime)
 add_test(NAME integration COMMAND test_integration)
 add_test(NAME backend_selection COMMAND test_backend)
 add_test(NAME gguf_inference_boundaries COMMAND test_inference)
+add_test(NAME verified_model_toctou COMMAND test_verified_model)
+add_test(NAME cluster_runtime COMMAND test_cluster_runtime)
 # Configure-time availability tests: re-configure this project in a scratch dir with each GPU option ON and assert
 # the outcome matches the host (explicit FATAL_ERROR when the SDK is absent; "SKIPPED" when it is present, since a
 # full vendor build is out of scope for a unit test). Needs no network: the llama block fails before any fetch.

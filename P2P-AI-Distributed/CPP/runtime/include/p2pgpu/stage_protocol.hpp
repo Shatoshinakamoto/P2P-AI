@@ -28,6 +28,7 @@
 #include <set>
 #include <string>
 #include <vector>
+#include "compression.hpp"
 #include "control_plane.hpp"
 #include "ed25519_verifier.hpp"
 #include "execution_plan.hpp"
@@ -141,6 +142,10 @@ struct StageServerConfig {
   // signature are verified. Session id 0 itself is never valid on the wire in worker mode.
   uint64_t expected_session_id = 0;
   std::string ledger_path;                 // optional persistent plan ledger
+  // PRC-D-03: accept CompressedActivation frames from the head in this session. Default OFF (safe: the Ack stays
+  // the legacy 8 bytes and a compressed frame is refused). When true the signed Ack carries a ninth byte (1) that
+  // announces it; the head then MAY compress. Decompression is bounded by the activation size limits (CWE-409).
+  bool accept_activation_compression = false;
   bool allow_plaintext_dev_only = false;   // INSECURE -- DEV ONLY: permit unencrypted transports
   int recv_timeout_ms = 10000;
   int send_timeout_ms = kDefaultSendTimeoutMs;  // per frame; a stalled head cannot block the tail (CWE-400)
@@ -182,6 +187,10 @@ struct StageHeadConfig {
   bool allow_plaintext_dev_only = false;
   int recv_timeout_ms = 10000;
   int send_timeout_ms = kDefaultSendTimeoutMs;  // per frame (CWE-400)
+  // PRC-D-03: compress activation bodies with this codec IF the tail's signed Ack announced support. Default
+  // NONE = never compress. A tail that did not announce support is never sent a compressed frame.
+  CompressionAlgorithm activation_compression = CompressionAlgorithm::NONE;
+  uint32_t activation_compression_min_bytes = 1024;  // smaller bodies go out uncompressed
 };
 
 struct StageGeneration {
@@ -212,6 +221,13 @@ class StageHead {
   uint64_t seq_ = 0;
   uint32_t n_past_ = 0;
   uint64_t remote_steps_ = 0;
+  bool tail_accepts_compression_ = false;  // set from the tail's signed Ack in open()
+ public:
+  // Test/diagnostic: did the session negotiate compression, and how many frames went out compressed?
+  bool compression_negotiated() const { return tail_accepts_compression_ && cfg_.activation_compression != CompressionAlgorithm::NONE; }
+  uint64_t compressed_frames_sent() const { return compressed_sent_; }
+ private:
+  uint64_t compressed_sent_ = 0;
 };
 
 }  // namespace p2pgpu

@@ -36,6 +36,7 @@
 644 P2P-AI-Gateways/Go/internal/contextpool/contextpool_test.go
 644 P2P-AI-Gateways/Go/internal/contextpool/deps.go
 644 P2P-AI-Gateways/Go/internal/contextpool/deps_test.go
+644 P2P-AI-Gateways/Go/internal/contextpool/fuzz_test.go
 644 P2P-AI-Gateways/Go/internal/contextpool/index.go
 644 P2P-AI-Gateways/Go/internal/contextpool/large_repo_test.go
 644 P2P-AI-Gateways/Go/internal/contextpool/sizes.go
@@ -250,6 +251,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/foreman_tests_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/format_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/format_tools_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/fuzz_decoders_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/fuzz_inputs_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/gateway_close_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/gateway_sandbox.go
@@ -403,6 +405,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/patch_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/phase_routing.go
 644 P2P-AI-Gateways/Go/internal/gateway/phase_routing_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/plan_place.go
+644 P2P-AI-Gateways/Go/internal/gateway/plan_place_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/plan_sign.go
 644 P2P-AI-Gateways/Go/internal/gateway/plan_sign_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/platform_caps.go
@@ -563,6 +567,7 @@
 644 P2P-AI-Gateways/Go/internal/syncfabric/crdt.go
 644 P2P-AI-Gateways/Go/internal/syncfabric/doc.go
 644 P2P-AI-Gateways/Go/internal/syncfabric/envelope.go
+644 P2P-AI-Gateways/Go/internal/syncfabric/fuzz_test.go
 644 P2P-AI-Gateways/Go/internal/syncfabric/hlc.go
 644 P2P-AI-Gateways/Go/internal/syncfabric/merkle.go
 644 P2P-AI-Gateways/Go/internal/syncfabric/syncfabric_test.go
@@ -584,6 +589,8 @@
 644 P2P-AI-Nodes/Go/cmd/p2pegress/socket.go
 644 P2P-AI-Nodes/Go/cmd/p2pegress/socket_test.go
 644 P2P-AI-Nodes/Go/cmd/p2plab/main.go
+644 P2P-AI-Nodes/Go/cmd/p2pnode/logjson.go
+644 P2P-AI-Nodes/Go/cmd/p2pnode/logjson_test.go
 644 P2P-AI-Nodes/Go/cmd/p2pnode/main.go
 644 P2P-AI-Nodes/Go/cmd/p2preach/main.go
 644 P2P-AI-Nodes/Go/cmd/p2preach/main_test.go
@@ -607,9 +614,11 @@
 644 P2P-AI-Nodes/Go/cmd/p2pweb/native_test.go
 644 P2P-AI-Nodes/Go/embodiedpack/embodiedpack.go
 644 P2P-AI-Nodes/Go/embodiedpack/embodiedpack_test.go
+644 P2P-AI-Nodes/Go/embodiedpack/fuzz_test.go
 644 P2P-AI-Nodes/Go/embodiedpack/testdata/pack-vector.json
 644 P2P-AI-Nodes/Go/embodiedscope/embodiedscope.go
 644 P2P-AI-Nodes/Go/embodiedscope/embodiedscope_test.go
+644 P2P-AI-Nodes/Go/embodiedscope/fuzz_test.go
 644 P2P-AI-Nodes/Go/go.mod
 644 P2P-AI-Nodes/Go/go.sum
 644 P2P-AI-Nodes/Go/internal/composebroker/compat.go
@@ -685,6 +694,7 @@
 644 P2P-AI-Nodes/Go/internal/node/foreman_guard.go
 644 P2P-AI-Nodes/Go/internal/node/foreman_guard_test.go
 644 P2P-AI-Nodes/Go/internal/node/foreman_test.go
+644 P2P-AI-Nodes/Go/internal/node/fuzz_decoders_test.go
 644 P2P-AI-Nodes/Go/internal/node/gateway_proxy_test.go
 644 P2P-AI-Nodes/Go/internal/node/gpu.go
 644 P2P-AI-Nodes/Go/internal/node/httpc.go
@@ -920,11 +930,13 @@
 644 P2P-AI-Nodes/Go/internal/webrunner/htmltext_test.go
 644 P2P-AI-Nodes/Go/internal/webrunner/route.go
 644 P2P-AI-Nodes/Go/internal/webrunner/server.go
+644 P2P-AI-Nodes/Go/labattest/fuzz_test.go
 644 P2P-AI-Nodes/Go/labattest/labattest.go
 644 P2P-AI-Nodes/Go/lanfind/lanfind.go
 644 P2P-AI-Nodes/Go/lanfind/lanfind_test.go
 755 P2P-AI-Nodes/Go/p2psandbox
 644 P2P-AI-Nodes/Go/reachagent/reachagent.go
+644 P2P-AI-Nodes/Go/receiptlog/fuzz_test.go
 644 P2P-AI-Nodes/Go/receiptlog/receiptlog.go
 644 P2P-AI-Nodes/Go/receiptlog/receiptlog_test.go
 644 P2P-AI-Nodes/Go/receiptlog/testdata/receipt-log-vector.json
