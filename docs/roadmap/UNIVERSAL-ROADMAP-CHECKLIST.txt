@@ -1068,37 +1068,41 @@ Format: [state] source:line (kind) text
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:39 (checkbox) PRC-F-09 (BUILD) Version negotiation in the stage Open (the gateway/node HTTP side is built, PRC-B-54). Built 2026-12-12: signed `P2SV` range trailer in the st…
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:40 (checkbox) PRC-F-10 (BUILD) Streaming tokens to the caller over the network. Built 2026-12-12: per-token `on_token` hook (`stage_protocol.hpp`), serve `RUNS` with bounded…
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:41 (checkbox) PRC-F-11 (BUILD) Cancellation from the caller over the network. Built 2026-12-12: cancel from the caller wired end to end: `stage_head_main.cpp` (SIGINT/SIGTER…
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:44 (checkbox) PRC-F-12 (BUILD, P2P-AI-IDE) I6 extensions.
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:45 (checkbox) PRC-F-13 (BUILD, P2P-AI-IDE) I7 TandemForge engine.
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:46 (checkbox) PRC-F-14 (BUILD, P2P-AI-IDE) The VS Code extension side track.
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:44 (checkbox) PRC-F-12 (BUILD, P2P-AI-IDE) I6 extensions. Built (already, before 2026-12-12) in P2P-AI-IDE I6; remaining live Open VSX install/webview check is PC (IDE ROADM…
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:45 (checkbox) PRC-F-13 (BUILD, P2P-AI-IDE) I7 TandemForge engine. Built (already) in P2P-AI-IDE I7; remaining TandemForge real-model run is PC (IDE ROADMAP).
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:46 (checkbox) PRC-F-14 (BUILD, P2P-AI-IDE) The VS Code extension side track. Built (already) in P2P-AI-IDE; remaining VSCodium run is PC (IDE ROADMAP I8g).
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:50 (checkbox) PRC-F-15 (BUILD) E0b: advert fields `offers` and `tls_pin_sha256` in the IDE, TandemForge and Nexus parsers, shared vectors.
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:51 (checkbox) PRC-F-16 (BUILD) E6: P2P-AI core crate and setup pages shared as packages; NEXUS Desktop "P2P-AI Network" pages (needs the X3 and X5 choices, OWNER).
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:52 (checkbox) PRC-F-17 (BUILD) E7: NEXUS Desktop gateway and both roles, all 15 pages, sidecar binaries in the installers.
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:53 (checkbox) PRC-F-18 (BUILD, PC) E8: dynamic re-slicing between sessions, more than two stages, two machines (S4).
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:54 (checkbox) PRC-F-19 (BUILD) E9d: shared `.nxu` training (X4 choice, OWNER).
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:55 (checkbox) PRC-F-20 (BUILD) E10: Nexus swarm protocol, gateway swarm grants, `nexus-swarm` engine, MoE expert slices across nodes.
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:56 (checkbox) PRC-F-21 (BUILD) E11: NEXUS automatic peering and model sharing on its own network, opt-in.
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:57 (checkbox) PRC-F-22 (OWNER) Upstream asks U1 to U3 in nexus-engine.
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:60 (checkbox) PRC-F-23 (BUILD, P2P-AI-IDE) M7: IDE Dev-Orchestrator (sidecar, slot board, sandbox pages).
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:61 (checkbox) PRC-F-24 (BUILD, P2P-AI-IDE) IDE Routing pages.
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:62 (checkbox) PRC-F-25 (BUILD, P2P-AI-IDE) M8 macOS sandbox in the IDE and M12 IDE Codex runner.
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:63 (checkbox) PRC-F-26 (HW) `codex-macos` backend (needs a Mac).
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:64 (checkbox) PRC-F-27 (PC) One full PC local-ci pass of the merged M-work.
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:67 (checkbox) PRC-F-28 (BUILD) R-3: split the gateway package along trust lines (`registry`, `sched`, `attach`, `api`, `agent`, `federation`, `master`) (ADR-051).
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:69 (checkbox) PRC-F-28a (BUILD) R-3: `internal/registry` (`Registry`, `Node`, `Config`, `routeSnapshot`, reputation; export fields behind accessors).
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:70 (checkbox) PRC-F-28b (BUILD) R-3: `internal/attach` (`node_attach`, heartbeats, streams) on top of `registry` and `sched`.
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:71 (checkbox) PRC-F-28c (BUILD) R-3: `internal/api` (`api_*` endpoints, auth, rate limits).
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:72 (checkbox) PRC-F-28d (BUILD) R-3: `internal/agent` (`agent_runs*`, tools, missions); then grow `federation` and `master` from leaf slices to the full hub/member and grant…
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:73 (checkbox) PRC-F-29 (BUILD) R-4: a node `jobstream` type owns the ADR-048 changes (ADR-051).
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:78 (checkbox) PRC-F-30 (BUILD) Limits: carry the limits of HTTP-registered nodes across Redis replicas (PRC-B-52 note).
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:79 (checkbox) PRC-F-31 (BUILD) Ops: OpenTelemetry tracing from the website and from federation members.
-[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:80 (checkbox) PRC-F-32 (BUILD) Enrolment: C++ node sends `protocol_min/max` (the one-line change of PRC-B-54, not built). Built 2026-12-12: `P2P-AI-Nodes/CPP/src/node.cpp` a…
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:81 (checkbox) PRC-F-33 (BUILD) Transport: native TLS in the C++ node on Windows (today a TLS sidecar), or retire the node (ADR-034).
-[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:108 (checkbox) PRC-F-35 (BUILD) Monthly request caps and per-project caps in the Go gateway (token caps per key exist).
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:110 (checkbox) PRC-F-36 (PC) A live flood and abuse run (OWASP ZAP or the load test with hostile clients) against the Docker stack.
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:111 (checkbox) PRC-F-37 (BUILD) Prompt/response drift check and redundant sampling for shard stage output (the canary and duplicate checks cover public nodes only).
-[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:113 (checkbox) PRC-F-38 (BUILD) Pre-check of a cap with a token estimate before dispatch (not found in the code on 2026-12-12); reconcile after completion exists.
-[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:115 (checkbox) PRC-F-39 (BUILD) ASan and UBSan run of the C++ test suite, archived in `HistoryTest/`. Built 2026-12-12: CMake option `P2PGPU_SANITIZE` (`P2P-AI-Distributed/CP…
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:51 (checkbox) PRC-F-16 (BUILD) E6: P2P-AI core crate and setup pages shared as packages; NEXUS Desktop "P2P-AI Network" pages (needs the X3 and X5 choices, OWNER). Built 202…
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:52 (checkbox) PRC-F-16a (BUILD) Shared page package cut in P2P-AI (its pages are tied to Tauri; NEXUS pages are native today).
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:53 (checkbox) PRC-F-17 (BUILD) E7: NEXUS Desktop gateway and both roles, all 15 pages, sidecar binaries in the installers. Built 2026-12-12 in nexus-engine (231337a5..74e0b6…
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:54 (checkbox) PRC-F-17a (PC) NEXUS Desktop P2P-AI Network screen check in the real shell and signed installers with sidecars.
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:55 (checkbox) PRC-F-18 (BUILD, PC) E8: dynamic re-slicing between sessions, more than two stages, two machines (S4).
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:56 (checkbox) PRC-F-19 (BUILD) E9d: shared `.nxu` training (X4 choice, OWNER).
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:57 (checkbox) PRC-F-20 (BUILD) E10: Nexus swarm protocol, gateway swarm grants, `nexus-swarm` engine, MoE expert slices across nodes.
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:58 (checkbox) PRC-F-21 (BUILD) E11: NEXUS automatic peering and model sharing on its own network, opt-in.
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:59 (checkbox) PRC-F-22 (OWNER) Upstream asks U1 to U3 in nexus-engine.
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:62 (checkbox) PRC-F-23 (BUILD, P2P-AI-IDE) M7: IDE Dev-Orchestrator (sidecar, slot board, sandbox pages). Built 2026-12-12 in P2P-AI-IDE: core/src/dev_orch.rs + Tauri devorc…
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:63 (checkbox) PRC-F-24 (BUILD, P2P-AI-IDE) IDE Routing pages. Built 2026-12-12 in P2P-AI-IDE: core/src/routing_pages.rs + Tauri routing_pages_* + RoutingPagesView (opt-in), …
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:64 (checkbox) PRC-F-25 (BUILD, P2P-AI-IDE) M8 macOS sandbox in the IDE and M12 IDE Codex runner. Built 2026-12-12 in P2P-AI-IDE: core/src/codexbox.rs (macOS Seatbelt profile…
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:65 (checkbox) PRC-F-25a (HW) Live run of the IDE macOS sandbox and Codex runner on a Mac.
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:66 (checkbox) PRC-F-25b (BUILD) Windows sidecar launch for the IDE Dev-Orchestrator.
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:67 (checkbox) PRC-F-26 (HW) `codex-macos` backend (needs a Mac).
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:68 (checkbox) PRC-F-27 (PC) One full PC local-ci pass of the merged M-work.
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:71 (checkbox) PRC-F-28 (BUILD) R-3: split the gateway package along trust lines (`registry`, `sched`, `attach`, `api`, `agent`, `federation`, `master`) (ADR-051).
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:73 (checkbox) PRC-F-28a (BUILD) R-3: `internal/registry` (`Registry`, `Node`, `Config`, `routeSnapshot`, reputation; export fields behind accessors).
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:74 (checkbox) PRC-F-28b (BUILD) R-3: `internal/attach` (`node_attach`, heartbeats, streams) on top of `registry` and `sched`.
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:75 (checkbox) PRC-F-28c (BUILD) R-3: `internal/api` (`api_*` endpoints, auth, rate limits).
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:76 (checkbox) PRC-F-28d (BUILD) R-3: `internal/agent` (`agent_runs*`, tools, missions); then grow `federation` and `master` from leaf slices to the full hub/member and grant…
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:77 (checkbox) PRC-F-29 (BUILD) R-4: a node `jobstream` type owns the ADR-048 changes (ADR-051).
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:82 (checkbox) PRC-F-30 (BUILD) Limits: carry the limits of HTTP-registered nodes across Redis replicas (PRC-B-52 note).
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:83 (checkbox) PRC-F-31 (BUILD) Ops: OpenTelemetry tracing from the website and from federation members.
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:84 (checkbox) PRC-F-32 (BUILD) Enrolment: C++ node sends `protocol_min/max` (the one-line change of PRC-B-54, not built). Built 2026-12-12: `P2P-AI-Nodes/CPP/src/node.cpp` a…
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:85 (checkbox) PRC-F-33 (BUILD) Transport: native TLS in the C++ node on Windows (today a TLS sidecar), or retire the node (ADR-034).
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:112 (checkbox) PRC-F-35 (BUILD) Monthly request caps and per-project caps in the Go gateway (token caps per key exist).
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:114 (checkbox) PRC-F-36 (PC) A live flood and abuse run (OWASP ZAP or the load test with hostile clients) against the Docker stack.
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:115 (checkbox) PRC-F-37 (BUILD) Prompt/response drift check and redundant sampling for shard stage output (the canary and duplicate checks cover public nodes only).
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:117 (checkbox) PRC-F-38 (BUILD) Pre-check of a cap with a token estimate before dispatch (not found in the code on 2026-12-12); reconcile after completion exists.
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:119 (checkbox) PRC-F-39 (BUILD) ASan and UBSan run of the C++ test suite, archived in `HistoryTest/`. Built 2026-12-12: CMake option `P2PGPU_SANITIZE` (`P2P-AI-Distributed/CP…
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-G.md:19 (checkbox) PRC-G-01 (BUILD) R-001, R-066: macOS and Linux node and Node Manager packages, following the Windows installer recipe (`P2P-AI-Nodes/Python/packaging/windows/`…
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-G.md:20 (checkbox) PRC-G-02 (BUILD) R-001: a node that finds the assigned model missing pulls it itself (digest-checked), instead of requiring Ollama to hold it already. Built 20…
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-G.md:21 (checkbox) PRC-G-03 (BUILD) R-066: launch-test or delete the Tkinter prototype `P2P-AI-Nodes/Python/gui/worker_gui.py` (never launched). Built 2026-12-12: deleted `P2P-AI…
