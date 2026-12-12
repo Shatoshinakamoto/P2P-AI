@@ -1931,3 +1931,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_125428Z_web_0a7055b,2026-12-12T12:54:28Z,web,0a7055b,,cloud container,pass,,,,Web: vitest + tsc incl. structured log
 2026-12-12_125452Z_toolkits_0a7055b,2026-12-12T12:54:52Z,toolkits,0a7055b,,cloud container,pass,,,,"Toolkit property fuzz (fixed seed, not coverage-guided)"
 2026-12-12_125515Z_node-ts_bb5f4e8,2026-12-12T12:55:15Z,node-ts,bb5f4e8,,cloud container,pass,,,,"TS node: npm test (tsc + node --test, all suites incl. logjson)"
+2026-12-12_130731Z_gateway_c7c4fd1,2026-12-12T13:07:31Z,gateway,c7c4fd1,,cloud container,pass,1,0,0,Gateway full unit suite with GATEWAY_REACH_MODE (PRC-B-38)
+2026-12-12_130731Z_node-go_c7c4fd1,2026-12-12T13:07:31Z,node-go,c7c4fd1,,cloud container,pass,3,0,0,"Go node, reach dialer and p2preach suites with reach_mode and net=lan|wan (PRC-B-38)"
+2026-12-12_130937Z_desktop_c7c4fd1,2026-12-12T13:09:37Z,desktop,c7c4fd1,,cloud container,pass,,,,Desktop core cargo tests: connectivity LAN links and reach_ops reach mode (PRC-B-38)
+2026-12-12_130942Z_desktop_c7c4fd1,2026-12-12T13:09:42Z,desktop,c7c4fd1,,cloud container,pass,,,,Desktop ui-smoke: Connectivity LAN badge and reach mode row (PRC-B-38)
