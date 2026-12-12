@@ -1,3 +1,21 @@
+## 2026-12-12 - Supervised head driver and signed-plan routing (PRC-B-21, PRC-C-07)
+- **Type:** hardening (new opt-in feature, off by default)
+- **CVE / CWE / advisory:** none (controls for CWE-78, CWE-59, CWE-294, CWE-347, CWE-367, CWE-400, CWE-526, CWE-117, CWE-284)
+- **Severity:** n/a (off by default)
+- **Affected:** `internal/gateway/{head_driver.go,config.go,server.go}`
+- **What changed:** the gateway can run the head driver child (no shell, allow-listed binary, empty env, bounded restarts, deadline) and route a model with an approved signed plan to it; plans are verified at approval and at use; trust-level mismatch, unsigned, tampered and expired plans are refused.
+- **Why it is secure now:** NIST CM-7, SC-13, AC-3, AC-4, AC-6. Accepted risk: the pool is in memory and plans must be pre-approved; head stderr is discarded. No third-party dependencies.
+- **Verification:** `go test ./internal/gateway -run 'TestHeadDriver|TestHeadHelper'` and `go test ./...` in P2P-AI-Gateways/Go; results on the roadmap B page. No HistoryTest run archived.
+
+## 2026-12-12 - Encrypted backups and hardened job outputs (PRC-B-11, PRC-B-57)
+- **Type:** hardening (opt-in)
+- **CVE / CWE / advisory:** none (CWE-22, CWE-73, CWE-312, CWE-327, CWE-329, CWE-345, CWE-639, CWE-770)
+- **Severity:** n/a (new opt-in controls)
+- **Affected:** `internal/backupcrypt`, `cmd/p2p-backupcrypt`, `internal/gateway/job_artifacts.go`
+- **What changed:** backups can be sealed with AES-256-GCM (random nonce per chunk, authenticated header, key id, key never logged); job outputs are registered with strict names, caps and owner/project ACL.
+- **Why it is secure now:** NIST SC-28, CP-9(8), SC-13, SI-7, AC-3; tampering and wrong keys are refused with one generic error. Residual: the plain backup exists until deleted; key loss is unrecoverable (accepted, documented). No third-party dependencies, so no CVE lookup applies.
+- **Verification:** `go test ./internal/backupcrypt`, `go test ./internal/gateway -run JobOutputs`, `python3 -I scripts/test_backup_runbook.py`; see roadmap B page for results.
+
 ## 2026-12-12 — Embodied network: verified pack commons, deny-by-default remote-hands scopes, receipt log verifier
 - **Type:** hardening (new opt-in features, off by default)
 - **CVE / CWE / advisory:** none (controls for CWE-20, CWE-59, CWE-117, CWE-200, CWE-294, CWE-345, CWE-347, CWE-359, CWE-367, CWE-400, CWE-436, CWE-532, CWE-613, CWE-636, CWE-639, CWE-732, CWE-770; OWASP LLM06)

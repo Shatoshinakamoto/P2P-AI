@@ -441,6 +441,9 @@ type Config struct {
 	// registered "distributed" head node and the plan template (sharded_pipelines.go). The gateway then signs a
 	// fresh single-use plan for every request it sends to that head. Needs PlanKeyFile. Empty = off.
 	ShardedPipelinesFile string
+	// HeadDriver (GATEWAY_HEAD_DRIVER*, default off) starts and supervises the C++ head driver and routes chats of models
+	// with an approved signed plan to it (head_driver.go, PRC-B-21 / PRC-C-07).
+	HeadDriver HeadDriverConfig
 	// NexusParityListFile (GATEWAY_NEXUS_PARITY_LIST_FILE, optional) is the NEXUS Engine parity pass list
 	// (nexus_parity.go, ADR-038 E3; the repository's copy is deploy/nexus/parity-pass-list.json). The gateway
 	// believes a node's parity-passed models only when this list confirms them. Empty = no list: no model counts as
@@ -1308,6 +1311,11 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	c.PlanJournalFile = strings.TrimSpace(g("PLAN_JOURNAL_FILE", ""))
 	c.ShardedPipelinesFile = strings.TrimSpace(g("SHARDED_PIPELINES_FILE", ""))
+	if hd, err := loadHeadDriverConfig(g); err != nil && firstErr == nil {
+		firstErr = err
+	} else {
+		c.HeadDriver = hd
+	}
 	c.NexusParityListFile = strings.TrimSpace(g("NEXUS_PARITY_LIST_FILE", ""))
 	c.Exec = strings.ToLower(strings.TrimSpace(g("EXEC", c.Exec)))
 	c.RunMaxRequestBytes = int64(num("RUN_MAX_REQUEST_BYTES", float64(c.RunMaxRequestBytes)))
@@ -1894,6 +1902,9 @@ func (c *Config) validateRules() error {
 		if !peerIDRe.MatchString(p) {
 			return errors.New("GATEWAY_LOCAL_TOOL_PEERS must list 40-hex-character peer ids")
 		}
+	}
+	if err := c.HeadDriver.validate(c.PlanKeyFile); err != nil {
+		return err
 	}
 	if err := validPlanConfig(c); err != nil {
 		return err

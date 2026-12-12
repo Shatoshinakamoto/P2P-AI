@@ -538,6 +538,16 @@ func (a *nodeAttach) hello(w http.ResponseWriter, r *http.Request, ip string) *a
 	pv, _ := b["protocol_version"].(float64)
 	pub, okPub := hexField(ident, "public_key_hex", ed25519.PublicKeySize)
 	cn, okCN := hexField(b, "client_nonce_hex", 32)
+	// PRC-B-54: a node that sends protocol_min/protocol_max is negotiated (node_enrol.go); one that sends only
+	// protocol_version must say 1, as before.
+	proto := 1
+	if _, hasR := b["protocol_min"]; hasR || b["protocol_max"] != nil {
+		var perr *apiErr
+		if proto, perr = negotiateNodeProtocol(b); perr != nil {
+			return perr
+		}
+		pv = float64(proto)
+	}
 	if ident == nil || pv != 1 || ident["key_algorithm"] != "ed25519" || !okPub || !okCN {
 		return newErr(400, "invalid hello", "invalid_request")
 	}
@@ -616,7 +626,7 @@ func (a *nodeAttach) hello(w http.ResponseWriter, r *http.Request, ip string) *a
 		return e
 	}
 	a.pending[pid] = &attachPending{cn: cn, sn: sn, pub: pub, at: now, open: open}
-	send(w, 200, Map{"gateway_id": a.g.Cfg.GatewayID, "server_nonce_hex": hex.EncodeToString(sn)}, nil)
+	send(w, 200, Map{"gateway_id": a.g.Cfg.GatewayID, "server_nonce_hex": hex.EncodeToString(sn), "protocol_version": proto}, nil)
 	return nil
 }
 

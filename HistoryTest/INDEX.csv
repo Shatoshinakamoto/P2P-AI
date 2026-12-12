@@ -1931,3 +1931,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_125428Z_web_0a7055b,2026-12-12T12:54:28Z,web,0a7055b,,cloud container,pass,,,,Web: vitest + tsc incl. structured log
 2026-12-12_125452Z_toolkits_0a7055b,2026-12-12T12:54:52Z,toolkits,0a7055b,,cloud container,pass,,,,"Toolkit property fuzz (fixed seed, not coverage-guided)"
 2026-12-12_125515Z_node-ts_bb5f4e8,2026-12-12T12:55:15Z,node-ts,bb5f4e8,,cloud container,pass,,,,"TS node: npm test (tsc + node --test, all suites incl. logjson)"
+2026-12-12_130916Z_gateway_0ca2516,2026-12-12T13:09:16Z,gateway,0ca2516,,cloud container,invalid,5,0,0,"INVALID (Ran on uncommitted working-tree changes (recorded commit 0ca2516 lacks the tested code); re-recorded at the commit that adds it.): Slice D job outputs, backupcrypt, backup runbook"

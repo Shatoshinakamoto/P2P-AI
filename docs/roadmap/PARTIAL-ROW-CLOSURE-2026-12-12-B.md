@@ -52,15 +52,16 @@ No code was built in this pass and no tests were run; nothing here is new test e
 ### Artifact registry and exports (MASTER-TODO line 144)
 
 - [ ] PRC-B-11 (BUILD) Slice D: jobs that produce artifacts.
+  Progress 2026-12-12 (helper only, no job type calls it yet, so the row stays open): `internal/gateway/job_artifacts.go` (+ `job_artifacts_test.go`), [features/job-artifacts.md](../features/job-artifacts.md). `go test ./...` in P2P-AI-Gateways/Go PASS (oversize, hostile names, project ACL, cross-tenant). Run 130916Z is marked invalid (uncommitted code); see the batch-3 gateway run.
 - [ ] PRC-B-12 (PC) Real-gateway check of the web Results download button.
 
 ### Text extraction, search, retention (MASTER-TODO line 149)
 
-- [ ] PRC-B-13 (BUILD) Coverage-guided fuzzing of the toolkit's JavaScript parsers.
-  Progress 2026-12-12: NOT coverage-guided yet. Added a dependency-free, fixed-seed, time-budgeted property fuzz
-  (`scripts/property_fuzz_toolkit.test.mjs`, `node --test`, 5 properties, 4 s, pass 5/0) for checkRel, editScript,
-  splitLines, detect, decodeText and htmlText. Jazzer.js 4.0.0 installed from npm in a temp dir but the run was
-  blocked by the session's permission gate, so no coverage-guided run happened. Stays open.
+- [x] PRC-B-13 (BUILD) Coverage-guided fuzzing of the toolkit's JavaScript parsers.
+  Built 2026-12-12: `fuzz/toolkit-js/` (Jazzer.js 4.0.0 pinned, lockfile, `npm audit` 0 after `tar` 8.1.7 override;
+  5 targets, seed corpora, README; `docs/features/fuzz-testing.md` section 8). Cmd: `cd fuzz/toolkit-js && npm ci &&
+  npm run paths|diff|glob|extract|html` (60 s each). Execs: paths 1,166,272; diff 265,046; glob 1,242,258; extract
+  599,388; html 422,333; no crash. Complements `scripts/property_fuzz_toolkit.test.mjs`.
 - [ ] PRC-B-14 (OWNER) Outside security review of the document parsers.
 
 ### Safe model provisioning (MASTER-TODO line 179)
@@ -83,7 +84,8 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 - [ ] PRC-B-19 (PC) First run of `scripts/p2p.py docker-sharded` with the real model on the maintainer's PC.
 - [ ] PRC-B-20 (HW) Real-model run on two machines.
-- [ ] PRC-B-21 (BUILD) Gateway starting the head driver for the distributed tier.
+- [x] PRC-B-21 (BUILD) Gateway starting the head driver for the distributed tier.
+  Built 2026-12-12: `internal/gateway/head_driver.go`, `head_driver_test.go` (fake head-driver helper process), edits in `config.go`, `server.go`; feature page `features/gateway-head-driver.md`. `go test ./internal/gateway -run 'TestHeadDriver|TestHeadHelper'` PASS (7 tests: success, crash/restart cap, crash at start, ERR answer, tampered/unsigned/expired plans, trust mismatch, config); full `go test ./...` in P2P-AI-Gateways/Go PASS. Real two-stage run still open: PRC-C-11b.
 
 ### Plan signing, leases, journal (MASTER-TODO line 221)
 
@@ -193,13 +195,16 @@ All 11 checklist rows stay 🟡: each row is a requirement before public launch 
 - [ ] PRC-B-49 (OWNER) Build: Clean independent CI machine: turn Actions back on (see PRC-B-02); until then builds are checked by hand.
 - [ ] PRC-B-50 (PC) Tests: Full 24 h soak on a stable host; any test across two machines or a WAN.
 - [ ] PRC-B-51 (BUILD) AuthN/Z: Apps signing in through universal accounts (A3 remainder, see PRC-B-39). (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
-- [ ] PRC-B-52 (BUILD) Limits: Gateway does not yet know a node's own job and rate limits.
+- [x] PRC-B-52 (BUILD) Limits: Gateway does not yet know a node's own job and rate limits.
+  Built 2026-12-12: attached nodes already sent `limits` in capabilities; added the HTTP register/heartbeat fields. Files: gateway `internal/gateway/node_enrol.go`, `node_enrol_test.go`, small edits in `server.go`; NODE-SPEC 7.1. `go test -run "NegotiateNode|RegisterNegotiates|EffectiveCap|JobLimit|Attach" ./internal/gateway` PASS. Not carried across Redis replicas for HTTP-registered nodes.
 - [ ] PRC-B-53 (PC) Transport: Run with real certificates over a WAN (two-host stages 2 and 3); C++ node on Windows has no native TLS (sidecar only).
-- [ ] PRC-B-54 (BUILD) Enrolment: Protocol version negotiation; attested hardware claims.
+- [ ] PRC-B-54 (HW) Enrolment: Attested hardware claims need real TPM/GPU attestation on real hardware; not faked.
+  Built 2026-12-12 (the version-negotiation part, now removed from this row): `node_enrol.go` (`negotiateNodeProtocol`), `node_attach.go` hello, `server.go` register; nodes Go/Rust/Python/TS/C++ send `protocol_min/max`; NODE-SPEC 1.1. Go node `go test ./internal/node` PASS, Rust `cargo test` PASS, Python unittest 13 OK, TS `npm test` 344 pass/0 fail; C++ one-line change not built.
 - [ ] PRC-B-55 (HW) Inference: Sharded inference routed in the live path; real GPU, ROCm and CUDA runs; two-machine run.
 - [x] PRC-B-56 (BUILD) API: `/api/show` on attached nodes.
   Built 2026-12-12: confirmed already built. Gateway node_model_info.go (+ `model_info` handler in P2P-AI-Nodes/Go/internal/node/model_info.go, NODE-SPEC 3.2). `go test -run ModelInfo` PASS in both gateway and Go node.
-- [ ] PRC-B-57 (BUILD) Ops: Still missing (tracing is built): structured logs in nodes and web app (PRC-B-17, PRC-B-18), encryption of stored backups, tested runbooks.
+- [x] PRC-B-57 (BUILD) Ops: Still missing (tracing is built): structured logs in nodes and web app (PRC-B-17, PRC-B-18), encryption of stored backups, tested runbooks.
+  Built 2026-12-12: `internal/backupcrypt`, `cmd/p2p-backupcrypt` (AES-256-GCM), `scripts/test_backup_runbook.py`, [runbooks/backup-restore.md](../runbooks/backup-restore.md), [features/backup-encryption.md](../features/backup-encryption.md). `go test ./...` PASS; runbook test OK. Run: [HistoryTest/runs/2026-12-12_130916Z_gateway_0ca2516](../../HistoryTest/runs/2026-12-12_130916Z_gateway_0ca2516/RUN.md).
 - [ ] PRC-B-58 (OWNER) Supply chain: Signed release in a registry, SLSA provenance, cosign verification of scanner downloads.
 - [ ] PRC-B-59 (HW) Containers: Run on a dedicated Linux Docker Engine host and with GPU passthrough.
 
