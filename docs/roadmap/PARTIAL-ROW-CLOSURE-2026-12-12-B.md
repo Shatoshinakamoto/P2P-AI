@@ -118,12 +118,15 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Malicious-output and Sybil defences (MASTER-TODO line 252)
 
-- [ ] PRC-B-31 (BUILD) Contributor web accounts with MFA bound to node keys. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
-- [ ] PRC-B-32 (BUILD) Shared contribution ledger for replicas. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+- [x] PRC-B-31 (BUILD) Contributor web accounts with MFA bound to node keys. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+  Built 2026-12-12 (commit d65d36d3): account scope `contribute` granted only to passkey or password+TOTP sign-ins; gateway `GATEWAY_CONTRIBUTOR_ACCOUNTS=off|on|require` with `/v1/contributor/*` (Ed25519 proof of the node key over a single-use challenge), approvals book bound nodes to the account; Go node `p2pnode --contributor-proof`. [features/contributor-accounts.md](../features/contributor-accounts.md). Evidence: HistoryTest/runs/2026-12-12_131348Z_gateway_d65d36d (gateway module vet + test, 10 packages pass), 2026-12-12_131744Z_gateway-race_d65d36d (race, 16 tests pass), 2026-12-12_131828Z_node-go_d65d36d (node, pass). Not done: email verification (the Go account service has none yet), desktop/CLI contributor screen, live passkey/TOTP run (single PC pass).
+- [x] PRC-B-32 (BUILD) Shared contribution ledger for replicas. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+  Built 2026-12-12 (commit d65d36d3): `credits_shared.go`, ledger in Redis with optimistic per-record transactions and a node index for voiding; `GATEWAY_CREDITS` + `GATEWAY_REDIS_URL` allowed, `GATEWAY_CREDITS_FILE` refused with Redis. Tested with miniredis incl. a concurrent two-replica spend (race detector). Evidence: same runs. Not done: real two-replica run on a real Redis (single PC pass).
 
 ### Reputation, quotas, accounting (MASTER-TODO line 253)
 
-- [ ] PRC-B-33 (BUILD) Contributor's combined score (needs contributor accounts). Note: the ledger and credits (9c) are built per `features/contributor-credits.md` and the row above; the 'Open' text in this row is stale. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+- [x] PRC-B-33 (BUILD) Contributor's combined score (needs contributor accounts). Note: the ledger and credits (9c) are built per `features/contributor-credits.md` and the row above; the 'Open' text in this row is stale. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+  Built 2026-12-12 (commit d65d36d3): `GET /v1/contributor/score` and `GET /v1/admin/contributors` (pooled reputation of bound nodes x credit quality, held below the quarantine threshold while a node is quarantined); report only. [features/contributor-accounts.md](../features/contributor-accounts.md) section 2.3. Evidence: same runs.
 
 ### Abuse policy and consent (MASTER-TODO line 254)
 
@@ -137,7 +140,9 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### NAT traversal (MASTER-TODO line 288)
 
-- [ ] PRC-B-38 (BUILD) Reach settings switch and relay operator stats (with the native agent), TURN and mDNS, the native agent. (Owner 2026-12-12: separate thread "relay servers + LAN discovery".)
+- [x] PRC-B-38 (BUILD) Reach settings switch and relay operator stats (with the native agent), TURN and mDNS, the native agent. (Owner 2026-12-12: separate thread "relay servers + LAN discovery".)
+  Closed 2026-12-12. Already built 2026-12-07 (the row text was stale): native agent in the Go node and gateway ([native-reach.md](../features/native-reach.md)), operator stats (`GET /v1/admin/reach/stats`, "Relay you offer" and "Services this gateway runs for others" panels), operator-run TURN ([turn-relay.md](../features/turn-relay.md)), LAN discovery over mDNS ([lan-discovery.md](../features/lan-discovery.md)), volunteer relay ([volunteer-relay.md](../features/volunteer-relay.md)). Built now: the reach settings switch, `GATEWAY_REACH_MODE` and node.json `reach_mode` (auto, public, off; a ceiling that only turns settings off), shown on the desktop Connectivity page and offered on the Gateway settings page, and LAN told apart from direct in per-link stats (`net=lan|wan`); [reach-mode.md](../features/reach-mode.md), commit c7c4fd17. Evidence: [gateway](../../HistoryTest/runs/2026-12-12_130731Z_gateway_c7c4fd1/RUN.md) (`go test ./internal/gateway` ok), [node-go](../../HistoryTest/runs/2026-12-12_130731Z_node-go_c7c4fd1/RUN.md) (node, reach, p2preach ok), [desktop core](../../HistoryTest/runs/2026-12-12_130937Z_desktop_c7c4fd1/RUN.md) (117/0), [desktop ui-smoke](../../HistoryTest/runs/2026-12-12_130942Z_desktop_c7c4fd1/RUN.md) (80/0). Left: PRC-B-38-PC below.
+- [ ] PRC-B-38-PC (PC) Two machines on one LAN: a Go node with `discovery_lan` joins a gateway with `GATEWAY_DISCOVERY_LAN=on` and the Connectivity page shows the link as LAN; then `GATEWAY_REACH_MODE=off` on the gateway makes the node's next discovery round find nothing on the LAN, and `public` keeps the LAN join working.
 
 ### Universal accounts (MASTER-TODO line 291)
 

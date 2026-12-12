@@ -227,7 +227,7 @@ func TestCommonsDeleteAndPersistence(t *testing.T) {
 		t.Fatalf("other key delete: want 404, got %d", r.status)
 	}
 	st, err := os.Stat(filepath.Join(dir, "packs", id+".json"))
-	if err != nil || st.Mode().Perm()&0o077 != 0 {
+	if err != nil || (!isWindows() && st.Mode().Perm()&0o077 != 0) { // no Unix mode bits on Windows
 		t.Fatalf("pack file must be owner-only: %v %v", err, st)
 	}
 	// Restart on the same folder: pack and vote are back.
