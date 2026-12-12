@@ -663,6 +663,7 @@ computers needs a TLS front end (deploy/gateway's `web-tls`), which this overlay
 | `GATEWAY_OFFLINE_LAB_PUBLIC` | bool | `0` | `0`, `1` | no | let public-network peers run labs (still container-only, no egress) | keep `0` unless you serve a public network |
 | `GATEWAY_OFFLINE_LAB_MAX_WALL_S` | integer | `1800` | 1 and up | no | per-lab wall-clock cap | CWE-400, CWE-770 |
 | `GATEWAY_OFFLINE_LAB_PER_KEY_DAY` | integer | `10` | 1 and up | no | labs per key per day | CWE-770 |
+| `GATEWAY_API_DIALECTS` | list | `anthropic,responses` (not set by `compose.yml`; set it in `gateway-settings.env`) | `anthropic`, `responses`, or `none` | no | extra chat dialects `/v1/messages` and `/v1/responses` ([features/gateway-api-dialects.md](../features/gateway-api-dialects.md)) | same keys and limits as `/v1/chat/completions`; `none` keeps the API surface minimal (NIST CM-7) |
 | `GATEWAY_NET_ALLOWED_HOSTS`, `GATEWAY_SHELL_SESSIONS`, `GATEWAY_ORCHESTRATION_TOOLS`, `GATEWAY_RUN_PROBE` (`on`), `GATEWAY_LOG_FORMAT` (`json`), `GATEWAY_ACCESS_LOG` (`true`) | various | as shown | see [gateway-compose.md](gateway-compose.md) | optional | same meaning as for the peer gateway | logging stays on (NIST AU-2) |
 
 Fixed in `compose.yml` (not settable): TLS files `/tls/tls.crt` and `/tls/tls.key`; the three `*_FILE` secrets;

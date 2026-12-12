@@ -256,6 +256,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/offline-security-lab.md](features/offline-security-lab.md) | Offline security lab (ADR-063, EXPERIMENTAL): no-network pentests of your own code; section 2.1 is the tool catalogue, profiler and explained tool selection (2026-12-12) |
 | [features/offline-security-lab-design.md](features/offline-security-lab-design.md) | Offline security lab design and ADR-063 decisions L1-L7 |
 | [commands/p2plab.md](commands/p2plab.md) | `p2plab`: the lab driver; `scan`, `plan`, `catalog` modes, every variable, how tools are chosen and run, redaction, exit codes |
+| [commands/dialect-sdk-check.md](commands/dialect-sdk-check.md) | Conformance check of the gateway's Anthropic Messages and OpenAI Responses dialects with the official Python SDKs (development only) |
 | [commands/offline-lab-e2e.md](commands/offline-lab-e2e.md) | `scripts/offline_lab_e2e.py`: end-to-end check of the lab engine (report files, redaction, tool plan, `--offline` no-network run, `--require-tools`) and the fail-closed runner guard |
 | [files/pentest-tools-catalog.md](files/pentest-tools-catalog.md) | The lab tool catalogue JSON: every field, vocabulary and validation rule, all 29 entries with why and when they were added |
 | [files/lab-semgrep-rules.md](files/lab-semgrep-rules.md) | The lab's own Apache-2.0 semgrep rule pack (14 rules) and why Semgrep Registry rules are not bundled |
@@ -284,6 +285,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/onboarding.md](features/onboarding.md) | Web app: the Getting started page for new accounts and its progress API |
 | [features/support-page.md](features/support-page.md) | Web app: the public "Support the network" page for compute contributors |
 | [features/health-endpoints.md](features/health-endpoints.md) | Web app: `/api/health` liveness versus `/api/health/inference` readiness |
+| [features/gateway-api-dialects.md](features/gateway-api-dialects.md) | Go gateway: Anthropic Messages (`/v1/messages`) and OpenAI Responses (`/v1/responses`) on the chat path, for Claude Code, Codex CLI and the vendor SDKs (EXPERIMENTAL) |
 | [features/gateway-api-routes.md](features/gateway-api-routes.md) | Go gateway: live per-key model catalog and allow-lists, `/v1/completions`, embeddings, `/api/show`, `/api/ps`, admin `/api/pull` |
 | [features/gateway-admin-gui.md](features/gateway-admin-gui.md) | Go gateway: `/admin` operator GUI (cluster map, live jobs, node approvals, config wizard with presets) and its admin API |
 | [features/ci-security-scanning.md](features/ci-security-scanning.md) | CI gitleaks, trivy image and config scans, SHA-pinned Actions and scanners |

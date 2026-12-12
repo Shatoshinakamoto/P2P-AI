@@ -499,6 +499,10 @@ type Config struct {
 	OfflineLabPublic    bool
 	OfflineLabMaxWallS  int
 	OfflineLabPerKeyDay int
+	// APIDialects (GATEWAY_API_DIALECTS, default "anthropic,responses"; "none" = off) lists the extra client dialects
+	// served on the chat path (api_dialects.go): anthropic = POST /v1/messages (+ /count_tokens), responses =
+	// POST /v1/responses. Same auth, rate limits and caps as /v1/chat/completions; a dialect not listed is 404.
+	APIDialects []string
 	// NetTools (GATEWAY_NET_TOOLS: "off" default, "admin" or "all") turns on the internet tools
 	// (net_tools.go, docs/features/web-fetch.md): web_fetch asks an approved node's web runner for
 	// one public page. "admin" = admin keys only, "all" = every key. Needs GATEWAY_NODE_LISTEN and
@@ -902,7 +906,7 @@ func DefaultConfig() Config {
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
 		ExportTTLSec: 604800, ExportMaxFiles: 1000,
 		Exec: "off", RunMaxRequestBytes: 12 << 20, RunMaxResultBytes: 24 << 20, RunMaxConcurrent: 4, RunProbe: "on",
-		OfflineLab: "off", OfflineLabEngines: []string{"native"}, OfflineLabMaxWallS: 1800, OfflineLabPerKeyDay: 10,
+		OfflineLab: "off", OfflineLabEngines: []string{"native"}, APIDialects: []string{apiAnthropic, apiResponses}, OfflineLabMaxWallS: 1800, OfflineLabPerKeyDay: 10,
 		NetTools: "off", NetMaxTextBytes: 64 << 10,
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
@@ -1376,6 +1380,9 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.OfflineLab = strings.ToLower(strings.TrimSpace(g("OFFLINE_LAB", c.OfflineLab)))
 	if v := splitList(g("OFFLINE_LAB_ENGINES", "")); len(v) > 0 {
 		c.OfflineLabEngines = v
+	}
+	if v := splitList(strings.ToLower(g("API_DIALECTS", ""))); len(v) > 0 {
+		c.APIDialects = v
 	}
 	switch strings.ToLower(g("OFFLINE_LAB_PUBLIC", "false")) {
 	case "1", "true", "yes", "on":
@@ -2007,6 +2014,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validRunConfig(c); err != nil {
+		return err
+	}
+	if err := validDialectConfig(c); err != nil {
 		return err
 	}
 	if err := validNetConfig(c); err != nil {

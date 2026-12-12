@@ -1,3 +1,24 @@
+## 2026-12-12 - Gateway API dialects: Anthropic Messages and OpenAI Responses (B2, EXPERIMENTAL)
+
+### Added
+- `POST /v1/messages` and `POST /v1/messages/count_tokens` (Anthropic Messages) and `POST /v1/responses` (OpenAI
+  Responses) on the Go gateway's chat path, so Claude Code, Codex CLI and the vendor SDKs can use the network
+  directly: text, tool use and tool results, reasoning, structured output (Responses), and each dialect's own
+  streaming events ([features/gateway-api-dialects.md](features/gateway-api-dialects.md),
+  [api/gateway.md](api/gateway.md)).
+- `GATEWAY_API_DIALECTS` (default `anthropic,responses`, or `none`), listed in the admin settings schema.
+- Conformance test with the official `anthropic` and `openai` Python SDKs
+  (`internal/gateway/api_dialects_sdk_test.go`, `testdata/dialects/sdk_check.py`; skipped unless
+  `P2P_DIALECT_SDK_PYTHON` is set).
+
+### Changed
+- The test mock node streams tool calls in their own chunk, as Ollama does.
+
+### Security
+- The dialects reuse the chat route's auth, rate limits, validators and caps; server-side resources are refused,
+  server/built-in tool declarations are left out and counted (`X-P2P-Tools-Dropped`), no state is stored, error
+  text echoes only allow-listed type names ([SECURITY-LOG](SECURITY-LOG.md)).
+
 ## 2026-12-12 - Offline lab tool catalogue, explained tool selection and toolbox image (ADR-063, EXPERIMENTAL)
 
 ### Added

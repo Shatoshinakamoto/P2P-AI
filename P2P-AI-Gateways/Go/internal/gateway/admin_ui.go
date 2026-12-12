@@ -494,6 +494,8 @@ var configSchema = []configSetting{
 	{"RUN_MAX_REQUEST_BYTES", "agents", "integer", "12582912", fp(65536), fp(33554432), nil, "Largest POST /v1/runs body."},
 	{"RUN_MAX_RESULT_BYTES", "agents", "integer", "25165824", fp(1048576), fp(67108864), nil, "Largest result a peer may return for a run it was sent."},
 	{"RUN_MAX_CONCURRENT", "agents", "integer", "4", fp(1), fp(64), nil, "Runs in flight gateway-wide."},
+	// B2 client dialects (api_dialects.go): Anthropic Messages and OpenAI Responses on the chat path.
+	{"API_DIALECTS", "network", "list", "anthropic,responses", nil, nil, nil, "Extra chat API dialects: anthropic (POST /v1/messages) and/or responses (POST /v1/responses), or none. Same keys, limits and caps as /v1/chat/completions."},
 	// ADR-063 offline security labs (labs.go): sandbox-only pentests of the caller's own code, no network.
 	{"OFFLINE_LAB", "agents", "enum", "off", nil, nil, []string{"off", "on"}, "POST /v1/labs: sandbox-only pentests of your own code in a no-network lab runner. Needs EXEC on."},
 	{"OFFLINE_LAB_ENGINES", "agents", "list", "native", nil, nil, nil, "Lab engines allowed: native and/or artex (comma-separated)."},

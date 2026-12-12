@@ -1,3 +1,27 @@
+## 2026-12-12 — Gateway API dialects: Anthropic Messages and OpenAI Responses
+- **Type:** hardening (new input surface, built with its controls)
+- **CVE / CWE / advisory:** none. Controls address CWE-20, CWE-74, CWE-117, CWE-200, CWE-209, CWE-285, CWE-639,
+  CWE-770, CWE-918, CWE-94.
+- **Severity:** not applicable (no vulnerability fixed); KEV listed: no.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/api_dialects.go`, `api_dialects_out.go` (new); `server.go`
+  (formatFull, streamOut, sendErr hooks), `api_completions.go` (routing hook, `sse`), `config.go`
+  (`GATEWAY_API_DIALECTS`), `admin_ui.go`, `accounts_accept.go` (`chat` scope), `metrics.go` (`inference` class).
+- **What changed:** three new routes translate Anthropic Messages and OpenAI Responses requests onto the existing
+  chat path and write answers back in those formats.
+- **Why it is secure now:** the routes authenticate and rate-limit before reading the body and then use the chat
+  route's own parser, validators, output cap and routing (NIST AC-3); every block, item, part and tool type is
+  matched against an allow-list (CWE-20) and the tool list is bounded before translation (CWE-770); request fields
+  that would make the gateway connect out or run code for a caller (`mcp_servers`, `container`) and all image, file
+  and document content are refused, and server/built-in tool declarations are left out and never executed
+  (CWE-918, CWE-94); no responses are stored and stored-state fields are refused (OWASP API1, CWE-639); error text
+  echoes only `^[a-z0-9_.-]{1,48}$` type names (CWE-117, CWE-79); events are JSON-encoded (CWE-74); answers name the
+  engine kind only (CWE-200); mid-stream errors carry fixed text (CWE-209); `GATEWAY_API_DIALECTS` is allow-listed
+  at start-up (NIST CM-6) and `none` turns the routes off (CM-7).
+- **Verification:** `go test ./...` in `P2P-AI-Gateways/Go` (11 new tests in `api_dialects_test.go`, all existing
+  tests still pass); `TestDialectsWithOfficialSDKs` with anthropic 2.20.0 and openai 3.68.0: 25 of 25 checks;
+  HistoryTest run folders are linked from [features/gateway-api-dialects.md](features/gateway-api-dialects.md)
+  section 8.
+
 ## 2026-12-12 — Offline lab: secret values in findings.json, silent tool failures, offline semgrep
 - **Type:** patch + hardening (offline lab, ADR-063; off by default)
 - **CVE / CWE / advisory:** none for the project code (CWE-532, CWE-200, CWE-526, CWE-209, CWE-454, CWE-78, CWE-88,
