@@ -65,6 +65,11 @@ The row text was stale: E4 (Nexus stage worker) and E5 (gateway `engine`) were b
 
 ### A7 (line 360) closed by PRC-F-00. Registry restructure (line 364)
 - [ ] PRC-F-28 (BUILD) R-3: split the gateway package along trust lines (`registry`, `sched`, `attach`, `api`, `agent`, `federation`, `master`) (ADR-051).
+  Progress 2026-12-12: `sched`, `federation` and `master` leaf packages built (pure moves, forwarding aliases, `import_boundary_test.go` trust-line test; see [architecture.md](../architecture.md)). Four packages remain, blocked on moving `Node`/`Registry`/`Config` out of `core.go` first:
+- [ ] PRC-F-28a (BUILD) R-3: `internal/registry` (`Registry`, `Node`, `Config`, `routeSnapshot`, reputation; export fields behind accessors).
+- [ ] PRC-F-28b (BUILD) R-3: `internal/attach` (`node_attach`, heartbeats, streams) on top of `registry` and `sched`.
+- [ ] PRC-F-28c (BUILD) R-3: `internal/api` (`api_*` endpoints, auth, rate limits).
+- [ ] PRC-F-28d (BUILD) R-3: `internal/agent` (`agent_runs*`, tools, missions); then grow `federation` and `master` from leaf slices to the full hub/member and grant code.
 - [ ] PRC-F-29 (BUILD) R-4: a node `jobstream` type owns the ADR-048 changes (ADR-051).
 
 ## docs/production-readiness.md

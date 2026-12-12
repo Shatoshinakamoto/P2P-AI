@@ -1,3 +1,13 @@
+## 2026-12-12 - Gateway package split begins: `sched`, `federation`, `master` leaf packages (ADR-051 R-3, PRC-F-28)
+
+### Added
+- `internal/sched` (until-solved-index ladder maths), `internal/federation` (nested-hub rules) and `internal/master` (signed opt-in, released-profile verifier, master origin constants), each with its own tests.
+- `internal/gateway/import_boundary_test.go`: parses sub-package imports and fails if a lower-trust package (`api`, `attach`) imports `master`/`federation`, a leaf imports anything of the gateway, or any sub-package imports package `gateway`.
+
+### Changed
+- Pure moves with `git mv`; package gateway keeps forwarding aliases (`sched_forward.go`, `federation_forward.go`, wrappers in `master_owner.go`). No behaviour change; the gateway suite passes unchanged.
+- Docs: [architecture.md](architecture.md) "Gateway package seams", ADR-051 status note, [page F](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md) PRC-F-28a..d (`registry`, `attach`, `api`, `agent` not built).
+
 ## 2026-12-12 - Failover of a running job to another node, opt-in (PRC-E-26, PRC-F-06)
 
 ### Added (off by default)
