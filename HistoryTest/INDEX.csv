@@ -1932,3 +1932,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_125452Z_toolkits_0a7055b,2026-12-12T12:54:52Z,toolkits,0a7055b,,cloud container,pass,,,,"Toolkit property fuzz (fixed seed, not coverage-guided)"
 2026-12-12_125515Z_node-ts_bb5f4e8,2026-12-12T12:55:15Z,node-ts,bb5f4e8,,cloud container,pass,,,,"TS node: npm test (tsc + node --test, all suites incl. logjson)"
 2026-12-12_130916Z_gateway_0ca2516,2026-12-12T13:09:16Z,gateway,0ca2516,,cloud container,invalid,5,0,0,"INVALID (Ran on uncommitted working-tree changes (recorded commit 0ca2516 lacks the tested code); re-recorded at the commit that adds it.): Slice D job outputs, backupcrypt, backup runbook"
+2026-12-12_131034Z_gateway_4eb6be7,2026-12-12T13:10:34Z,gateway,4eb6be7,,cloud container,pass,11,0,5,"Go gateway full suite: head driver, node enrol/limits, job artifacts, backupcrypt"
+2026-12-12_131306Z_node-go_4eb6be7,2026-12-12T13:13:06Z,node-go,4eb6be7,,cloud container,pass,23,0,7,Go node full suite: protocol range
+2026-12-12_131404Z_node-rust_4eb6be7,2026-12-12T13:14:04Z,node-rust,4eb6be7,,cloud container,pass,,,,Rust node cargo test: protocol range
+2026-12-12_131424Z_node-python_4eb6be7,2026-12-12T13:14:24Z,node-python,4eb6be7,,cloud container,pass,13,0,0,Python node unit tests
+2026-12-12_131425Z_node-ts_4eb6be7,2026-12-12T13:14:25Z,node-ts,4eb6be7,,cloud container,pass,,,,TS node npm test
+2026-12-12_131441Z_node-cpp_4eb6be7,2026-12-12T13:14:41Z,node-cpp,4eb6be7,,cloud container,pass,,,,C++ node logjson standalone (protocol edit not built: full CMake needs GitHub)
+2026-12-12_131448Z_backup_4eb6be7,2026-12-12T13:14:48Z,backup,4eb6be7,,cloud container,pass,1,0,0,Backup -> seal -> open -> restore -> verify runbook test
+2026-12-12_131449Z_toolkits_4eb6be7,2026-12-12T13:14:49Z,toolkits,4eb6be7,,cloud container,pass,,,,"Jazzer.js coverage-guided fuzz, 5 toolkit parsers, 60 s each"
