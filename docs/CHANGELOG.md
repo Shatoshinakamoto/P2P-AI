@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ## 2026-12-12 - Project version history and node readings (PRC-B-36b)
 
 ### Added
@@ -7,6 +8,28 @@
 ### Notes
 - PRC-B-36 split into 36a to 36d in the [partial-row closure](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md); 36d (`setup.ps1` volunteer support) was already built 2026-11-15; 36c deferred (ADR-034).
 
+=======
+## 2026-12-12 - Gateway replicas: shared upload storage, shared node sessions, shared attached-node VRAM, relayed trace join (PRC-A-02, PRC-A-06, PRC-B-01, PRC-B-09, PRC-B-16, PRC-B-41)
+
+### Added (all off by default)
+- `GATEWAY_UPLOAD_SHARED=on`: upload sessions and files on a volume every replica mounts; the two indexes are kept
+  consistent with a Redis lock and version (`shared_files.go`, new package `internal/sharedindex`, writer and completion
+  leases in `internal/uploads/manager.go`, `uploads.OpenManager` + `EnableShared`, `AttachmentStore.UseShared`).
+  Docs: [features/upload-sessions.md](features/upload-sessions.md) section 8.
+- `GATEWAY_NODE_SESSIONS=shared`: pending hellos and sessions (token digests only) recorded in Redis; a node call that
+  lands on another replica is forwarded to the holder through Redis (`shared_node_sessions.go`), so the node port needs
+  no source-IP affinity. Docs: [features/gateway-replicas.md](features/gateway-replicas.md) section 3.2.
+- `GATEWAY_RELAY_SHARED_VRAM=on`: attached nodes (home and relayed entries) take the shared GPU memory reservations by
+  peer id (`scheduler.go`, `Registry.SetAttachedVRAM`). Section 3.3.
+- `GATEWAY_RELAY_TRACE_JOIN=on`: relayed jobs carry the caller's traceparent inside the relay HMAC; the home replica's
+  `relay.serve` and node spans join the trace (`tracer.startContinued`). Section 3.4 and
+  [features/request-tracing.md](features/request-tracing.md).
+- Admin settings schema lists the four switches.
+
+### Changed
+- Node session and workspace grant lookups go through `sessionDigest` / `grantDigest` (same digests as before).
+- Tests: [race run](../HistoryTest/runs/2026-12-12_132714Z_gateway_3ec0670/RUN.md) 81 passed / 0 failed; [whole Go module](../HistoryTest/runs/2026-12-12_132751Z_gateway_3ec0670/RUN.md) 10 of 10 packages.
+>>>>>>> 8768397fda23fb1fad9c5b3dea0495cb7b17e600
 ## 2026-12-12 - Contributor accounts with MFA bound to node keys, combined score, shared credits ledger (PRC-B-31, PRC-B-32, PRC-B-33)
 
 ### Added

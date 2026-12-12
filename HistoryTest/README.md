@@ -154,7 +154,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-12-12 13:41:05 | node-go | `e7ca9e2` | pass | [Go node suite: G3 readings in /status](runs/2026-12-12_134105Z_node-go_e7ca9e2/RUN.md) |
 | 2026-12-12 13:38:29 | gateway | `e7ca9e2` | pass | [Go gateway suite: G5 workspace versions](runs/2026-12-12_133829Z_gateway_e7ca9e2/RUN.md) |
+| 2026-12-12 13:33:49 | gateway | `cb9204d` | pass | [Go gateway module after merging main into replica scaling work](runs/2026-12-12_133349Z_gateway_cb9204d/RUN.md) |
 | 2026-12-12 13:28:12 | gateway | `8f3a91e` | pass | [Go gateway full suite after merging main into batch-3 work](runs/2026-12-12_132812Z_gateway_8f3a91e/RUN.md) |
+| 2026-12-12 13:27:51 | gateway | `3ec0670` | pass | [Go gateway module full test run after the replica-scaling switches](runs/2026-12-12_132751Z_gateway_3ec0670/RUN.md) |
+| 2026-12-12 13:27:14 | gateway | `3ec0670` | pass | [Gateway replicas: shared uploads, shared node sessions, shared attached VRAM, relayed trace join (race)](runs/2026-12-12_132714Z_gateway_3ec0670/RUN.md) |
 | 2026-12-12 13:25:05 | gateway | `d5e4940` | pass | [Gateway Go suite after the heartbeat allowance change](runs/2026-12-12_132505Z_gateway_d5e4940/RUN.md) |
 | 2026-12-12 13:25:00 | gateway | `bd38f02` | pass | [Go gateway full suite after PRC-B-11 run-output artifacts](runs/2026-12-12_132500Z_gateway_bd38f02/RUN.md) |
 | 2026-12-12 13:22:24 | gateway | `bf3bc4f` | pass | [Gateway module suite after merging main into the contributor-accounts work](runs/2026-12-12_132224Z_gateway_bf3bc4f/RUN.md) |
