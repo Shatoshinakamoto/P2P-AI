@@ -16,7 +16,11 @@
   CM-6, CM-7).
 - **Verification:** `go test ./...` in `P2P-AI-Gateways/Go` with the new unit, agent-run and corpus tests; the corpus gate
   counted with tiktoken 0.14.0 `o200k_base` (56.1% fewer tokens, 0 failure lines lost); `FuzzToolReducers` for
-  45 s. Run folders are linked from [features/tool-output-reducers.md](features/tool-output-reducers.md) section 8.
+  45 s, all pass: [2026-12-12_145408Z_gateway_18edd1d](../HistoryTest/runs/2026-12-12_145408Z_gateway_18edd1d/RUN.md) (11 of 11
+  packages), [2026-12-12_145658Z_gateway-reducers_18edd1d](../HistoryTest/runs/2026-12-12_145658Z_gateway-reducers_18edd1d/RUN.md)
+  (9 of 9 tests), [2026-12-12_145707Z_gateway-reducers-tokens_18edd1d](../HistoryTest/runs/2026-12-12_145707Z_gateway-reducers-tokens_18edd1d/RUN.md)
+  (gate met), [2026-12-12_145713Z_gateway-reducers-fuzz_18edd1d](../HistoryTest/runs/2026-12-12_145713Z_gateway-reducers-fuzz_18edd1d/RUN.md)
+  (no crasher).
   tiktoken 0.14.0 and its dependencies (regex 2026.12.10, requests 2.34.2, urllib3 2.8.0, idna 3.22, certifi
   2026.11.20, charset-normalizer 3.5.3) were checked against OSV.dev on 2026-12-12: no advisories. They are dev
   tools only and never shipped.

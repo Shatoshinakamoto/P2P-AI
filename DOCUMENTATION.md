@@ -47687,7 +47687,10 @@ test, and count tokens ([commands/tool-reducer-bench.md](docs/commands/tool-redu
 
 | Run | What | Result |
 |---|---|---|
-| `HistoryTest/runs/` (B3 runs on the commit that adds this page; the links are added once recorded) | gateway `go test ./...`, corpus gate with o200k_base counts, 45 s fuzz run | see below |
+| [2026-12-12_145408Z_gateway_18edd1d](HistoryTest/runs/2026-12-12_145408Z_gateway_18edd1d/RUN.md) | `go test ./...` in `P2P-AI-Gateways/Go`: every package, with the new tests | pass, 11 of 11 packages |
+| [2026-12-12_145658Z_gateway-reducers_18edd1d](HistoryTest/runs/2026-12-12_145658Z_gateway-reducers_18edd1d/RUN.md) | the 9 reducer tests (setting, selection, fail-safe with a faulty reducer, go test, git status, dedup, result shape, a whole agent run, the corpus gate with bytes/4) | pass, 9 of 9 |
+| [2026-12-12_145707Z_gateway-reducers-tokens_18edd1d](HistoryTest/runs/2026-12-12_145707Z_gateway-reducers-tokens_18edd1d/RUN.md) | the corpus counted with tiktoken 0.14.0 `o200k_base` | pass: 39578 → 17360 tokens, 56.1% fewer, gate met |
+| [2026-12-12_145713Z_gateway-reducers-fuzz_18edd1d](HistoryTest/runs/2026-12-12_145713Z_gateway-reducers-fuzz_18edd1d/RUN.md) | `FuzzToolReducers` for 45 s (70,513 executions) | pass, no crasher |
 
 Corpus gate, 2026-12-12 (17 fixtures of real output; `TestToolReducerCorpus` plus `tool_reducer_bench.py tokens`):
 

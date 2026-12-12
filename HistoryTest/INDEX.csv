@@ -2000,3 +2000,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_140648Z_gateway_5b612d4,2026-12-12T14:06:48Z,gateway,5b612d4,,cloud container,pass,11,0,6,PRC-B-01a after merging main: whole gateway module
 2026-12-12_141416Z_gateway_8bb311c,2026-12-12T14:14:16Z,gateway,8bb311c,claude/project-thread-iq0mie,cloud container,pass,11,0,6,Go gateway full test suite with the Anthropic Messages and OpenAI Responses dialects
 2026-12-12_141707Z_gateway-dialects_8bb311c,2026-12-12T14:17:07Z,gateway-dialects,8bb311c,claude/project-thread-iq0mie,cloud container,pass,1,0,0,Gateway dialect conformance with the official anthropic 2.20.0 and openai 3.68.0 Python SDKs
+2026-12-12_145408Z_gateway_18edd1d,2026-12-12T14:54:08Z,gateway,18edd1d,PR 725 (claude/project-thread-iq0mie),cloud container,pass,11,0,6,Go gateway full test suite with the B3 tool-output reducers
+2026-12-12_145658Z_gateway-reducers_18edd1d,2026-12-12T14:56:58Z,gateway-reducers,18edd1d,PR 725 (claude/project-thread-iq0mie),cloud container,pass,9,0,0,"Tool-output reducers: unit, agent-run and corpus gate tests"
+2026-12-12_145707Z_gateway-reducers-tokens_18edd1d,2026-12-12T14:57:07Z,gateway-reducers-tokens,18edd1d,PR 725 (claude/project-thread-iq0mie),cloud container,pass,,,,Tool-output reducer corpus counted with a real tokenizer (o200k_base)
+2026-12-12_145713Z_gateway-reducers-fuzz_18edd1d,2026-12-12T14:57:13Z,gateway-reducers-fuzz,18edd1d,PR 725 (claude/project-thread-iq0mie),cloud container,pass,1,0,0,FuzzToolReducers for 45 s
