@@ -206,6 +206,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/cluster-architecture.md](features/cluster-architecture.md), [features/latency-optimization.md](features/latency-optimization.md) | Feature notes |
 | [features/node-gateway-tls.md](features/node-gateway-tls.md) | C++ and Rust node https/mTLS/pin to the gateway |
 | [features/gateway-metrics.md](features/gateway-metrics.md) | All four gateways: Prometheus `/metrics` behind its own token; every metric and label |
+| [features/request-and-project-caps.md](features/request-and-project-caps.md) | Go gateway: opt-in monthly request caps, per-project caps and the pre-dispatch token-estimate check |
+| [features/tier-prompt-check.md](features/tier-prompt-check.md) | Go gateway tiered mode: lower-tier notes checked against the original prompt (Jidoka), `GATEWAY_TIER_PROMPT_CHECK` |
 | [features/gateway-shared-state.md](features/gateway-shared-state.md) | Go gateway: Redis-shared rate limits, usage caps and API keys across replicas |
 | [features/gateway-conformance.md](features/gateway-conformance.md) | Conformance suite: the same requests against the Go, Python, TypeScript and Rust gateways with a mock node; what it covers and how it is secure |
 | [features/gateway-trust-levels.md](features/gateway-trust-levels.md) | All four gateways: `private`/`trusted`/`public` node levels, key `min_trust`, `X-P2P-Trust`, no fallback to lower levels; in Go also approval levels, Redis and workspace copies |
@@ -250,6 +252,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/account-service-smoke.md](commands/account-service-smoke.md) | `scripts/account_service_smoke.py`: builds and drives the real account service through sign-in, tokens, replay, restart and disable |
 | [commands/web-accounts-e2e.md](commands/web-accounts-e2e.md) | `scripts/web_accounts_e2e.py`: the website signs in with a real account service and chats through a real gateway (21 checks) |
 | [commands/gateway-accounts-e2e.md](commands/gateway-accounts-e2e.md) | `scripts/gateway_accounts_e2e.py`: a real Go gateway accepts tokens from the real account service (14 checks) |
+| [commands/contributor-desktop-e2e.md](commands/contributor-desktop-e2e.md) | `scripts/contributor_desktop_e2e.py`: desktop contributor path (account service + gateway node port + `p2pnode --contributor`, 23 checks) |
 | [commands/tandemforge-accounts-e2e.md](commands/tandemforge-accounts-e2e.md) | `scripts/tandemforge_accounts_e2e.mjs`: TandemForge signs in with a real account service through its UI and reaches a real gateway with the account token (23 checks) |
 | [commands/hub-accounts-e2e.md](commands/hub-accounts-e2e.md) | `scripts/hub_accounts_e2e.py`: a federation hub announces its account service to a member and passes revocations on (13 checks) |
 | [commands/p2psandbox.md](commands/p2psandbox.md) | `p2psandbox`: the sandbox runner; every flag, variable, socket route and exit code |
@@ -339,6 +342,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [testing/two-host-tls-test-plan.md](testing/two-host-tls-test-plan.md) | Test plan: node and gateway on two machines over TLS (stages, steps, pass criteria) |
 | [testing/discovery-test-plan.md](testing/discovery-test-plan.md) | Test plan: node auto discovery and gateway re-selection on real hosts (setup, steps, pass criteria) |
 | [features/gateway-replicas.md](features/gateway-replicas.md) | Several Go gateway replicas with attached nodes: design, phases; phase 1 (shared node approvals and signing key) and phase 2 as the replica relay (`GATEWAY_REPLICA_RELAY`) built |
+| [features/job-failover.md](features/job-failover.md) | Failover of a running job to another node (`GATEWAY_JOB_FAILOVER`): bounded moves, trust and digest rules, streams end with `job_moved_restart_required` |
+| [configuration/gateway-job-failover.md](configuration/gateway-job-failover.md) | The three `GATEWAY_JOB_FAILOVER*` keys |
 | [features/decentralized-network-design.md](features/decentralized-network-design.md) | Design: opt-in decentralized discovery (signed advertisements, node-measured latency), public network access, node opt-out, and the `decentralized/` project (TypeScript gateway, React app, admin view), threat model and phases (ADR-021) |
 | [features/reach-mode.md](features/reach-mode.md) | Reach mode switch (2026-12-12, PRC-B-38): `GATEWAY_REACH_MODE` and node.json `reach_mode` (auto, public, off; only turns reach settings off), shown on the desktop Connectivity page; LAN told apart from direct in per-link stats (`net=lan`) |
 | [features/nat-traversal-design.md](features/nat-traversal-design.md) | Design (accepted 2026-11-16, ADR-026): auto-connect without port forwarding: connectivity ladder (LAN, port-forwarded, router mapping, STUN hole punching over QUIC, relay), one Go agent at the edge for every gateway and node language, rendezvous on directories and hubs, threat model, phases and the maintainer's open questions |
@@ -429,6 +434,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md) | Real Ollama + Go gateway + node (any of five languages, `--node-lang`) Docker integration test |
 | [commands/node-entrypoint.md](commands/node-entrypoint.md) | `deploy/node-native-entrypoint.sh`: the node images' entrypoint and every `P2P_NODE_*` variable |
 | [commands/probe-platform.md](commands/probe-platform.md) | `deploy/probe-platform.sh`: writes the node image's capability record v1 (OS, architecture, toolchains) |
+| [commands/check-required-tests.md](commands/check-required-tests.md) | `scripts/check_required_tests.py`: fail a run when a required test was skipped, not found or failed (skip gate) |
+| [commands/test-status-schema.md](commands/test-status-schema.md) | `scripts/test_status_schema.py`: static check that all five nodes and the gateway name the same health/status fields |
 | [commands/check-dockerfile-pins.md](commands/check-dockerfile-pins.md) | `scripts/check-dockerfile-pins.py`: fail on unpinned images and packages in any Dockerfile; move the OS package snapshot date |
 | [../NEXT_TODO.md](../NEXT_TODO.md) | Canonical master engineering TODO, ordered test ladder, Docker profiles, release gates and evidence tracking |
 | [files/gateway-conformance-cases.md](files/gateway-conformance-cases.md) | `P2P-AI-Gateways/conformance/cases.json`: fixture format, every key, how to add or remove a case |

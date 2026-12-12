@@ -130,6 +130,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/autocluster.go
 644 P2P-AI-Gateways/Go/internal/gateway/bounded_state.go
 644 P2P-AI-Gateways/Go/internal/gateway/bounded_state_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/caps.go
+644 P2P-AI-Gateways/Go/internal/gateway/caps_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/catalog_routes_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/certreload.go
 644 P2P-AI-Gateways/Go/internal/gateway/certreload_test.go
@@ -155,6 +157,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/compose_test_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/compose_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/compose_tools_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/compress_zstd.go
+644 P2P-AI-Gateways/Go/internal/gateway/compress_zstd_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/config.go
 644 P2P-AI-Gateways/Go/internal/gateway/config_secretfile_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/connector_mcp.go
@@ -212,6 +216,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/engine_shadow.go
 644 P2P-AI-Gateways/Go/internal/gateway/engine_shadow_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/enroll_limits.go
+644 P2P-AI-Gateways/Go/internal/gateway/eta.go
 644 P2P-AI-Gateways/Go/internal/gateway/experience.go
 644 P2P-AI-Gateways/Go/internal/gateway/experience_api.go
 644 P2P-AI-Gateways/Go/internal/gateway/experience_hints.go
@@ -281,6 +286,9 @@
 644 P2P-AI-Gateways/Go/internal/gateway/host_runner_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/job_artifacts.go
 644 P2P-AI-Gateways/Go/internal/gateway/job_artifacts_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/job_failover.go
+644 P2P-AI-Gateways/Go/internal/gateway/job_failover_artifacts_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/job_failover_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/key_issuer.go
 644 P2P-AI-Gateways/Go/internal/gateway/key_issuer_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/kv_cache_test.go
@@ -440,6 +448,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/projects.go
 644 P2P-AI-Gateways/Go/internal/gateway/projects_api.go
 644 P2P-AI-Gateways/Go/internal/gateway/projects_api_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/prompt_check.go
+644 P2P-AI-Gateways/Go/internal/gateway/prompt_check_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/public_consume_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/public_offer.go
 644 P2P-AI-Gateways/Go/internal/gateway/public_offer_test.go
@@ -749,6 +759,8 @@
 644 P2P-AI-Nodes/Go/internal/node/advert_rendezvous_test.go
 644 P2P-AI-Nodes/Go/internal/node/advert_role.go
 644 P2P-AI-Nodes/Go/internal/node/advert_role_test.go
+644 P2P-AI-Nodes/Go/internal/node/assign_pull.go
+644 P2P-AI-Nodes/Go/internal/node/assign_pull_test.go
 644 P2P-AI-Nodes/Go/internal/node/autoload_test.go
 644 P2P-AI-Nodes/Go/internal/node/backend_breaker.go
 644 P2P-AI-Nodes/Go/internal/node/backend_breaker_test.go
@@ -759,6 +771,8 @@
 644 P2P-AI-Nodes/Go/internal/node/config.go
 644 P2P-AI-Nodes/Go/internal/node/config_paths_test.go
 644 P2P-AI-Nodes/Go/internal/node/config_tls_test.go
+644 P2P-AI-Nodes/Go/internal/node/contributor_bind.go
+644 P2P-AI-Nodes/Go/internal/node/contributor_bind_test.go
 644 P2P-AI-Nodes/Go/internal/node/contributor_proof.go
 644 P2P-AI-Nodes/Go/internal/node/contributor_proof_test.go
 644 P2P-AI-Nodes/Go/internal/node/cpu_sampler.go
@@ -938,6 +952,7 @@
 644 P2P-AI-Nodes/Go/internal/node/workspace_sync_test.go
 644 P2P-AI-Nodes/Go/internal/node/workspace_test.go
 644 P2P-AI-Nodes/Go/internal/node/workspace_tool.go
+644 P2P-AI-Nodes/Go/internal/node/zstd_test.go
 644 P2P-AI-Nodes/Go/internal/packs/manifest.json
 644 P2P-AI-Nodes/Go/internal/packs/packs.go
 644 P2P-AI-Nodes/Go/internal/packs/packs_test.go
@@ -1043,6 +1058,8 @@
 644 P2P-AI-Nodes/Go/receiptlog/receiptlog.go
 644 P2P-AI-Nodes/Go/receiptlog/receiptlog_test.go
 644 P2P-AI-Nodes/Go/receiptlog/testdata/receipt-log-vector.json
+644 P2P-AI-Nodes/Go/zcodec/zcodec.go
+644 P2P-AI-Nodes/Go/zcodec/zcodec_test.go
 644 P2P-AI-Web/TypeScript/.dockerignore
 644 P2P-AI-Web/TypeScript/.env.example
 644 P2P-AI-Web/TypeScript/.gitignore

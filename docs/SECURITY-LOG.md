@@ -120,6 +120,32 @@
   Re-check at every semgrep bump. Follow-up: the other images still build with Go 1.27.4 (golang:1.27.4 pins in 30+
   Dockerfiles); moving them to 1.27.5 is a separate change.
 
+## 2026-12-12 — Running-job failover bounded by trust, digest and move cap (PRC-E-26, PRC-F-06)
+- **Type:** hardening (availability), opt-in
+- **CVE / CWE / advisory:** none; controls for CWE-284, CWE-494, CWE-400, CWE-754, CWE-345, CWE-200, CWE-636
+- **Severity:** n/a (new opt-in feature; KEV not applicable)
+- **Affected:** `internal/gateway` `job_failover.go`, `server.go` (`callNonStream`, `callStream`), `node_attach.go` (`answer`, `collect`), `metrics.go`, `config.go`
+- **What changed:** a job lost on its node is moved only when `GATEWAY_JOB_FAILOVER=on`, at most 1-2 times, only to a node at the same or higher trust level holding the same model digest and attached to this replica; the lost-job mark is gateway-built; a stream that already sent text ends with `job_moved_restart_required` instead of being resumed or re-run (no mixed output).
+- **Why it is secure now:** no prompt moves to a less trusted node (NIST AC-4), bounded retries (NIST SC-5), fail closed on unknown digest or target kind, a cut-off stream is never reported as complete.
+- **Verification:** `go test ./internal/gateway -run 'JobFailover|JobMover'` (8 tests: non-streamed re-run, move cap, stream restart code NDJSON and SSE, off by default, stall, trust/digest eligibility, config, file-to-artifact across nodes); full `go test ./...` pass: [HistoryTest/runs/2026-12-12_144829Z_gateway_07e2b10](../HistoryTest/runs/2026-12-12_144829Z_gateway_07e2b10/RUN.md).
+
+## 2026-12-12 — Desktop contributor binding; contributor routes on the node port
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-214, CWE-522, CWE-613, CWE-400 addressed by design)
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** `P2P-AI-Desktop/core/src/contributor.rs`, `app/src-tauri/src/account_cmds.rs`, `app/src/pages/Account.tsx`,
+  `P2P-AI-Nodes/Go/internal/node/contributor_bind.go`, `cmd/p2pnode/main.go`, gateway `node_attach.go`, `contributor_accounts.go`
+- **What changed:** the desktop binds its built-in node through `p2pnode --contributor`; the account token goes over
+  stdin only, the node signs with its existing key (the app never reads it, no key is ever created), and the
+  `contribute` sign-in is kept in memory and signed out after each action. The node checks the challenge's gateway id
+  against its `node.json`. The gateway node port passes only the contributor's own routes to the main API handler,
+  which applies the same lock-out, per-IP limit and account-token checks; admin routes stay off that port.
+- **Why it is secure now:** least privilege and short-lived scoped tokens (NIST AC-6, AC-12, IA-2(1)), no secrets on
+  argv or in logs (CWE-214, CWE-532), bounded child output and time (CWE-400), deny-by-default routing (AC-3).
+- **Verification:** `scripts/contributor_desktop_e2e.py` 23/23 (HistoryTest/runs/2026-12-12_141343Z_contributor-e2e_aa93421),
+  gateway race tests (…_141400Z_gateway_aa93421), node tests (…_141454Z_node-go_aa93421), desktop core 5/5,
+  UI smoke 80/80, Tauri cargo check (…_141504Z/_141511Z/_141551Z).
+
 ## 2026-12-12 — Gateway node session failover and home-less relayed jobs (PRC-B-01a)
 - **Type:** hardening (availability) with new shared state
 - **CVE / CWE / advisory:** none; controls for CWE-345, CWE-362, CWE-639, CWE-294, CWE-256, CWE-770, CWE-636
@@ -128,6 +154,7 @@
 - **What changed:** `GATEWAY_NODE_SESSIONS=failover` stores a sealed session record (public key, capabilities; never the token) and lets another replica claim a stopped holder's session by compare-and-set; relayed chat commands and their events travel through sealed Redis records. Nodes number job events when the gateway lists `event_seq_v1`.
 - **Why it is secure now:** every value read back from Redis carries HMAC-SHA256 under the relay key bound to its purpose and key (CWE-345, NIST SC-8); a takeover is atomic, so one replica holds a session (CWE-362), and a replica back from silence drops taken sessions; events and command results are passed on only for jobs dispatched to that very peer (CWE-639); a takeover replays the capabilities through the same acceptance checks as a sign-in and honours the allow-list and session caps (CWE-20, CWE-284, CWE-770); tokens stay digests only (CWE-256); queued commands keep their Ed25519 envelope and expiry, and stale or orphaned entries are dropped (CWE-294); copies of numbered events are dropped, and nodes only resend to gateways that list the feature; Redis down means no takeover (401) and no home-less dispatch (fail over), never an unchecked path (CWE-636). Formal compliance needs an assessment.
 - **Verification:** `go test -race` of the replica-scaling tests: [HistoryTest/runs/2026-12-12_135948Z_gateway_17b20d2](../HistoryTest/runs/2026-12-12_135948Z_gateway_17b20d2/RUN.md) (18 passed, 0 failed, 1 skipped real-Redis); gateway module [2026-12-12_140034Z_gateway_17b20d2](../HistoryTest/runs/2026-12-12_140034Z_gateway_17b20d2/RUN.md); Go node module [2026-12-12_140326Z_node-go_17b20d2](../HistoryTest/runs/2026-12-12_140326Z_node-go_17b20d2/RUN.md). Multi-host check PC-RS-4 pending.
+
 ## 2026-12-12 — Account service email verification (opt-in)
 - **Type:** hardening (new opt-in feature, off by default)
 - **CVE / CWE / advisory:** none (addresses CWE-93, CWE-117, CWE-256, CWE-319, CWE-330, CWE-352, CWE-532, CWE-640,
@@ -161,6 +188,32 @@
 - **Verification:** `go vet ./... && go test ./... -count=1` in `P2P-AI-Gateways/Go`: first run 1 stale expectation
   failed (`HistoryTest/runs/2026-12-12_133847Z_gateway_c6873cf`), pass after the fix
   (`HistoryTest/runs/2026-12-12_134201Z_gateway_7497182`); race detector pass (`HistoryTest/runs/2026-12-12_134438Z_gateway-race_7497182`).
+## 2026-12-12 - Opt-in request and project caps, pre-dispatch cap check, tier prompt check (PRC-F-35, F-38, G-08)
+- **Type:** hardening (new opt-in caps; tier check on by default)
+- **CVE / CWE / advisory:** none; CWE-770, CWE-190, CWE-20, CWE-636, CWE-117, CWE-532
+- **Severity:** n/a (no vulnerability fixed); no new dependency
+- **Affected:** P2P-AI-Gateways/Go `internal/gateway` (caps.go, prompt_check.go, eta.go, server.go, core.go, config.go, admin_ui.go)
+- **What changed:** per-key monthly request cap and per-project token/request caps (admin-set, validated 0..1e15, saturating sums, fail closed on a negative stored value, at most 1024 projects per key per month, header validated and not echoed); token estimate checked before dispatch; lower-tier notes dropped when they drift from the original prompt (stop the climb).
+- **Why it is secure now:** bounded resource use per key and project (NIST SC-5, OWASP API4); admin-only configuration (AC-6); no prompt text logged (AU-9, CWE-532). Limits: project counters are per replica with Redis; the prompt check is a keyword heuristic.
+- **Verification:** `go test ./...` in P2P-AI-Gateways/Go, 11 packages passed, 0 failed; run [2026-12-12_141236Z_gateway-caps_9654735](../HistoryTest/runs/2026-12-12_141236Z_gateway-caps_9654735/RUN.md).
+
+## 2026-12-12 — UBSan finding: signed overflow in the C++ plan lifetime check (PRC-F-39)
+- **Type:** patch + hardening (sanitizer build `P2PGPU_SANITIZE`)
+- **CVE / CWE / advisory:** none assigned; CWE-190
+- **Severity:** not scored (low; the plan is refused either way, the issue was undefined behaviour on attacker-influenced timestamps before the signature check)
+- **Affected:** `P2P-AI-Distributed/CPP/runtime/include/p2pgpu/execution_plan.hpp` `authorize_plan`
+- **What changed:** overflow-checked subtraction, refused as `PlanTtlTooLong`; ASan + UBSan option added; the full C++ ctest suite runs under it.
+- **Why it is secure now:** no undefined arithmetic on peer-supplied values (NIST SI-10, SSDF PW.8, CWE-190).
+- **Verification:** ctest under sanitizers 21/21 after the fix ([run](../HistoryTest/runs/2026-12-12_141052Z_cpp-distributed-sanitizers_0000000)); `runtime_unit` failed before it. C++ node check: refuses an out-of-range gateway protocol version (CWE-757), [run](../HistoryTest/runs/2026-12-12_141129Z_node-cpp_0000000).
+
+## 2026-12-12 — Opt-in zstd with decompression-bomb limits (PRC-G-12)
+- **Type:** hardening (new opt-in feature, default off; new dependency)
+- **CVE / CWE / advisory:** none fixed; CWE-409, CWE-400, CWE-20, CWE-345
+- **Severity:** n/a. Dependency `github.com/klauspost/compress` v1.20.5: OSV.dev 2026-12-12 lists GHSA-259r-337f-4rfw / GO-2026-5841 (fixed 1.18.7) and GHSA-fpmh-frq8-7rj8 / GO-2026-6865 (fixed 1.20.2), none open for 1.20.5; KEV and EPSS not looked up; `govulncheck` not available here
+- **Affected:** `P2P-AI-Nodes/Go/zcodec`, `internal/node` (executor, compression, node), `P2P-AI-Gateways/Go/internal/gateway/compress_zstd.go`, `node_attach.go`
+- **What changed:** zstd only when the operator enables it on both sides and the node lists it; decoded size capped (gateway `maxResultBytes`, node `max_decompressed_bytes`), zstd window 8 MiB, memory cap, single decoder goroutine; closed algorithm allow-list; SHA-256 still checked after decoding.
+- **Why it is secure now:** bounded output defeats bombs (CWE-409); default off keeps the attack surface unchanged (NIST CM-7); integrity check unchanged (SI-7).
+- **Verification:** `go test ./zcodec ./internal/node` (bomb, garbage, truncated frame, off-by-default) and gateway `TestDecodeResultZstd`; runs [node-go](../HistoryTest/runs/2026-12-12_140358Z_node-go_9654735), [gateway](../HistoryTest/runs/2026-12-12_140403Z_gateway_9654735)
 
 ## 2026-12-12 — Opt-in GPU backend for docker-p2p (PRC-A-14)
 - **Type:** hardening (new opt-in feature; default unchanged)

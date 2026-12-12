@@ -76,6 +76,9 @@ type job struct {
 	// Nexus is what a NEXUS node reported about the answer (nexus_receipts.go, ADR-061 NI1): {original, packed,
 	// saved, receipt}, validated; nil for other nodes. Shown to the job's own key only.
 	Nexus Map
+	// Moves counts how often a running job was moved to another node (job_failover.go); a count only, never node
+	// identity (CWE-200).
+	Moves int
 }
 
 func (j *job) pub() Map {
@@ -84,6 +87,9 @@ func (j *job) pub() Map {
 		"trust": j.Trust, "engine": j.ModelEngine} // engine: the kind only ("nexus-proxy", "ollama" or ""), never a node (CWE-200)
 	if j.Nexus != nil {
 		m["nexus"] = copyNexusMap(j.Nexus) // ADR-061 NI1: the answer's NEXUS receipt (no node identity)
+	}
+	if j.Moves > 0 {
+		m["moves"] = j.Moves // job_failover.go: how often the running job was moved to another node
 	}
 	return m
 }
@@ -1240,7 +1246,7 @@ func (g *Gateway) enforce(k *APIKey) *apiErr {
 		return e
 	}
 	if k.MonthlyCap != nil {
-		p, c, _, err := g.Keys.UsedChecked(k.ID)
+		p, c, req, err := g.Keys.UsedChecked(k.ID)
 		if err != nil {
 			// SECURITY: cannot prove the key is under quota, so deny (fail closed, CWE-636).
 			e := newErr(503, "usage service unavailable", "usage_unavailable")
@@ -1251,6 +1257,9 @@ func (g *Gateway) enforce(k *APIKey) *apiErr {
 		if p+c >= *k.MonthlyCap && !(g.credits != nil && g.credits.cover(k.ID, p+c-*k.MonthlyCap)) {
 			e := newErr(429, "monthly token quota exceeded", "quota_exceeded")
 			e.retry = 3600
+			return e
+		}
+		if e := requestCapErr(k, req); e != nil { // opt-in monthly request cap (caps.go, PRC-F-35)
 			return e
 		}
 	}
@@ -1734,8 +1743,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		for f := range b {
 			// SECURITY: only these two fields; a role or models change is refused, not ignored (CWE-915).
-			if f != "monthly_token_cap" && f != "min_trust" {
-				return newErr(400, "only monthly_token_cap and min_trust can be changed", "invalid_request")
+			if f != "monthly_token_cap" && f != "min_trust" && !capFieldNames[f] {
+				return newErr(400, "only monthly_token_cap, min_trust and the request/project caps can be changed", "invalid_request")
 			}
 		}
 		setCap, cap := false, (*int64)(nil)
@@ -1758,10 +1767,22 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			}
 			minTrust = &str
 		}
-		if !setCap && minTrust == nil {
+		extra, xe := parseExtraCaps(b) // opt-in request and project caps (caps.go, PRC-F-35)
+		if xe != nil {
+			return newErr(400, xe.Error(), "invalid_request")
+		}
+		if !setCap && minTrust == nil && !extra.any() {
 			return newErr(400, "nothing to change", "invalid_request")
 		}
-		key, err := g.Keys.UpdateLimits(keyIDRe.FindStringSubmatch(p)[1], setCap, cap, minTrust)
+		keyID := keyIDRe.FindStringSubmatch(p)[1]
+		var key *APIKey
+		var err error
+		if setCap || minTrust != nil {
+			key, err = g.Keys.UpdateLimits(keyID, setCap, cap, minTrust)
+		}
+		if err == nil && extra.any() {
+			key, err = g.Keys.SetExtraCaps(keyID, extra)
+		}
 		switch {
 		case errors.Is(err, errKeyNotFound):
 			return newErr(404, "key not found", "not_found")
@@ -3128,6 +3149,8 @@ func (g *Gateway) observeNodeStats(n *Node, m Map) {
 func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j *job, replan replanFunc) (Map, *apiErr) {
 	last, tried, busy := "no capacity", 0, 0
 	w := g.walkPlan(ctx, nodes, body, replan)
+	model, _ := body["model"].(string)
+	mv := g.newJobMover(j, model) // job_failover.go: bounded, trust- and digest-checked moves of a running job
 	for {
 		// SECURITY: reserve before sending, so concurrent requests cannot over-allocate the
 		// node's memory (CWE-770); a node that filled up since planning is skipped, and after a
@@ -3136,6 +3159,11 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 		if l == nil {
 			break
 		}
+		if !mv.eligible(n) { // after a move: never a lower trust level, only the same digest (CWE-284, CWE-494)
+			g.Reg.Release(l, Outcome{})
+			continue
+		}
+		mv.begin(n)
 		tried++
 		resp, err := g.postNode(ctx, n, body, j)
 		if err != nil {
@@ -3157,11 +3185,15 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 			continue
 		}
 		if resp.StatusCode >= 500 {
+			lost := resp.Header.Get(jobLostHeader) != ""
 			io.Copy(io.Discard, resp.Body)
 			resp.Body.Close()
 			g.Reg.Release(l, Outcome{Fault: true})
 			w.failed()
 			last = fmt.Sprintf("node error %d", resp.StatusCode)
+			if lost && !mv.lose() { // the job was running and its node is gone (job_failover.go)
+				return nil, errJobFailoverExhausted()
+			}
 			continue
 		}
 		if resp.StatusCode >= 400 {
@@ -3177,6 +3209,9 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 			g.Reg.Release(l, Outcome{Fault: true})
 			w.failed()
 			last = "node returned invalid response"
+			if mv.on && !mv.lose() { // the answer was cut off: the node died while the job ran (job_failover.go)
+				return nil, errJobFailoverExhausted()
+			}
 			continue
 		}
 		g.Reg.Release(l, genStats(out))
@@ -3206,11 +3241,18 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *job, emit func(Map) error, replan replanFunc) *apiErr {
 	last, tried, busy := "no capacity", 0, 0
 	w := g.walkPlan(ctx, nodes, body, replan)
+	model, _ := body["model"].(string)
+	mv := g.newJobMover(j, model) // job_failover.go
 	for {
 		n, l := w.next() // SECURITY: reservation first (CWE-770), see callNonStream
 		if l == nil {
 			break
 		}
+		if !mv.eligible(n) { // after a move: never a lower trust level, only the same digest (CWE-284, CWE-494)
+			g.Reg.Release(l, Outcome{})
+			continue
+		}
+		mv.begin(n)
 		tried++
 		sent := time.Now() // latency: this attempt's time to its first chunk
 		resp, err := g.postNode(ctx, n, body, j)
@@ -3233,12 +3275,16 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 			continue
 		}
 		if resp.StatusCode >= 400 {
+			lost := resp.Header.Get(jobLostHeader) != ""
 			io.Copy(io.Discard, resp.Body)
 			resp.Body.Close()
 			if resp.StatusCode >= 500 {
 				g.Reg.Release(l, Outcome{Fault: true})
 				w.failed()
 				last = fmt.Sprintf("node error %d", resp.StatusCode)
+				if lost && !mv.lose() { // lost before its first chunk: nothing was sent, a re-run is safe
+					return errJobFailoverExhausted()
+				}
 				continue
 			}
 			g.Reg.Release(l, Outcome{})
@@ -3251,6 +3297,7 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 		sc := bufio.NewScanner(resp.Body)
 		sc.Buffer(make([]byte, 64<<10), 8<<20)
 		var serr *apiErr
+		nodeLost := false // the node was lost while the job ran (job_failover.go)
 		for sc.Scan() {
 			line := bytes.TrimSpace(sc.Bytes())
 			if len(line) == 0 {
@@ -3268,6 +3315,7 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 			// node fault and the next node is tried.
 			if _, failed := chunk["error"]; failed {
 				serr = newErr(502, "upstream stream interrupted", "upstream_error")
+				nodeLost = chunk["code"] == jobLostChunkCode
 				break
 			}
 			if !started {
@@ -3285,6 +3333,7 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 		}
 		if serr == nil && sc.Err() != nil {
 			serr = newErr(502, "upstream stream interrupted", "upstream_error")
+			nodeLost = true // the connection broke mid-stream
 		}
 		resp.Body.Close()
 		if serr == nil {
@@ -3304,10 +3353,21 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 		}
 		g.Reg.Release(l, Outcome{Fault: true})
 		if started {
+			if mv.on && nodeLost {
+				// Text already went out: no resume and no re-run on another node (it could differ from what the
+				// caller read). End with the stable restart code instead (job_failover.go, CWE-754).
+				g.metrics.observeJobMove("restart_required")
+				e := newErr(503, "the node running this job was lost; restart the request", jobMovedRestartCode)
+				e.retry = 1
+				return e
+			}
 			return serr
 		}
 		w.failed() // before the first chunk: a node fault, the next node is tried
 		last = "node unreachable"
+		if mv.on && nodeLost && !mv.lose() {
+			return errJobFailoverExhausted()
+		}
 	}
 	if tried == 0 {
 		return failErr(nil, last)
@@ -3378,6 +3438,7 @@ func (g *Gateway) preStages(ctx context.Context, c *Canon, pre []*Node, j *job) 
 			filtered = append(filtered, m)
 		}
 	}
+	origPrompt := originalPrompt(c.Messages) // before compression, for the tier prompt check (prompt_check.go)
 	budget := g.Cfg.ContextBudgetTokens
 	if budget > 2048 {
 		budget = 2048
@@ -3403,6 +3464,14 @@ func (g *Gateway) preStages(ctx context.Context, c *Canon, pre []*Node, j *job) 
 			k = EstimateTokens(txt)
 		}
 		pt, ct = pt+p, ct+k
+		if g.Cfg.TierPromptCheck {
+			// PRC-G-08 (R-012, Jidoka): check the note against the ORIGINAL prompt; a drifted note is dropped and
+			// the climb stops (prompt_check.go). Nothing of either text is logged (CWE-532).
+			if chk := checkNote(origPrompt, txt, i); !chk.OK() {
+				log.Printf("gateway: tier note from cluster %q failed the prompt check (confidence %.2f); climb stopped", n.Cluster, chk.Confidence)
+				break
+			}
+		}
 		if txt != "" {
 			parts = append(parts, "["+n.Cluster+"] "+txt)
 		}
@@ -3518,6 +3587,14 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	if c.Options == nil {
 		c.Options = Map{}
 	}
+	// PRC-F-38: refuse a request that cannot fit the monthly or project caps, using the token estimate (the prompt
+	// plus the output limit the client asked for), before any node works on it (caps.go). It runs before capOutput so
+	// that only an explicit client limit is counted. Usage is reconciled with the measured counts after completion
+	// (the defer below).
+	capProject, ce := g.capPrecheck(r, key, c)
+	if ce != nil {
+		return ce
+	}
 	capOutput(c.Options, g.Cfg.MaxOutputTokens)
 	release, slotErr := g.acquireSlots(key, false)
 	if slotErr != nil {
@@ -3624,6 +3701,9 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	pt, ct := 0, 0
 	defer func() {
 		g.Keys.RecordModel(key.ID, c.Model, pt, ct)
+		if hasProjectCaps(key) {
+			g.Keys.recordProject(key.ID, capProject, pt, ct) // per-project counters (caps.go, PRC-F-35)
+		}
 		if c.onUsage != nil {
 			c.onUsage(pt, ct) // ADR-039 M9 combo token budget (routing_combos.go)
 		}
@@ -3879,8 +3959,12 @@ func (s *streamOut) oai(delta Map, fr any) string {
 }
 
 func (s *streamOut) status() string {
+	eta, tps, haveETA := s.measuredETA() // PRC-G-06 (eta.go); before s.g.mu so the two locks are never nested
 	s.g.mu.Lock()
 	st := Map{"job": s.j.ID, "stage": s.j.Stage, "progress": math.Round(s.j.Progress*1000) / 1000, "eta_s": math.Round(s.j.EtaS*100) / 100}
+	if haveETA {
+		st["eta_s"], st["eta_basis"], st["tokens_per_s"] = math.Round(eta*100)/100, "tokens_per_s", math.Round(tps*100)/100
+	}
 	if s.j.Nexus != nil {
 		st["nexus"] = copyNexusMap(s.j.Nexus) // ADR-061 NI1; the stream belongs to the job's own key
 	}
@@ -4007,7 +4091,11 @@ func (s *streamOut) errorEvent(e *apiErr) {
 		s.write("data: " + string(b) + "\n\n")
 		return
 	}
-	b, _ := json.Marshal(Map{"error": e.msg})
+	m := Map{"error": e.msg}
+	if e.code == jobMovedRestartCode {
+		m["code"] = e.code // stable code a client keys on to restart the request (job_failover.go)
+	}
+	b, _ := json.Marshal(m)
 	s.write(string(b) + "\n")
 }
 

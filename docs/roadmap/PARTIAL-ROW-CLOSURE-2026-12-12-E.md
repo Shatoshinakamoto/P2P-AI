@@ -33,24 +33,25 @@ Live GPU run: PRC-E-01.
 - [ ] PRC-E-06 (HW) Apple Silicon / macOS probe and ResourceMonitor on real hardware.
 - [ ] PRC-E-07 (PC) Two-host LAN Docker acceptance run (rows: Docker acceptance, re-run all claims); the Linux Docker Engine run is PRC-A-13.
 - [ ] PRC-E-08 (PC) Clean-checkout `docker-p2p` runs on Ubuntu and macOS (macOS also needs HW, PRC-A-20); Actions minutes are PRC-A-25.
-- [ ] PRC-E-09 (BUILD) Script that fails a run when a required test was skipped or not found (reads the `--report` JSON and `HistoryTest` verdicts); wiring it into CI is PRC-A-25.
-- [ ] PRC-E-10 (BUILD) One test that checks the same health/status fields on all five nodes and the gateway (row: stable health/status schema).
-- [ ] PRC-E-11 (BUILD) Node JSON logs carry event id, peer id, job id, stage id, model digest and timings (today: ts, level, msg only, PRC-B-17/B-18).
+- [x] PRC-E-09 (BUILD) Script that fails a run when a required test was skipped or not found (reads the `--report` JSON and `HistoryTest` verdicts); wiring it into CI is PRC-A-25. Built 2026-12-12: `scripts/check_required_tests.py`, `scripts/test_check_required_tests.py`, [docs](../commands/check-required-tests.md); `python3 -I scripts/test_check_required_tests.py` 24 passed ([run](../../HistoryTest/runs/2026-12-12_135512Z_skip-gate_9654735/RUN.md)). Reads p2p.py report JSON, go test -json, JUnit XML, generic JSON and HistoryTest manifests; CI wiring stays PRC-A-25.
+- [x] PRC-E-10 (BUILD) One test that checks the same health/status fields on all five nodes and the gateway (row: stable health/status schema). Built 2026-12-12: `scripts/test_status_schema.py` (9 tests passed, [run](../../HistoryTest/runs/2026-12-12_135512Z_status-schema_9654735/RUN.md), [docs](../commands/test-status-schema.md)). STATIC source-level check of the five nodes, NODE-SPEC section 9, the Go gateway `/health` and its SPEC; no live node or gateway was started, so values are not checked.
+- [x] PRC-E-11 (BUILD) Node JSON logs carry event id, peer id, job id, stage id, model digest and timings (today: ts, level, msg only, PRC-B-17/B-18). Built 2026-12-12: Go node `internal/node/joblog.go` + `cmd/p2pnode/main.go`, Python `p2pnode/{logjson,joblog,node}.py`; tests `TestJobLogJSONFields`, `JobFieldsTest`; go test and unittest ok. Rust and TypeScript logjson not extended.
 - [ ] PRC-E-12 (BUILD) Compile and run the llama.cpp-gated parts of `verified_model` (`gguf_inference.cpp`, `ggml_stage.cpp`) in an environment that can fetch llama.cpp (PRC-D-06).
 - [ ] PRC-E-13 (PC) Compile and run the Windows branch of `verified_model.cpp` (PRC-D-06).
 - [ ] PRC-E-14 (BUILD) Archive the PRC-A-22 gateway test runs (`TestPlacementFiltersByTrust`, `TestExpiredLeaseIsReplaced`, `TestReplacementWaitsForEligiblePeer`) in `HistoryTest/` with `scripts/history_test.py`.
 - [ ] PRC-E-15 (PC) Real-fleet run of automatic stage placement and lease re-placement (PRC-C-11b is the two-stage run).
-- [ ] PRC-E-16 (BUILD) Caller-initiated cancel on `StageHead` (a cancel request checked between steps that sends the sealed Cancel), plus loopback tests in `test_sharded.cpp` for mid-generation cancel with slot release and for either peer dropping the connection (bounded cleanup). Needs a build with dependencies. Keeps `TODO.md` Cancellation and the NEXT_TODO cancellation row open.
+- [x] PRC-E-16 (BUILD) Caller-initiated cancel on `StageHead` (a cancel request checked between steps that sends the sealed Cancel), plus loopback tests in `test_sharded.cpp` for mid-generation cancel with slot release and for either peer dropping the connection (bounded cleanup). Needs a build with dependencies. Keeps `TODO.md` Cancellation and the NEXT_TODO cancellation row open. Built 2026-12-12: `stage_protocol.hpp/.cpp` (`StageHeadConfig::cancel_requested`, `StageGeneration::cancelled`, checked before every step, sealed Cancel), tests in `runtime/tests/test_sharded.cpp` (mid-generation cancel with slot release and reuse, cancel before the first step, forged Cancel, head dropped, head stalled, tail dropped); `cmake -S P2P-AI-Distributed/CPP -B /tmp/b-rel -DCMAKE_BUILD_TYPE=Release -DP2PGPU_FETCH_DEPS=OFF -DCMAKE_PREFIX_PATH=/tmp/shim`, build, `ctest` 21/21 passed (`test_sharded` 181/181, [run](../../HistoryTest/runs/2026-12-12_141005Z_cpp-distributed_0000000)). `TODO.md` Cancellation closed; the NEXT_TODO cancellation row still needs a run of the binary with a real model (head watcher and signals need llama.cpp).
 - [ ] PRC-E-17 (BUILD) Chaos modes for `load-soak.sh --chaos`: Docker daemon restart, disk full, memory exhaustion (then a PC run). Keeps the chaos row open.
 - [ ] PRC-E-18 (OWNER) Live GHCR publish and verify.
-- [ ] PRC-E-19 (BUILD) SLSA provenance and multi-arch images in the release workflow (running it in CI is PRC-A-25).
+- [x] PRC-E-19 (BUILD) SLSA provenance and multi-arch images in the release workflow (running it in CI is PRC-A-25). Built 2026-12-12: `.github/workflows/release.yml` (tag-triggered; buildx amd64+arm64 for gateway, node-go, egress, web; BuildKit SBOM+provenance; `generator_container_slsa3.yml@v2.1.0` per digest). docker/* and artifact actions pinned by SHA from `git ls-remote`; the SLSA generator is by tag because its verifier requires that. YAML parses; NOT run and no actionlint available (live run: PRC-E-18, PRC-A-25).
 - [ ] PRC-E-20 (OWNER) Decide on `buffers` 0.1.1 and on a CLA or DCO.
 - [ ] PRC-E-21 (OWNER) Operator-completed abuse policy and incident-response policy (templates exist).
 - [ ] PRC-E-22 (PC) Two-replica credits ledger run on a real Redis (PRC-B-32 was tested with miniredis only).
 - [ ] PRC-E-23 (PC) Linux Docker Engine host run of `docker-p2p` with real Ollama for A7 and A9 (all five node images; PRC-A-13 covers the network checks).
 - [ ] PRC-E-24 (PC) Measure `GATEWAY_ROUTE_SNAPSHOT` on the PC, then decide whether it becomes the default (R-2 is built, off by default).
 - [ ] PRC-E-25 (BUILD) Per-row audit of `docs/REQUIREMENTS_TRACEABILITY.md` against Go source, tests and evidence (rows: audit every package and route; update the traceability matrix).
-- [ ] PRC-E-26 (BUILD) Cross-node running-job failover (a job running on a node that dies continues elsewhere), then cross-node recovery tests for the file-to-artifact workflow.
+- [x] PRC-E-26 (BUILD) Cross-node running-job failover (a job running on a node that dies continues elsewhere), then cross-node recovery tests for the file-to-artifact workflow. Built 2026-12-12: `internal/gateway/job_failover.go` (+ hooks in `server.go`, `node_attach.go`, `metrics.go`, `config.go`), opt-in `GATEWAY_JOB_FAILOVER` (default off), max 1-2 moves, same-or-higher trust and same digest, re-run from scratch when nothing was sent, a stream with text ends with `job_moved_restart_required` (no resume, by design); tests `job_failover_test.go` and `job_failover_artifacts_test.go` (httptest fake nodes: node dies mid-job, job finishes on the other, artifact registered once); `go test ./internal/gateway -run 'JobFailover|JobMover'` pass, full `go test ./...` pass ([run](../../HistoryTest/runs/2026-12-12_144829Z_gateway_07e2b10/RUN.md)); [feature](../features/job-failover.md), [config](../configuration/gateway-job-failover.md).
+- [ ] PRC-E-27 (PC) Real two-node kill test of running-job failover: two real nodes on two machines, kill the node running a job (process kill and network cut), check the job finishes once on the other node and the artifact exists once (`GATEWAY_JOB_FAILOVER=on`).
 
 ## Rows closed in `NEXT_TODO.md` (14)
 
@@ -73,8 +74,8 @@ Live GPU run: PRC-E-01.
 
 ## Rows still `[~]` (core code missing)
 
-- Project/session APIs and durable workspace manifests ... failover: cross-node running-job failover not built (PRC-E-26).
-- End-to-end file-to-artifact workflow tests ...: cross-node recovery needs PRC-E-26 first.
+- Project/session APIs and durable workspace manifests ... failover: cross-node running-job failover built (PRC-E-26, in-process fake nodes); the real two-node kill test is PRC-E-27.
+- End-to-end file-to-artifact workflow tests ...: cross-node recovery tested with fake nodes (PRC-E-26); the real two-node run is PRC-E-27.
 - Audit every package and route ... and Update the requirements traceability matrix: per-row audit not written (PRC-E-25).
 - Establish a shared result format and fail CI if a required test is skipped: no skip gate exists (PRC-E-09).
 - Standardize structured, redacted logs and stable health/status schema: no cross-language status test (PRC-E-10).

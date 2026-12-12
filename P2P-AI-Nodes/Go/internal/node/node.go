@@ -21,6 +21,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/shatoshinakamoto/p2p-ai-nodes/go/zcodec"
 )
 
 const gb = float64(1 << 30)
@@ -467,7 +469,7 @@ func (n *Node) Capabilities() map[string]any {
 	loaded := append(loadedWireSized(running, sizes), nativeWire(native)...)
 	caps := map[string]any{"peer_id": n.Ident.PeerID, "node_name": n.Cfg.NodeName, "cpu_cores": n.HW.CPUCores, "system_ram_bytes": int64(n.HW.RAMGB * gb),
 		"devices": devices, "max_loaded_models": min(n.Cfg.MaxLoadedModels, HardMaxModel), "serve_public_network": n.Cfg.ServePublicNetwork, "serve_master": n.Cfg.ServeMaster, "loaded": loaded, "mode": n.Cfg.Mode,
-		"recommended_models": recommended, "models": modelNames, "compression": []string{"gzip"}, "version": Version,
+		"recommended_models": recommended, "models": modelNames, "compression": zcodec.Offered(n.Cfg.CompressZstd), "version": Version,
 		"workspace": n.workspaceCaps(), "self_training": n.selfTrainingCaps(),
 		// NODE-SPEC 7: the node's own job limits, so a gateway sends no more work than it would accept.
 		"limits": map[string]any{"max_concurrent_jobs": n.Cfg.MaxConcurrentJobs, "rate_limit_per_min": n.Cfg.RateLimitPerMin},
@@ -765,6 +767,12 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 		n.handleComposeTest(e, cmd)
 		n.act.Settle(actID) // the runner sends the result: recorded as forwarded unless refused here
 		return
+	case "run_inference":
+		// PRC-G-02: a job for a model this node lacks pulls it first, on the model worker (heartbeats go on).
+		if n.wantsAssignPull(sub(cmd, "run_inference")) {
+			n.enqueueModel(cmd)
+			return
+		}
 	case "load_model", "unload_model":
 		// ADR-039 M1: a standby upstream may not load a model while the main upstream is busy, or the two could make
 		// the backend swap big models back and forth (CWE-400). Unloads need no guard: the main session's
@@ -798,6 +806,9 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 		digest = str(body, "digest")
 	default:
 		digest = str(body, "model_digest")
+	}
+	if typ == "run_inference" && n.wantsAssignPull(body) && !n.assignPull(cid, body) {
+		return // PRC-G-02: refused and answered (digest mismatch, quota, policy)
 	}
 	var extra []string
 	if typ == "load_model" && n.Cfg.AllowPull && digest != "" {
