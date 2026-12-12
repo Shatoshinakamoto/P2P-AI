@@ -1949,7 +1949,14 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_130229Z_node_032ccd4,2026-12-12T13:02:29Z,node,032ccd4,claude/project-thread-3srx2a,user PC (Windows),pass,21,0,6,"PC: go test, Go node, after PR 722"
 2026-12-12_130413Z_docs_032ccd4,2026-12-12T13:04:13Z,docs,032ccd4,claude/project-thread-3srx2a,user PC (Windows),pass,,,,"PC: API docs check, after PR 722"
 2026-12-12_130429Z_gateway_032ccd4,2026-12-12T13:04:29Z,gateway,032ccd4,claude/project-thread-3srx2a,user PC (Windows),fail,0,20,0,"PC: TestPlacementFiltersByTrust, 20 times"
+2026-12-12_130731Z_gateway_c7c4fd1,2026-12-12T13:07:31Z,gateway,c7c4fd1,,cloud container,pass,1,0,0,Gateway full unit suite with GATEWAY_REACH_MODE (PRC-B-38)
+2026-12-12_130731Z_node-go_c7c4fd1,2026-12-12T13:07:31Z,node-go,c7c4fd1,,cloud container,pass,3,0,0,"Go node, reach dialer and p2preach suites with reach_mode and net=lan|wan (PRC-B-38)"
 2026-12-12_130812Z_gateway_993c35e,2026-12-12T13:08:12Z,gateway,993c35e,claude/project-thread-3srx2a,cloud container,pass,10,0,4,Gateway Go suite after plan journal close fix
+<<<<<<< HEAD
 2026-12-12_131119Z_gateway_9bfb8b0,2026-12-12T13:11:19Z,gateway,9bfb8b0,claude/project-thread-3srx2a,user PC (Windows),fail,0,1,0,"PC: go test, Go gateway, after PR 723"
 2026-12-12_131547Z_gateway_9bfb8b0,2026-12-12T13:15:47Z,gateway,9bfb8b0,claude/project-thread-3srx2a,user PC (Windows),pass,40,0,0,"PC: TestWorkspaceToolsNodeAnswers 20 times, TestPlacementFiltersByTrust 20 times"
 2026-12-12_131712Z_gateway_9bfb8b0,2026-12-12T13:17:12Z,gateway,9bfb8b0,claude/project-thread-3srx2a,user PC (Windows),pass,10,0,4,"PC: go test, Go gateway, second full run after PR 723"
+=======
+2026-12-12_130937Z_desktop_c7c4fd1,2026-12-12T13:09:37Z,desktop,c7c4fd1,,cloud container,pass,,,,Desktop core cargo tests: connectivity LAN links and reach_ops reach mode (PRC-B-38)
+2026-12-12_130942Z_desktop_c7c4fd1,2026-12-12T13:09:42Z,desktop,c7c4fd1,,cloud container,pass,,,,Desktop ui-smoke: Connectivity LAN badge and reach mode row (PRC-B-38)
+>>>>>>> origin/main

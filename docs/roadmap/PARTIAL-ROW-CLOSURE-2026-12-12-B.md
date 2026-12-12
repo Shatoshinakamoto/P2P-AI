@@ -135,7 +135,9 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### NAT traversal (MASTER-TODO line 288)
 
-- [ ] PRC-B-38 (BUILD) Reach settings switch and relay operator stats (with the native agent), TURN and mDNS, the native agent. (Owner 2026-12-12: separate thread "relay servers + LAN discovery".)
+- [x] PRC-B-38 (BUILD) Reach settings switch and relay operator stats (with the native agent), TURN and mDNS, the native agent. (Owner 2026-12-12: separate thread "relay servers + LAN discovery".)
+  Closed 2026-12-12. Already built 2026-12-07 (the row text was stale): native agent in the Go node and gateway ([native-reach.md](../features/native-reach.md)), operator stats (`GET /v1/admin/reach/stats`, "Relay you offer" and "Services this gateway runs for others" panels), operator-run TURN ([turn-relay.md](../features/turn-relay.md)), LAN discovery over mDNS ([lan-discovery.md](../features/lan-discovery.md)), volunteer relay ([volunteer-relay.md](../features/volunteer-relay.md)). Built now: the reach settings switch, `GATEWAY_REACH_MODE` and node.json `reach_mode` (auto, public, off; a ceiling that only turns settings off), shown on the desktop Connectivity page and offered on the Gateway settings page, and LAN told apart from direct in per-link stats (`net=lan|wan`); [reach-mode.md](../features/reach-mode.md), commit c7c4fd17. Evidence: [gateway](../../HistoryTest/runs/2026-12-12_130731Z_gateway_c7c4fd1/RUN.md) (`go test ./internal/gateway` ok), [node-go](../../HistoryTest/runs/2026-12-12_130731Z_node-go_c7c4fd1/RUN.md) (node, reach, p2preach ok), [desktop core](../../HistoryTest/runs/2026-12-12_130937Z_desktop_c7c4fd1/RUN.md) (117/0), [desktop ui-smoke](../../HistoryTest/runs/2026-12-12_130942Z_desktop_c7c4fd1/RUN.md) (80/0). Left: PRC-B-38-PC below.
+- [ ] PRC-B-38-PC (PC) Two machines on one LAN: a Go node with `discovery_lan` joins a gateway with `GATEWAY_DISCOVERY_LAN=on` and the Connectivity page shows the link as LAN; then `GATEWAY_REACH_MODE=off` on the gateway makes the node's next discovery round find nothing on the LAN, and `public` keeps the LAN join working.
 
 ### Universal accounts (MASTER-TODO line 291)
 
