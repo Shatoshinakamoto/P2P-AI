@@ -269,7 +269,7 @@ Two parts of this line of work do transfer:
 | **Small batches through the line** | Microbatches cut the GPipe bubble `(p−1)/(m+p−1)`: 2 stages lose 50 % at m = 1, 20 % at m = 4, 11 % at m = 8 | proposed (needs several streams per session, or several sessions; the stage worker has `--sessions 1-16` already) |
 | **Interchangeable parts** | One descriptor per model (UMD in 02), so any engine on any node can take the job | proposed |
 | **Kanban / pull** | Nodes *pull* work: they call out and get jobs in the heartbeat answer (architecture since ADR-001) | existing |
-| **WIP limits** | ADR-039 slot caps; `JobLimit`; per-node rate | partly existing |
+| **WIP limits** | ADR-039 slot caps; `JobLimit`; per-node rate | Done: existing (closed 2026-12-12; remaining work: PRC-C-17) |
 | **Jidoka: stop the line on a defect** | Verifier fails, so stop streaming, retry or escalate (08). The S5 split session's "no silent switch after the first token" rule. | partly existing |
 | **Andon cord** | Any node can raise "busy" without penalty: `Outcome.Busy` is not a fault (`scheduler.go` comment, load test 2026-11-12) | existing |
 

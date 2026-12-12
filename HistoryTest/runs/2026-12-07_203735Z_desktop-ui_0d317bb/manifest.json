@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5e79da4189cb8a7a183b94209f1f7403dbc5989f11ac6a459e7532bf72638693",
+   "size": 1548
+  },
+  "command.txt": {
+   "sha256": "0e62c8141017f707ab4c70a253f649ec1c17f4de5d6ecaa23e091c06bfe6e8ef",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "7a4ed31891620b39111d3d17aafbfc440b5fad1d616b2b1b27e789fc79480684",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "225b02ec324d9976b02072bc7e5979afc2597c2b8baf6af8dd93afad638521bd",
+   "size": 9465
+  },
+  "results/summary.txt": {
+   "sha256": "a4fa863600f53c7c3748f6efbb7b4b752b03c69079dd5b0016eba399ddd40c99",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7edb631ac5062197466d5618e3100fa6045fb86d6302929d461810afbea894e1",
+  "run_id": "2026-12-07_203659Z_desktop_2b4d86a"
+ },
+ "run": {
+  "area": "desktop-ui",
+  "branch_or_pr": "claude/project-thread-s9djwn",
+  "collected_utc": "",
+  "commit": "0d317bba63a50dac3f4e9482f95986d6ae0528df",
+  "count_unit": "",
+  "date_utc": "2026-12-07T20:37:35Z",
+  "dirty": false,
+  "duration_s": 87.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_203735Z_desktop-ui_0d317bb",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop UI smoke with operator statistics (ADR-026 5b)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

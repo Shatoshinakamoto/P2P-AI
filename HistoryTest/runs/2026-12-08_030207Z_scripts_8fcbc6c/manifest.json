@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "13c13729ef6c8deb01d49d69f16c3d6e4221c5dc46586599a2a5d95377fb8624",
+   "size": 1456
+  },
+  "command.txt": {
+   "sha256": "f15dc6da6a61023346650c9aadb8582823523ad3de7c698027c48dad60a11db3",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "ba460e59e57ec9ccf7fcf0f4e1a003ef8d866bf565704a88dddd0be7b745a0fc",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "ddda2855db69e35afaf32be9974d40d09e72dd3217b1f977f53ff5ba2e4a6be3",
+   "size": 1361
+  },
+  "results/summary.txt": {
+   "sha256": "64de5e9270d13379f1589de4308d1919ad501e042912f7dc1609be8ee4550003",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ec16190e8bbd74dff9db49b9d23cd8d75f3a9a08071be7f38fc88d137ec9609b",
+  "run_id": "2026-12-07_231552Z_security-scan_b361c21"
+ },
+ "run": {
+  "area": "scripts",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8fcbc6cc05c16d67c4d6ba7d588565aaf17c4b7a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T03:02:07Z",
+  "dirty": false,
+  "duration_s": 1.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_030207Z_scripts_8fcbc6c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "toolcall_scorecard.py --save-score (tool-capability item 12)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

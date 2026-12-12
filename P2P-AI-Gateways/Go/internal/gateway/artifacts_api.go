@@ -146,6 +146,10 @@ func artifactResponse(a *Attachment) Map {
 type ArtifactInfo struct {
 	Owner, JobID, PeerID, ModelID, Filename string
 	TTL                                     time.Duration // zero = GATEWAY_ARTIFACT_RETENTION_SEC (kept until deleted when that is 0)
+	// MediaType is set only by media_jobs.go (ADR-062) for a PNG or WAV it has already checked by header, size and
+	// signed mark (media_mark.go); the upload extension allow-list is then not consulted, because media outputs are
+	// not uploads and WAV is not an upload type. Any other value is refused.
+	MediaType string
 }
 
 // registerArtifact streams r into the store as a generated artifact. Callers are gateway
@@ -165,7 +169,12 @@ func (g *Gateway) registerArtifact(info ArtifactInfo, r io.Reader) (*Attachment,
 	if err != nil {
 		return nil, fmt.Errorf("%w: invalid filename", uploads.ErrInvalid)
 	}
-	if !g.uploads.policy.AllowsName(name) {
+	media := info.MediaType != ""
+	// SECURITY: the media path takes only its two fixed types, each with its own extension (CWE-434).
+	if media && !((info.MediaType == "image/png" && strings.HasSuffix(name, ".png")) || (info.MediaType == "audio/wav" && strings.HasSuffix(name, ".wav"))) {
+		return nil, fmt.Errorf("%w: media type not allowed", uploads.ErrType)
+	}
+	if !media && !g.uploads.policy.AllowsName(name) {
 		return nil, fmt.Errorf("%w: extension not allowed", uploads.ErrType)
 	}
 	tmp, err := os.CreateTemp(g.uploads.dir, "artifact-*.tmp")
@@ -190,8 +199,13 @@ func (g *Gateway) registerArtifact(info ArtifactInfo, r io.Reader) (*Attachment,
 	if err != nil {
 		return nil, err
 	}
-	mediaType, err := g.uploads.policy.CheckPath(name, head, tmpName)
-	if err != nil {
+	mediaType := info.MediaType
+	if media {
+		// The header is checked again on the stored bytes, so a caller mistake cannot store another type.
+		if want := map[string]string{"image/png": "png", "audio/wav": "wav"}[mediaType]; mediaFormatOf(head) != want {
+			return nil, fmt.Errorf("%w: media header mismatch", uploads.ErrType)
+		}
+	} else if mediaType, err = g.uploads.policy.CheckPath(name, head, tmpName); err != nil {
 		return nil, err
 	}
 	if g.ownerUsedBytes(info.Owner)+n > g.Cfg.UploadOwnerQuotaBytes {

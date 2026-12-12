@@ -300,8 +300,15 @@ over QUIC.
 setup's relays and rendezvous, and each agent's relay, rendezvous, punch and path state read from its log. See
 [desktop-app.md](desktop-app.md) and [desktop-app-core.md](desktop-app-core.md). **Built 2026-11-23 (5b):** per
 link (each gateway the node reached) the path, round trip, bytes, since when and last upgrade attempt, from the
-dialer's `p2preach dial ... rtt_ms=<n> ... gateway=<id>` lines. "LAN" is not told apart from "direct" yet. Operator
-statistics and the settings below are still planned.
+dialer's `p2preach dial ... rtt_ms=<n> ... gateway=<id>` lines. "LAN" is not told apart from "direct" yet.
+**Built 2026-12-07 (5b operator statistics):** the "Relay you offer" panel adds quota hits (requests refused at a
+rate, size or busy limit) and the 20 busiest gateways by bytes, from the `reach-relay` log; the new panel **Services
+this gateway runs for others** reads `GET /v1/admin/reach/stats` (gateway `reach_stats.go`), the gateway's own counts
+for its in-process relay (`GATEWAY_REACH_RELAY_OFFER`) and its rendezvous (`GATEWAY_REACH_RENDEZVOUS`): outcomes,
+quota hits, bytes, live registrations and the busiest gateway ids. Counts and gateway ids only; no addresses. The
+settings below already exist in other places: STUN choice and the offered relay on the Setup page (Connectivity
+group), router mapping as `GATEWAY_REACH_SERVE_PORTMAP` on the Gateway settings page; one combined "reach mode"
+switch is not built.
 
 A **Connectivity** panel in both views of the desktop app (ties into the "what is going on in the background" ideas):
 

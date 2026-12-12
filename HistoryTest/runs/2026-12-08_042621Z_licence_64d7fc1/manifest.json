@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e9c7162da201036a8cfafdd290aa815eb628b6260d980b4a9c62fe2a79e47726",
+   "size": 1556
+  },
+  "command.txt": {
+   "sha256": "8a13c9d3d7312147ec03c1149e61735dea57522fdfe9732ca8462969d6d5ab84",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "e10aa57af1fad514a60cc03dbb77a6f6794b3fd45a8dec5fd973dfed7805b605",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "eeff3ff27354437ab5f634edec245dcd4c32f8e842c2cbc58184c104e2c9a2a9",
+   "size": 494
+  },
+  "results/summary.txt": {
+   "sha256": "22fab80257a7cecbaf44e4a6cb223439f43993af31a376fa497663f0f51ba8e4",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fe8d4a41c6c546471f3bf631ac8624bb4ec04b660ea01fe6c3e289c98dcc9a07",
+  "run_id": "2026-12-08_042346Z_gateway_64d7fc1"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "claude/project-thread-s9djwn",
+  "collected_utc": "",
+  "commit": "64d7fc1011b7dfb0d46fc594df8e6d3e5cbc96e6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T04:26:21Z",
+  "dirty": false,
+  "duration_s": 25.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_042621Z_licence_64d7fc1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 37,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-056 licence mirrors, facts generator, --commercial-only",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

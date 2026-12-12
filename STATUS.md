@@ -34,7 +34,7 @@ Fourteen pull requests from the parallel threads were merged one at a time, each
 
 ## 2026-11-07 Main repaired, first passing real-Ollama Docker run, gateway accepts nodes directly
 
-Branch `claude/project-thread-b9d20m`, [PR #37](https://github.com/Shatoshinakamoto/P2P-AI/pull/37), merged 2026-11-08 01:58 UTC (`72c1954`); before that, `main` at `584a8e3` did not build.
+Branch `claude/project-thread-b9d20m`, [PR #37](https://github.com/Shatoshinakamoto/nexus-p2p-network/pull/37), merged 2026-11-08 01:58 UTC (`72c1954`); before that, `main` at `584a8e3` did not build.
 
 | Task | Classification | Host | Command | Result |
 |---|---|---|---|---|
@@ -67,13 +67,13 @@ Branch `claude/project-thread-b9d20m`, [PR #37](https://github.com/Shatoshinakam
 - Added Go tests for custom-CA Ollama HTTPS, rejection of an unknown CA, redirect non-following, malformed TLS combinations, independent provider TLS config, gateway redirect rejection and P2P-only configuration. Added the new field to the shared node example and NODE-SPEC documentation.
 - Fixed a Go node executor gap: `max_prompt_bytes` previously did not count chat `messages`, and prompt/file attachments were assigned to `prompt` even when Ollama `/api/chat` ignores that field. The executor now counts messages/tools plus inflated files and attaches additional context to the last user turn without discarding conversation history. Focused regression tests added; CI execution pending.
 - Added Go gateway `GATEWAY_P2P_ONLY`: when enabled, startup refuses any non-empty `GATEWAY_OLLAMA_URL`. The root Compose gateway enables it; `docker-compose.direct.yml` explicitly disables it for the legacy compatibility profile. The gateway SPEC documents this guard.
-- **Validation status:** source and tests are committed, but no test command has been run locally in this session. [PR #36](https://github.com/Shatoshinakamoto/P2P-AI/pull/36) is open and ready for review; the GitHub workflow-run and commit-status queries currently return no runs/checks. Do not claim CI passes. Real Ollama, Docker, Windows and Linux runtime validation remain outstanding. No production-ready claim is made.
+- **Validation status:** source and tests are committed, but no test command has been run locally in this session. [PR #36](https://github.com/Shatoshinakamoto/nexus-p2p-network/pull/36) is open and ready for review; the GitHub workflow-run and commit-status queries currently return no runs/checks. Do not claim CI passes. Real Ollama, Docker, Windows and Linux runtime validation remain outstanding. No production-ready claim is made.
 - Immediate next Go gaps: unify the native NODE-SPEC and gateway SPEC contracts or formalize the bridge; add correlation/trace attribution across gateway → bridge → node → Ollama; prove multi-node scheduling, no-fallback behavior, and failure/restart semantics.
 
 ## 2026-11-04 follow-up after PR #34 merge
 
 - PR #33 (P2P-only gateway routing and Docker isolation) and PR #34 (authenticated web outage smoke, stricter language-matrix peer assertions, runner/secret cleanup, and network membership checks) are merged into `main`.
-- Current follow-up: [PR #35](https://github.com/Shatoshinakamoto/P2P-AI/pull/35) fixes a defect in Docker network-name normalization and adds focused unit tests to CI.
+- Current follow-up: [PR #35](https://github.com/Shatoshinakamoto/nexus-p2p-network/pull/35) fixes a defect in Docker network-name normalization and adds focused unit tests to CI.
 - The network-name fix has source-level coverage only at this point. No Docker Engine run, real Ollama inference, network reachability probe, Windows ACL runtime test, or Linux/Windows acceptance result is claimed. The P2P path remains a release blocker until those runs pass and their logs are recorded.
 
 **Last updated:** 2026-11-07 (see the first section). Previous: 2026-11-04 (PR #34 merged; PR #35 fixes Docker network-name assertions)

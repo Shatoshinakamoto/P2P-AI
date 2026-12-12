@@ -20,7 +20,7 @@ Volunteer relays remove the certificate requirement:
 | Pinned relay URLs | Everywhere a relay URL is accepted (gateway agent, node dialer, Go node `reach`, gateway `GATEWAY_REACH_SERVE_RELAY`, adverts, join files, setup.sh), a `/pin/<64 hex>` path means "accept exactly this certificate" instead of checking a CA |
 | `setup.sh --offer-relay PORT` | Runs the relay as the `reach-relay` container (`compose.reach-relay.yml`) beside the volunteer's own gateway and prints the pinned URL |
 | Go gateway `GATEWAY_REACH_RELAY_OFFER=on` | The same relay inside the Go gateway or hub (native installs, no Docker) |
-| Desktop Connectivity page | "Relay you offer": the pinned URL to hand out, gateways registered now, connections carried/refused/failed, bytes, punch help, last problem |
+| Desktop Connectivity page | "Relay you offer": the pinned URL to hand out, gateways registered now, connections carried/refused/failed, bytes, punch help, quota hits, the 20 busiest gateways (2026-12-07, 5b), last problem. "Services this gateway runs for others" shows the in-process relay's counts from `GET /v1/admin/reach/stats` |
 
 No advert or protocol change was needed: adverts and directories already allow a path in relay URLs, so a pinned URL
 travels in signed adverts and join files as it is.
@@ -147,6 +147,8 @@ No new dependency. The relay, the pin check and the certificate code use the Go 
 | The URL is not printed at the end of setup | The relay was still starting; run `docker compose logs reach-relay` and look for `p2preach relay url=` |
 
 ## 8. Test evidence
+
+- Operator statistics (2026-12-07, ADR-026 5b): gateway suite [2026-12-07_203653Z_gateway_2b4d86a](../../HistoryTest/runs/2026-12-07_203653Z_gateway_2b4d86a/RUN.md), desktop core/clippy/tsc [2026-12-07_203659Z_desktop_2b4d86a](../../HistoryTest/runs/2026-12-07_203659Z_desktop_2b4d86a/RUN.md), UI smoke 80/80 [2026-12-07_203735Z_desktop-ui_0d317bb](../../HistoryTest/runs/2026-12-07_203735Z_desktop-ui_0d317bb/RUN.md).
 
 - `go test ./internal/reach/` (TestParsePinnedRelayURL, TestRelayCertPersistsAndChecksName, TestPinnedRelayEndToEnd)
   and the gateway's TestRelayOfferConfigValidation, TestRelayOfferCarriesAnotherGateway: `HistoryTest/runs/2026-12-07_080815Z_reach-relay_3ec5974`

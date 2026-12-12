@@ -29,6 +29,10 @@ GATEWAY_FEDERATION_HUB_OPEN_MAX=20
 GATEWAY_FEDERATION_HUB_OPEN_CLUSTER=volunteers   # cluster name ([a-z0-9][a-z0-9-]{0,31}) or none
 ```
 
+Optional (2026-12-07): `GATEWAY_FEDERATION_HUB_OPERATOR=on` makes every open join name a signed-in person and caps
+members per person; members set `GATEWAY_FEDERATION_OPERATOR=on`. Settings and answers:
+[operator-identity-and-limits.md](operator-identity-and-limits.md) section 4.2.
+
 ### Advertising the hub
 Set `GATEWAY_DISCOVERY_HUB_URL` (public https member address). The advertisement then carries `offers_public: true`, `hub_url` and
 `hub_public_key` (the hub command key). Start-up fails if the URL is set without `GATEWAY_FEDERATION_HUB=on` and `GATEWAY_FEDERATION_HUB_OPEN=true`,

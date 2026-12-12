@@ -535,7 +535,25 @@ pub struct RelayOfferStatus {
     pub punches_failed: u32,
     /// The latest refusal or failure, as the relay's fixed outcome word.
     pub last_problem: Option<Event>,
+    /// Requests refused because a limit was reached (`refused:rate`, `refused:full`, `refused:no_gateway_or_busy`):
+    /// ADR-026 5b operator "quota hits".
+    pub quota_hits: u32,
+    /// The busiest gateways by bytes carried, at most [`OFFER_TOP`] (5b: "connections and bytes per gateway").
+    pub top: Vec<OfferGateway>,
 }
+
+/// One gateway the offered relay carried, for the per-gateway table.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct OfferGateway {
+    /// The gateway id (40 lowercase hex: a hash of its public key, never an address).
+    pub gateway: String,
+    pub dials_ok: u32,
+    pub bytes_up: u64,
+    pub bytes_down: u64,
+}
+
+/// How many gateways the per-gateway table of [`relay_offer_status`] shows.
+pub const OFFER_TOP: usize = 20;
 
 /// The most distinct gateways [`relay_offer_status`] tracks (CWE-400: the relay's own --max-gateways default is 64).
 pub const MAX_OFFER_GATEWAYS: usize = 10_000;
@@ -552,6 +570,8 @@ pub fn relay_offer_status(log: &str) -> RelayOfferStatus {
     });
     let mut st = RelayOfferStatus::default();
     let mut live: std::collections::HashSet<String> = std::collections::HashSet::new();
+    // Per-gateway counts for the table; bounded like `live` (CWE-400).
+    let mut per: std::collections::HashMap<String, OfferGateway> = std::collections::HashMap::new();
     for raw in log.lines().take(LOG_LINES as usize * 2) {
         let line = raw.split_once(" | ").map(|(_, r)| r).unwrap_or(raw);
         let at = line
@@ -579,6 +599,12 @@ pub fn relay_offer_status(log: &str) -> RelayOfferStatus {
         let outcome = field(body, "outcome").unwrap_or_default();
         let gw = gateway_id(field(body, "gateway"));
         st.lines += 1;
+        if matches!(
+            outcome.as_str(),
+            "refused:rate" | "refused:full" | "refused:no_gateway_or_busy"
+        ) {
+            st.quota_hits = st.quota_hits.saturating_add(1);
+        }
         let problem = |st: &mut RelayOfferStatus| {
             st.last_problem = Some(Event {
                 at: at.clone(),
@@ -606,10 +632,23 @@ pub fn relay_offer_status(log: &str) -> RelayOfferStatus {
             }
             ("dial", "ok") => {
                 st.dials_ok += 1;
-                st.bytes_up = st.bytes_up.saturating_add(count(field(body, "bytes_up")));
-                st.bytes_down = st
-                    .bytes_down
-                    .saturating_add(count(field(body, "bytes_down")));
+                let (up, down) = (
+                    count(field(body, "bytes_up")),
+                    count(field(body, "bytes_down")),
+                );
+                st.bytes_up = st.bytes_up.saturating_add(up);
+                st.bytes_down = st.bytes_down.saturating_add(down);
+                if let Some(g) = gw.clone() {
+                    if per.len() < MAX_OFFER_GATEWAYS || per.contains_key(&g) {
+                        let row = per.entry(g.clone()).or_insert_with(|| OfferGateway {
+                            gateway: g,
+                            ..Default::default()
+                        });
+                        row.dials_ok += 1;
+                        row.bytes_up = row.bytes_up.saturating_add(up);
+                        row.bytes_down = row.bytes_down.saturating_add(down);
+                    }
+                }
             }
             ("dial", o) => {
                 if o.starts_with("failed") {
@@ -628,6 +667,15 @@ pub fn relay_offer_status(log: &str) -> RelayOfferStatus {
         }
     }
     st.gateways = live.len() as u32;
+    let mut top: Vec<OfferGateway> = per.into_values().collect();
+    top.sort_by(|a, b| {
+        (b.bytes_up.saturating_add(b.bytes_down))
+            .cmp(&a.bytes_up.saturating_add(a.bytes_down))
+            .then(b.dials_ok.cmp(&a.dials_ok))
+            .then(a.gateway.cmp(&b.gateway))
+    });
+    top.truncate(OFFER_TOP);
+    st.top = top;
     st
 }
 
@@ -1095,6 +1143,17 @@ reach-relay-1  | 2026-12-07T08:00:08.0Z x reach relay kind=unregister gateway={b
         assert_eq!((st.gateways, st.registered, st.register_refused), (1, 2, 1));
         assert_eq!((st.dials_ok, st.dials_refused, st.dials_failed), (1, 1, 1));
         assert_eq!((st.bytes_up, st.bytes_down, st.punches_ok), (100, 2000, 1));
+        // 5b operator stats: one quota hit (refused:rate), one row per gateway that carried traffic.
+        assert_eq!(st.quota_hits, 1);
+        assert_eq!(st.top.len(), 1);
+        assert_eq!(
+            (
+                st.top[0].gateway.as_str(),
+                st.top[0].dials_ok,
+                st.top[0].bytes_down
+            ),
+            (a.as_str(), 1, 2000)
+        );
         let p = st.last_problem.unwrap();
         assert_eq!(p.detail, "dial: failed:timeout");
         // SECURITY: a URL line of any other shape is ignored (CWE-117).

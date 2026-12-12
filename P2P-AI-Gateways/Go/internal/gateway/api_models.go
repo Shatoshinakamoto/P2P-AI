@@ -194,59 +194,58 @@ func (g *Gateway) catalogFor(k *APIKey, req *Requirements) []catalogModel {
 	if k != nil {
 		need = g.Keys.TrustOf(k) // before Reg.mu: TrustOf takes the key store lock
 	}
-	g.Reg.mu.Lock()
-	now := g.Reg.clock()
-	for _, n := range g.Reg.Nodes {
-		if !n.Trust().Meets(need) {
-			continue // SECURITY: the same level filter as routing (NIST AC-4, CWE-200)
-		}
-		// Same eligibility as routing (Registry.Candidates / Distributed): in service, so an
-		// expired, quarantined or drained node is gone from the catalog at once. A node that is
-		// only busy stays listed: the per-node in-flight cap is momentary.
-		if !g.Reg.inServiceLocked(n, now) {
-			continue
-		}
-		if !req.Meets(n.Platform) {
-			continue // the requirements filter of GET /v1/models?requirements=...
-		}
-		for _, m := range n.Models {
-			// Distributed nodes and federation members plan their own memory, as routing does
-			// (scheduler.go fitLocked), so only a plain node is checked for room here.
-			if n.Cluster != "distributed" && n.fedMember == "" && !n.CanServe(m, ModelVRAMGB(m, g.Cfg.ModelVRAMGB)) {
-				continue // too little memory for it: routing would never pick this node
+	g.Reg.View(func(v RegView) { // ADR-051 R-1: one locked, consistent read
+		for _, n := range v.Nodes() {
+			if !n.Trust().Meets(need) {
+				continue // SECURITY: the same level filter as routing (NIST AC-4, CWE-200)
 			}
-			// SECURITY: under GATEWAY_MODEL_CATALOG_FILE, list a model only when the operator
-			// allows it and this node proves its pinned digest (CWE-494, CWE-345).
-			if g.Reg.catalogReasonLocked(n, m) != "" {
+			// Same eligibility as routing (Registry.Candidates / Distributed): in service, so an
+			// expired, quarantined or drained node is gone from the catalog at once. A node that is
+			// only busy stays listed: the per-node in-flight cap is momentary.
+			if !v.InService(n) {
 				continue
 			}
-			a := byID[m]
-			if a == nil {
-				a = &agg{clusters: map[string]bool{}, engines: map[string]bool{}}
-				byID[m] = a
+			if !req.Meets(n.Platform) {
+				continue // the requirements filter of GET /v1/models?requirements=...
 			}
-			// ADR-039 M2: a node on standby for another upstream stays listed (it frees up when its main upstream
-			// goes quiet, so the list does not flap) but is not counted as capacity: providers feeds the federation
-			// capacity record and the discovery advert (upstream_load.go).
-			if !(n.upKnown && n.upStandby) {
-				a.providers++
-			}
-			a.clusters[n.Cluster] = true
-			for _, k := range modelLaneKinds(n, m) {
-				a.engines[k] = true
-			}
-			if n.Attached {
-				a.peers = append(a.peers, n.attachPeer)
-				if n.Embeds {
+			for _, m := range n.Models {
+				// Distributed nodes and federation members plan their own memory, as routing does
+				// (scheduler.go fitLocked), so only a plain node is checked for room here.
+				if n.Cluster != "distributed" && n.fedMember == "" && !n.CanServe(m, ModelVRAMGB(m, g.Cfg.ModelVRAMGB)) {
+					continue // too little memory for it: routing would never pick this node
+				}
+				// SECURITY: under GATEWAY_MODEL_CATALOG_FILE, list a model only when the operator
+				// allows it and this node proves its pinned digest (CWE-494, CWE-345).
+				if v.CatalogReason(n, m) != "" {
+					continue
+				}
+				a := byID[m]
+				if a == nil {
+					a = &agg{clusters: map[string]bool{}, engines: map[string]bool{}}
+					byID[m] = a
+				}
+				// ADR-039 M2: a node on standby for another upstream stays listed (it frees up when its main upstream
+				// goes quiet, so the list does not flap) but is not counted as capacity: providers feeds the federation
+				// capacity record and the discovery advert (upstream_load.go).
+				if !(n.upKnown && n.upStandby) {
+					a.providers++
+				}
+				a.clusters[n.Cluster] = true
+				for _, k := range modelLaneKinds(n, m) {
+					a.engines[k] = true
+				}
+				if n.Attached {
+					a.peers = append(a.peers, n.attachPeer)
+					if n.Embeds {
+						a.embeds++
+					}
+				} else if n.Cluster != "distributed" && n.fedMember == "" {
+					a.http++
 					a.embeds++
 				}
-			} else if n.Cluster != "distributed" && n.fedMember == "" {
-				a.http++
-				a.embeds++
 			}
 		}
-	}
-	g.Reg.mu.Unlock()
+	})
 	var digests map[string]map[string]string
 	if g.attach != nil {
 		digests = g.attach.loadedDigests() // a.mu taken after Reg.mu is released (no lock nesting)
@@ -439,19 +438,7 @@ func (g *Gateway) show(w http.ResponseWriter, ctx context.Context, k *APIKey, b 
 // localShow asks the static local Ollama for model metadata; nil when there is no such node,
 // it does not have the model, or the call fails (best effort, the caller falls back).
 func (g *Gateway) localShow(ctx context.Context, model string) Map {
-	var ep string
-	g.Reg.mu.Lock()
-	for _, n := range g.Reg.Nodes {
-		if !n.IsStatic {
-			continue
-		}
-		for _, m := range n.Models {
-			if m == model {
-				ep = n.Endpoint
-			}
-		}
-	}
-	g.Reg.mu.Unlock()
+	ep := g.Reg.StaticEndpoint(model)
 	if ep == "" {
 		return nil
 	}

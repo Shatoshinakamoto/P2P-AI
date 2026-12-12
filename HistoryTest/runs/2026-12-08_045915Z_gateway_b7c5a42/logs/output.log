@@ -1,0 +1,24 @@
+== gofmt
+== go vet ./...
+== race: snapshot, ext routes, ratchet
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	2.049s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/ext	1.016s [no tests to run]
+== full module tests
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/engine-replay	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.062s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/p2p-accounts	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/ext	0.006s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/gatewayrun	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	1.202s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.221s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	0.021s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	145.006s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	0.005s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	0.899s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.132s
+== benchmark
+BenchmarkRank1024-4           	    1533	   1700363 ns/op	  639624 B/op	    2075 allocs/op
+BenchmarkRank1024Parallel/snapshot=false-4         	    1363	   1561574 ns/op	  615079 B/op	    1051 allocs/op
+BenchmarkRank1024Parallel/snapshot=true-4          	    4197	    563643 ns/op	  624874 B/op	    1083 allocs/op
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	9.476s

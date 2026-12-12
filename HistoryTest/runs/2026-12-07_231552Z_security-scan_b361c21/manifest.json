@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c4a8963b4b2d601f88b4c324c14da6cea8855a39e667490cd9738328c9ca2fcf",
+   "size": 1751
+  },
+  "command.txt": {
+   "sha256": "7b2867dfbf8760756d1cd969e1278e1c669a8aa44925696e8d9fe81bd75cce80",
+   "size": 151
+  },
+  "environment.md": {
+   "sha256": "37011cfb776c09f74b8dcb156264b1e6360f1ff3125f0e486018c146fbbb7ce0",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "46a84c564ef228cf5e0749abf6b7be1e93030f222ea3bba139d9c6703aaf9e4b",
+   "size": 8864
+  },
+  "results/summary.txt": {
+   "sha256": "a49e2827dcc6d9ff7db90e63998b83ab1289979844ced6da96a12097b0ce4802",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "896d5f69f062a8fe73f680dcd4ab21d5ce2b1716b9a86a95d8b97375328c95b1",
+  "run_id": "2026-12-07_230311Z_gateway_a68925e"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b361c21ebfe4054d29beb3e364882e997f7bd257",
+  "count_unit": "",
+  "date_utc": "2026-12-07T23:15:52Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_231552Z_security-scan_b361c21",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RS-5 refresh: full-history secret scan of the three public repos",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

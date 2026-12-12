@@ -25,11 +25,8 @@ import (
 	"path/filepath"
 )
 
-// BackendCodexLinux is the backend name a runner reports and gateways allow-list.
-const BackendCodexLinux = "codex-linux"
-
-// CodexLinuxHelperName is the helper's file name; the operator's path must end in it.
-const CodexLinuxHelperName = "p2p-codexbox-linux"
+// BackendCodexLinux and CodexLinuxHelperName live in codex.go: native.go uses them on every OS,
+// and this file builds on Linux only (its name ends in _linux).
 
 // CheckHelperPath validates an operator-given helper path: absolute, clean, a regular file with the
 // expected base name, not writable by group or others.

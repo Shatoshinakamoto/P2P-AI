@@ -1,3 +1,326 @@
+## 2026-12-12 — Embodied network: verified pack commons, deny-by-default remote-hands scopes, receipt log verifier
+- **Type:** hardening (new opt-in features, off by default)
+- **CVE / CWE / advisory:** none (controls for CWE-20, CWE-59, CWE-117, CWE-200, CWE-294, CWE-345, CWE-347, CWE-359, CWE-367, CWE-400, CWE-436, CWE-532, CWE-613, CWE-636, CWE-639, CWE-732, CWE-770; OWASP LLM06)
+- **Severity:** n/a (off by default)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{embodied_commons.go,nexus_fabric_config.go,server.go}`; `P2P-AI-Nodes/Go/{embodiedpack,embodiedscope,receiptlog}`
+- **What changed:** packs are verified (signature before parse, canonical head, Merkle root, segment digests, caps) before a gateway stores or serves them, and again on load; votes are one per key per pack and version with no self-votes and k-anonymous warnings; remote hands need an owner offer, a per-task signed scope, a live lease and per-step checks, and cannot express irreversible intents; tree heads and proofs of the master's receipt log are checked against pinned keys.
+- **Why it is secure now:** deny by default and least privilege for agents acting for others (NIST AC-3, AC-6, OWASP LLM06); integrity of shared skills and audit records (NIST SI-7, AU-9, AU-10); privacy by counts, hashes and handles (CWE-359).
+- **Verification:** [HistoryTest/runs/2026-12-12_120405Z_gateway_48189ae](../HistoryTest/runs/2026-12-12_120405Z_gateway_48189ae/RUN.md) pass; [HistoryTest/runs/2026-12-12_120717Z_embodied-interop_48189ae](../HistoryTest/runs/2026-12-12_120717Z_embodied-interop_48189ae/RUN.md) pass.
+
+## 2026-12-09 — Offline security lab (ADR-063): no-network pentests of your own code
+- **Type:** hardening (new opt-in feature, off by default)
+- **CVE / CWE / advisory:** none (CWE-20, CWE-78/79/89/94/327/295/798, CWE-200, CWE-250, CWE-345, CWE-400,
+  CWE-522, CWE-532, CWE-770, CWE-918, CWE-1333 addressed by design)
+- **Severity:** n/a (off by default; `GATEWAY_OFFLINE_LAB=off`, needs `GATEWAY_EXEC`)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{labs.go,runs.go,config.go,server.go,admin_ui.go}`;
+  `P2P-AI-Nodes/Go/{labattest/labattest.go, internal/sandbox/lab*.go, cmd/p2psandbox/main.go,
+  internal/node/{lab_broker*.go,config.go,node.go,sandbox_client.go}, internal/lab/*, cmd/p2plab/main.go}`;
+  `deploy/Dockerfile.sandbox.lab-debian12`, `deploy/volunteer/{compose.lab.yml,compose.yml,setup.sh,options.json}`,
+  `deploy/node-native-entrypoint.sh`
+- **What changed:** a new `lab` sandbox job kind runs offensive-security scanners against the caller's OWN code in
+  a container with no network at all. The gateway intake takes targets only as a local upload or a held project
+  version (no URL/host/IP field; CWE-918) behind a strict allow-list (CWE-20); the runner accepts only `lab` jobs,
+  runs egress canaries before and after each job (TCP/DNS/raw-socket/netns-unshare/default-route negatives plus a
+  positive loopback control; NIST SI-6), and signs an Ed25519 attestation the gateway verifies, rejecting any run
+  where egress was possible (`lab_egress_detected`; CWE-345). The lab signing key is ephemeral and in-process by
+  default so the node (shared group) cannot read it (CWE-250, CWE-522). The model broker the runner reaches is
+  chat-only (no tools/URLs/files, rate-limited; OWASP LLM01/LLM05, CWE-770). Reports redact secrets (CWE-532) and
+  escape markup (CWE-79); scanner rules are RE2 (no ReDoS, CWE-1333). Per-lab wall-clock and per-key-per-day caps
+  (CWE-400, CWE-770). ARTEX (AGPL) is never vendored; the shared verify code is the small public `labattest`
+  package.
+- **Why it is secure now:** the no-network envelope is enforced by the container (network_mode none, cap_drop ALL,
+  read-only root) AND verified every run by canaries + attestation, so a passed lab is evidence it could not reach
+  any external host (NIST SC-7, AC-4, AU-10, SC-12; OWASP ASVS V1/V5/V13). Off by default (NIST CM-7).
+- **Verification:** `go test ./internal/sandbox/ ./internal/node/ ./internal/lab/` (nodes) and
+  `go test ./internal/gateway/` (gateway) pass; `go build` on linux/windows/darwin; gosec v2.30.0 OSV.dev check
+  (2026-12-09) clean; `scripts/volunteer_options.py check` and `render --check` pass. HistoryTest run folder linked
+  in features/offline-security-lab.md.
+
+## 2026-12-08 — Tool shares, node state by peer_id and .nxm auto plans: access and input controls
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-639, CWE-203, CWE-613, CWE-20, CWE-400, CWE-770, CWE-532 addressed)
+- **Severity:** n/a (new opt-in features, off by default)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/tool_share.go`, `agent_runs*.go`, `agent_guardrail.go`,
+  `tool_registry.go`, `run_tree.go`, `schedules.go`, `nxm_plans.go`, `server.go`, `node_approval.go`, `scheduler.go`,
+  `nexus_fabric_config.go`; `P2P-AI-Nodes/Go/internal/node/nxm_slices.go`, `config.go`, `node.go`
+- **What changed:** tool shares need the editor role to create and project access to call (checked at run start and
+  every call; 404 for shares a key cannot see); a share ends when its owner loses project access, on Stop, ttl or 60 s
+  without a poll; write/destructive shared tools need the run owner's approval and the sharer's app is told to ask
+  too; results are fenced as untrusted and stop auto-approval in the run; all sizes and counts are capped; the audit
+  log has ids and an argument hash only. Shared tools never start child runs or schedules. The node state route
+  resolves `peer_id` with a strict 40-hex pattern. Auto plans are admin-only, read slice claims through allow-lists,
+  skip drained/quarantined nodes, refuse disagreeing claims, and reuse the plan signer's self-verify and CSPRNG nonce.
+- **Why it is secure now:** least privilege and server-side authorization on every call (NIST AC-3, AC-6, OWASP
+  API1/API5), session-bound access (CWE-613), bounded resources (NIST SC-5), untrusted tool output (OWASP LLM01/LLM06),
+  audit without secrets (NIST AU-2, AU-3, CWE-532), fail closed on bad config (NIST CM-6).
+- **Verification:** `HistoryTest/runs/2026-12-08_201610Z_gateway_7fe9c03` (gateway, pass), `HistoryTest/runs/2026-12-08_201915Z_node_7fe9c03` (node, pass); gitleaks clean on both run folders.
+
+## 2026-12-08 — served_model_engine and p2pai mission: disclosure and path checks
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-200, CWE-74, CWE-150 considered)
+- **Severity:** n/a
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/served_engine.go`, `server.go`; `P2P-AI-Clients/Go/cmd/p2pai/mission.go`
+- **What changed:** chat answers name the engine kind that served them, read from the gateway's own job record (never
+  from the node's answer) and never a node name or address. The new CLI mission command checks mission ids against
+  `^msn_[0-9a-f]{16}$` before building a path, caps the acceptance file at 64 KiB, bounds `--follow`, and strips
+  terminal escapes from gateway text.
+- **Why it is secure now:** least disclosure (CWE-200, NIST AC-4); no path injection (CWE-74); no terminal escape
+  injection (CWE-150); bounded polling (CWE-400).
+- **Verification:** `HistoryTest/runs/2026-12-08_105811Z_gateway_58df9f7` (pass), `HistoryTest/runs/2026-12-08_110041Z_clients_58df9f7` (pass).
+
+## 2026-12-08 — Opt-in agent guardrail for gateway agent runs and node foreman loops (NR-20)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-770, CWE-918, CWE-345, CWE-532 addressed)
+- **Severity:** n/a (new defensive control, off by default)
+- **Affected:** `P2P-AI-Gateways/Go/internal/guardrail`, `internal/gateway/agent_guardrail.go`, `agent_runs*.go`,
+  `connector_tools.go`, `nexus_fabric_config.go`; `P2P-AI-Nodes/Go/internal/guardrail`, `internal/node/foreman_guard.go`
+- **What changed:** a per-run guardrail (port of nexus-engine `mcp_nx::guardrail`) decides every proposed tool call
+  before cache, budget or execution: turn, token and side-effect budgets, an approval threshold by operator-owned
+  level (extra approvals only, never fewer), optional deny-by-default host scope with per-host rate bucket for
+  internet tools, and a SHA-256 chained decision trail (`tool.guard` events; node log lines). Foreman loops refuse
+  calls that need approval. A read-only `GET /v1/projects/{id}/licence` view checks project access like every
+  project route (404 for others).
+- **Why it is secure now:** bounded agent behaviour (OWASP LLM06/LLM10, NIST SC-5), least privilege from the tool
+  registry not the model (NIST AC-6), deny-by-default egress (NIST AC-3, SC-7), tamper-evident audit (NIST AU-9,
+  AU-10), settings validated at start (CWE-20, NIST CM-6). Formal compliance still needs an assessment.
+- **Verification:** `go vet ./... && go test -count=1 ./...` in both modules:
+  `HistoryTest/runs/2026-12-08_081157Z_gateway_0e18d69` (pass), `HistoryTest/runs/2026-12-08_081437Z_node_0e18d69` (pass).
+
+## 2026-12-08 — Lock-free routing snapshot and gateway extension points
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-362, CWE-367, CWE-770, CWE-284, CWE-862, CWE-248, CWE-829 addressed by design)
+- **Severity:** n/a (new opt-in setting; new public packages that the public binary does not use)
+- **Affected:** `internal/gateway/route_snapshot.go`, `scheduler.go`, `runtime_routing.go`, `registry_facade.go`,
+  `ext_routes.go`, `node_attach.go`, `server.go`; new packages `ext`, `gatewayrun`.
+- **What changed:** the routing snapshot holds deep copies (credential fields left out) and is never written while
+  ranked; `AcquireKV` re-checks the live node, including that it is still registered. Extension routes exist only under
+  fixed prefixes, always behind gateway authentication (admin routes need an admin key); hooks get value copies on a
+  bounded queue with panic recovery; registration closes when the gateway starts; no run-time code loading.
+- **Why it is secure now:** no shared mutable state between readers and writers (CWE-362), exact capacity despite a
+  stale plan (CWE-367, CWE-770), deny-by-default extension routing (NIST AC-3, CWE-284, CWE-862), isolation of hook
+  failures (CWE-248, CWE-400).
+- **Verification:** `go test -race` on the snapshot, ext and ratchet tests; full gateway module tests; HistoryTest runs
+  in the CHANGELOG entry of 2026-12-08 (registry restructure).
+
+## 2026-12-08 — serde_json 1.0.157 in every P2P-AI Rust project (RUSTSEC-2026-0650, RUSTSEC-2026-0649)
+- **Type:** CVE remediation (dependency update)
+- **CVE / CWE / advisory:** RUSTSEC-2026-0650 (parsing `Value` from untrusted input can overflow the stack; affects 1.0.29 to before 1.0.157; CWE-674), RUSTSEC-2026-0649 (deserializing `RawValue` from a `Map` skips JSON validation; affects 1.0.131 to before 1.0.157; CWE-20). Both published 2026-12-06; no CVE alias listed in OSV on 2026-12-08.
+- **Severity:** no CVSS score in the OSV records checked 2026-12-08; EPSS n/a; KEV not listed (no CVE id)
+- **Affected:** Cargo.lock of `P2P-AI-Desktop/app/src-tauri`, `P2P-AI-Desktop/core`, `P2P-AI-Nodes/Rust`, `P2P-AI-Nodes/nativebox` (1.0.154) and `P2P-AI-Nodes/winbox-codex` (1.0.149); `P2P-AI-Nodes/codexbox-linux` was already on 1.0.157
+- **What changed:** `cargo update -p serde_json --precise 1.0.157` in each; the exact pin in `nativebox/Cargo.toml` moved to `=1.0.157` and the minimum in `winbox-codex/Cargo.toml` to `1.0.157`. No other crate changed.
+- **Why it is secure now:** the fixed version bounds nesting when parsing untrusted JSON into `Value` (CWE-674, NIST SI-10) and validates `RawValue` contents (CWE-20); the node and desktop parse gateway and peer JSON, which is untrusted input.
+- **Verification:** advisories read in OSV 2026-12-08; `HistoryTest/runs/2026-12-08_073852Z_rust-deps_1301589` (all tests pass in core, Nodes/Rust, nativebox; winbox-codex `cargo check` passes; src-tauri needs GTK libraries and goes to the single PC pass).
+
+## 2026-12-08 — Licence serving rule (no-host) and strict licence facts file
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-863, CWE-20, CWE-732, CWE-770 addressed by design)
+- **Severity:** n/a (licence compliance control; new settings default to the safe value)
+- **Affected:** `P2P-AI-Gateways/Go/internal/licence/licence.go`, `internal/gateway/licence_facts.go`, `server.go`,
+  `config.go`; `deploy/model-licenses.json`; licence mirrors.
+- **What changed:** a model whose every licence choice carries `no-host` (MNPL) is refused on a shared network
+  (`GATEWAY_LICENCE_SHARED_NETWORK`, default on), whatever the request accepts; the setting is the gateway's, never
+  the request's. The optional facts file is parsed strictly (unknown keys, version, model names and licence typos stop
+  start-up), bounded to 1 MiB / 4096 models, refused when group- or world-writable, and only `verified` entries are
+  used unless the operator opts in. Receipts expose only the SPDX id and obligation names.
+- **Why it is secure now:** deny by default for a licence that forbids hosting (NIST AC-3, CWE-863); configuration
+  integrity checks on the facts file (NIST CM-6, CWE-732, CWE-20); resource bounds (CWE-770).
+- **Verification:** `HistoryTest/runs/2026-12-08_042346Z_gateway_64d7fc1` (pass: TestServingRuleNoHost,
+  TestReceipts, TestParseLicenceFacts, TestLoadLicenceFactsFileChecks, TestLicenceFactsServingRule,
+  TestShippedLicenceFactsFile, full gateway package); `HistoryTest/runs/2026-12-08_042621Z_licence_64d7fc1` (pass).
+
+## 2026-12-08 — Scorecard admission gate for write and exec tools; bounded climb-best counters
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-636, CWE-732, CWE-20, CWE-770, CWE-209 addressed by design)
+- **Severity:** n/a (new opt-in controls)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/tool_score_gate.go`, `agent_runs_api.go`, `climb_best.go`,
+  `runtime_routing.go`, `scheduler.go`; `scripts/toolcall_scorecard.py`
+- **What changed:** with `GATEWAY_TOOL_SCORE_MIN` > 0 an agent run whose model's measured tool-call score is below the
+  minimum (or unscored) is refused write and exec tools; the scores file must be a regular file not writable by group
+  or others, strict JSON, bounded, else start-up fails; the script writes it 0600 by atomic rename and refuses links.
+  climb-best keeps per-(class, tier) counts on a closed class menu, at most 64 tiers per class, halved at one million
+  (never cleared, ADR-053). B_eff samples that are NaN, infinite or above 100 TB/s are dropped.
+- **Why it is secure now:** least functionality for models that fail the tool scorecard (NIST AC-6, CM-7; OWASP LLM06);
+  fail closed on unscored models and bad files (CWE-636); file integrity (CWE-732, CWE-367, CWE-59); bounded state
+  (CWE-770); every routing change orders only nodes that already passed trust, licence and origin filters (NIST AC-4).
+- **Verification:** `go vet ./...` and `go test ./...` of the gateway module (9 packages pass) in
+  [2026-12-08_030211Z_gateway_8fcbc6c](../HistoryTest/runs/2026-12-08_030211Z_gateway_8fcbc6c/RUN.md);
+  `scripts/test_toolcall_scorecard.py` 12/12 in [2026-12-08_030207Z_scripts_8fcbc6c](../HistoryTest/runs/2026-12-08_030207Z_scripts_8fcbc6c/RUN.md).
+
+## 2026-12-07 — Connectivity operator statistics: counts only, bounded, admin-only (ADR-026 5b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-20, CWE-79, CWE-117, CWE-190, CWE-200, CWE-532, CWE-770)
+- **Severity:** n/a (new read-only admin view)
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/reach_stats.go (new), reach_rendezvous.go, reach_relay_offer.go,
+  server.go, admin_scopes.go; P2P-AI-Desktop/core/src/reach_ops.rs (new), connectivity.rs; app main.rs, ipc.ts,
+  pages/Connectivity.tsx
+- **What changed:** the gateway counts its relay's and rendezvous's own log lines. Only allow-listed words, 40-hex
+  gateway ids and byte counts are kept; anything else becomes `other` or is dropped. Per-gateway rows are bounded
+  (4096, least recently seen evicted, never cleared, ADR-053), event keys bounded (64), counters saturate. The route is
+  behind the admin guard and is read-only (`admin_observe` allowed). The desktop reads it through Rust only (admin key
+  never in the webview), re-checks ids, keys and the pinned URL, and renders text only.
+- **Why it is secure now:** no addresses or payload in the statistics (CWE-200, CWE-532), bounded state (CWE-770,
+  NIST SC-5), input validation and output encoding (CWE-20, CWE-79, CWE-117), least privilege (NIST AC-6).
+- **Verification:** [2026-12-07_203653Z_gateway_2b4d86a](../HistoryTest/runs/2026-12-07_203653Z_gateway_2b4d86a/RUN.md), [2026-12-07_203659Z_desktop_2b4d86a](../HistoryTest/runs/2026-12-07_203659Z_desktop_2b4d86a/RUN.md),
+  [2026-12-07_203735Z_desktop-ui_0d317bb](../HistoryTest/runs/2026-12-07_203735Z_desktop-ui_0d317bb/RUN.md).
+
+## 2026-12-07 — RS-5 refresh: full-history secret scan of P2P-AI, nexus-engine and P2P-AI-IDE
+- **Type:** accepted risk (no new real secret)
+- **CVE / CWE / advisory:** CWE-312, CWE-540, CWE-798 (none assigned)
+- **Severity:** none found; KEV no
+- **Affected:** git history of the three public repositories
+- **What changed:** nothing in code; findings HS-07..HS-09 added to `docs/security/history-scan-2026-12-05.md`. nexus-engine was scanned for the first time.
+- **Why it is secure now:** every finding is test data or a public value; the only private keys ever committed in nexus-engine were the throwaway P2PG test PKI, now generated at test time (NIST IA-5(7)).
+- **Verification:** gitleaks 8.30.1 on full clones; `HistoryTest/runs/2026-12-07_231552Z_security-scan_b361c21`.
+
+## 2026-12-07 — Signed fit cards bound to the model file (NR-15)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345
+- **Severity:** n/a
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{fit_signed.go,fit_routing.go,nexus_fabric_config.go,node_attach.go}`
+- **What changed:** a signed measured card names the model file it measured (`model_sha256`); the gateway now compares
+  it with the node's reported digest and, with `GATEWAY_FIT_CARD_MODEL_MATCH=require`, applies only matching cards,
+  so a card for a small fast model cannot speed up a node's big slow one.
+- **Why it is secure now:** the claim is bound to the exact file (NIST SI-7); the default `report` keeps Ollama nodes
+  working (their digest is a manifest hash) and shows the mismatch to the admin. Accepted risk: `report` trusts a
+  mismatched card from a pinned signer until the gateway's own timing replaces it.
+- **Verification:** `HistoryTest/runs/2026-12-07_230311Z_gateway_a68925e`.
+
+## 2026-12-07 — Signed fit cards accepted only from pinned keys (NR-15)
+- **Type:** hardening (new opt-in input)
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-20, CWE-400, CWE-1286, CWE-532
+- **Severity:** n/a (off unless `GATEWAY_FIT_CARD_KEYS` is set)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{fit_signed.go,fit_routing.go,node_attach.go,nexus_fabric_config.go}`, `P2P-AI-Nodes/Go/internal/node/{fit_signed.go,config.go,node.go}`
+- **What changed:** nodes can send signed measured fit cards; the gateway verifies Ed25519 signatures over the exact
+  nexus-engine canonical bytes, only from pinned keys, with closed shapes and bounded sizes.
+- **Why it is secure now:** a forged or edited card fails the signature (NIST SI-7, SC-13); only owner-pinned signers
+  count (AC-3); integers only and an identifier charset keep the signed bytes unambiguous; caps bound memory; the card
+  still only reorders inside a tier and is overruled by the gateway's own timing (AC-6).
+- **Verification:** `HistoryTest/runs/2026-12-07_225556Z_gateway_0016d9b` (gateway and node suites pass; the nexus-engine sample card verifies).
+
+## 2026-12-07 — Opt-in runtime routing: hashed prefix index, bounded node hints (ADR-048/049/050)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-20, CWE-190, CWE-200, CWE-330, CWE-770)
+- **Severity:** n/a (new opt-in features, off by default)
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/runtime_routing.go (new), scheduler.go, node_attach.go, server.go,
+  config.go, core.go; P2P-AI-Nodes/Go/internal/node/runtime_hints.go (new), executor.go, model_class.go, ollama.go, config.go
+- **What changed:** new routing inputs. The prefix index stores only salted chained SHA-256 hashes (per-start
+  crypto/rand salt, model-bound), never prompt text, bounded by LRU eviction one entry at a time (ADR-053). Node-reported
+  `context_tokens` and `kv_bytes_per_token` are whole numbers in fixed ranges on both sides; KV factors are bounded so
+  the product cannot overflow. Context buckets never exceed `max_context_tokens`. All bonuses and the tier spill act
+  after every trust, licence, origin and tools filter, so they only reorder eligible nodes. Malformed switches and
+  `OLLAMA_NUM_PARALLEL` values stop start-up.
+- **Why it is secure now:** least functionality and flow control (NIST AC-4, AC-6), no prompt disclosure through
+  routing state (CWE-200), bounded state (CWE-770, NIST SC-5), input validation (CWE-20, CWE-190), fail closed.
+- **Verification:** gateway and Go node suites pass with the new tests:
+  [2026-12-07_202607Z_gateway_d266dc6](../HistoryTest/runs/2026-12-07_202607Z_gateway_d266dc6/RUN.md),
+  [2026-12-07_202851Z_node-go_d266dc6](../HistoryTest/runs/2026-12-07_202851Z_node-go_d266dc6/RUN.md).
+
+## 2026-12-07 — Chat channels bridge: signed webhooks, one-time link codes, Ask only (PRV-23m H3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-294, CWE-307, CWE-345, CWE-347, CWE-208, CWE-522, CWE-532, CWE-639, CWE-770)
+- **Severity:** n/a (new opt-in feature, off by default)
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/channels.go, channels_platforms.go (new), config.go, server.go, tool_bundles.go
+- **What changed:** a new internet-facing integration. Slack requests must carry a valid HMAC-SHA256 signature and
+  Discord requests a valid Ed25519 signature over the raw body, both within 5 minutes, checked before parsing. A
+  chat-app account is bound to a key only with a 10-minute one-time code from the bot entered by the signed-in key
+  holder; wrong codes count towards the lockout. Channels are Ask only; every message re-checks the key, model list
+  and limits. Bot tokens stay in 0600 files and are never logged (Telegram request errors are not logged at all because
+  the URL holds the token). Bounded tables refuse or evict, never clear (ADR-053). No message text is stored.
+- **Why it is secure now:** authenticated webhooks (NIST SC-8, IA-3; CWE-345, CWE-347), two-factor linking (NIST IA-2),
+  least privilege (NIST AC-6, OWASP LLM06), resource limits (NIST SC-5, CWE-770), secret protection (CWE-522, CWE-532).
+- **Verification:** channels_test.go (signatures, replays, codes, caps, revoked key, Telegram/Slack/Discord end to end
+  against fakes, race detector on); gateway suite (../HistoryTest/runs/2026-12-07_200413Z_gateway_1c5b78e/RUN.md).
+- **Accepted risk:** answers sent to Telegram, Slack or Discord are stored by those platforms; documented in
+  features/chat-channels.md section 6.
+
+## 2026-12-07 — Open federation hub joins checked by operator identity, capped per person (NR-18 follow-up)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-287, CWE-294, CWE-347, CWE-367, CWE-639, CWE-770, CWE-532)
+- **Severity:** n/a (new opt-in control, off by default)
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/federation_hub_operator.go (new), federation_hub.go,
+  federation_member.go, discovery_operator.go, discovery_operator_admin.go, discovery_advertise.go, config.go, server.go
+- **What changed:** an open hub could be filled by one person (only a total cap). With the switch on, each open hello
+  must carry an `operate` token for the hub's audience, verified against pinned Ed25519 keys before any claim is read;
+  each token id is spent once in a bounded seen-list that refuses when full (ADR-053); members are counted per pairwise
+  subject, re-checked under the lock at auth; a member key bound to one person cannot be signed in by another; bad or
+  reused tokens count towards the address lockout. Tokens are never logged or stored.
+- **Why it is secure now:** authentication and replay protection (NIST IA-2, IA-8; CWE-287, CWE-294, CWE-347), resource
+  limits per person (NIST SC-5; CWE-770), race-free check (CWE-367), no cross-person takeover (CWE-639), pseudonymous
+  records (NIST SP 800-63C pairwise ids).
+- **Verification:** `federation_hub_operator_test.go` (settings, forged/foreign/wrong-scope/replayed tokens, cap,
+  takeover, invited members unaffected, full seen-list, real member end to end over TLS); gateway suite
+  (../HistoryTest/runs/2026-12-07_195052Z_gateway_ed37e02/RUN.md).
+
+## 2026-12-07 — Operator sign-in handed to the gateway without a file copy (NR-18 follow-up)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-20, CWE-522, CWE-532, CWE-732, CWE-319, CWE-918)
+- **Severity:** n/a (new opt-in feature, off by default)
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/discovery_operator_admin.go, server.go; deploy/volunteer/setup.sh,
+  compose.yml, options.json; P2P-AI-Desktop/core/src/operator.rs, account.rs, admin.rs; app/src-tauri/src/account_cmds.rs,
+  main.rs; app/src/pages/Account.tsx, ipc.ts
+- **What changed:** before, the operator had to copy a refresh token into a 0600 file by hand. Now the desktop app signs
+  in with scope `operate` only and hands the refresh token to the own gateway's admin API over TLS to the stack's CA;
+  the gateway writes it atomically with mode 0600 into its own data volume. The app never keeps the token (not in the
+  keychain), never shows or logs it. The route is admin-only, strict (one field, 4 KiB, token shape) and absent when
+  the feature is off. Setup allow-lists the issuer (https, no user info/query) and audience.
+- **Why it is secure now:** least privilege (NIST AC-6), protected secrets at rest and in transit (NIST SC-8, SC-28,
+  CWE-522, CWE-732), input validation (CWE-20), no secrets in logs (CWE-532), admin changes audited (NIST AU-2).
+- **Verification:** `discovery_operator_admin_test.go` (admin-only, refusals, 0600, sign-out, no token in answers or
+  logs); desktop core unit tests and clippy (../HistoryTest/runs/2026-12-07_193223Z_desktop_6c644e1/RUN.md);
+  setup tests (../HistoryTest/runs/2026-12-07_193303Z_volunteer_75e9657/RUN.md); gateway suite 8/8 packages (../HistoryTest/runs/2026-12-07_193222Z_gateway_6c644e1/RUN.md).
+
+## 2026-12-07 — Go limiters and lockouts evict instead of clearing; IPv6 per /64 (ADR-053 step 4)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-770, CWE-307, CWE-400; Go side of Pass 7 findings P7-S1..S3)
+- **Severity:** no CVSS (internal finding). Impact before the fix: a client able to send from many addresses (any
+  IPv6 /64) could reset every client's rate limits and brute-force lockouts by filling the 50,000-entry maps.
+  EPSS n/a, KEV no.
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/core.go, reach_rendezvous.go, licence_attest.go, server.go,
+  federation_hub.go, node_attach.go, new bounded_state.go; internal/accounts/server.go;
+  P2P-AI-Nodes/Go/internal/reach/rendezvous.go
+- **What changed:** full maps drop ended or idle entries first and then the least recently used eighth (`evictOldest`);
+  they are never cleared. Per-source counting keys an IPv6 address by its /64 (`rateKey`). A refused rendezvous source
+  stays "recently used", so it cannot be the first to lose its budget.
+- **Why it is secure now:** lockouts and limits survive floods (NIST AC-7, SC-5); memory stays bounded (CWE-770);
+  eviction work is amortised (CWE-400). Rule recorded as ADR-053.
+- **Verification:** `go test ./...` in P2P-AI-Gateways/Go, 8/8 packages pass
+  (../HistoryTest/runs/2026-12-07_191536Z_gateway_739524a/RUN.md); `go test ./internal/reach` pass
+  (../HistoryTest/runs/2026-12-07_191927Z_node-go_739524a/RUN.md). New flood tests for each map.
+
+## 2026-12-07 — Media jobs with prompt gate and signed provenance checks (ADR-062 MJ1 + MJ2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-20, CWE-176, CWE-345, CWE-347, CWE-359, CWE-400, CWE-434, CWE-532, CWE-770)
+- **Severity:** n/a (new opt-in feature, off by default)
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/media_jobs.go, media_mark.go, media_gate.go, media_caps.go,
+  artifacts_api.go, node_attach.go, config.go, admin_ui.go, server.go, core.go;
+  P2P-AI-Nodes/Go/internal/node/media_job.go, media_mark.go, media_gate.go, native_lane.go, executor.go, node.go,
+  config.go, role.go
+- **What changed:** media jobs are off by default; prompts pass the locked child-safety rule on the gateway (unless
+  the operator chose the node-only gate for trusted/private nodes) and always on the node, then NEXUS's own gate.
+  Outputs are size-checked before decoding, must be PNG/WAV of the asked kind and size, and must carry a
+  NEXUS mark whose payload digest matches and whose Ed25519 signature verifies with the key the node reported; this is
+  checked on the node and again on the gateway. Trusted or private nodes by default; public nodes and likeness work
+  need operator switches. Fixed error words; prompts never logged.
+- **Why it is secure now:** input validation (NIST SI-10, CWE-20, CWE-176), provenance and integrity (NIST AU-10,
+  SI-7, CWE-345, CWE-347), least privilege and data flow control (NIST AC-4, AC-6), resource limits (CWE-400,
+  CWE-770), safe file serving (CWE-434), no prompts in logs (NIST AU-9, CWE-532).
+- **Verification:** go vet + Go gateway 8/8 packages (../HistoryTest/runs/2026-12-07_130720Z_gateway_e71e673/RUN.md), go vet + Go node 16/16 (../HistoryTest/runs/2026-12-07_131014Z_node_e71e673/RUN.md).
+
+## 2026-12-07 — NEXUS receipts and sealed chat memories (ADR-061 NI1, C1 B, C3 B)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-20, CWE-345, CWE-639, CWE-311, CWE-22, CWE-636)
+- **Severity:** n/a (new, mostly opt-in features)
+- **Affected:** P2P-AI-Nodes/Go/internal/node/nexus_receipt.go, nexus_backend.go, native_lane.go, executor.go;
+  P2P-AI-Gateways/Go/internal/gateway/nexus_receipts.go, chat_memory.go, node_attach.go, server.go, config.go, admin_ui.go
+- **What changed:** NEXUS receipts pass an allow-list on the node and again on the gateway and are recorded only for
+  NEXUS nodes, on owner-only job records, without node identity; the admin list is off by default and holds no text
+  or owner key. Chat memories, when the operator turns the store on, are sealed with AES-256-GCM under their own key
+  file with the key id as associated data, in one owner-only file per key named by a hash.
+- **Why it is secure now:** input validation and provenance (CWE-20, CWE-345), owner-only access (NIST AC-3,
+  CWE-639), encryption at rest (NIST SC-28, SC-13), fail closed on a key that does not open (CWE-636), no text in logs
+  (NIST AU-2, CWE-532).
+- **Verification:** go vet + Go gateway 8/8 packages (../HistoryTest/runs/2026-12-07_122257Z_gateway_59cb2b7/RUN.md), Go node 16/16 (../HistoryTest/runs/2026-12-07_122535Z_node_59cb2b7/RUN.md); API docs 0 missing
+
 ## 2026-12-07 — Head-only swarm runs are opt-in and limited to public trust (ADR-039 M6 option B)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-269, CWE-20
@@ -1073,6 +1396,22 @@
 - **What changed:** the bucket map is kept in least-recently-used order; when full it drops refilled buckets, then only the oldest entries, never the whole map.
 - **Why it is secure now:** a throttled, still-active source keeps its bucket, so the limit cannot be reset by cycling fresh keys (OWASP API4:2023 unrestricted resource consumption; NIST SC-5).
 - **Verification:** `npm test` in `decentralized/gateway-core`, 65 pass / 0 fail, `HistoryTest/runs/2026-12-05_150552Z_gateway-core_ee83d37`. Also: Python node requirements pinned exactly (AUD-P2P-09, CWE-1104).
+## 2026-12-05 — Auto recommendation engine (gateway): UMD block, bounded admin route, licence-gated ranking
+- **Type:** hardening (new capability built fail-closed; no vulnerability fix)
+- **CVE / CWE / advisory:** none (no live CVE/SCA scan run this session); CWE-20, CWE-190, CWE-400, CWE-704, CWE-770, CWE-863, CWE-532, CWE-117; NIST SP 800-53 AC-3, AC-6, CM-7, SI-10, AU-12; SP 800-218 PW.4/PW.5; OWASP ASVS V5.1/V5.3; brainstorm 02 §4/§5, proposed ADR-040.
+- **Severity:** none (no known vulnerability). Live SCA not run — see Verification.
+- **Affected:** new `P2P-AI-Gateways/Go/internal/gateway/models_umd.go` (UMD struct, `validateCatalogUMD`, `Recommend`, `pickOne`, `recSentence`); new `internal/gateway/recommend_route.go` (`handleRecommend`, bounded query parsers, `parseRecommendLicence`, `safeShortToken`); new `internal/gateway/models_umd_test.go` (9 tests); modified `models_catalog.go` (`UMD *ModelUMD`, `validateCatalogUMD` call at load, `umd` echo in `List`); `server.go` (route registration); docs `CHANGELOG.md`, `brainstorm/15-auto-recommendation-implementation.md`, `README.md`, `files/model-catalog.md`, this log.
+- **What changed:** catalog entries may carry one optional declared `umd` block; a malformed or out-of-range block is a load error (fail closed). A pure, deterministic `Recommend` ranks catalog entries against a caller-supplied memory budget, context, use class and licence policy; memory fit drops models that cannot hold one seat, shrinks slots otherwise; unmeasured speed/quality are labelled via `quality_known`/`speed_known`. `GET /v1/admin/recommend` exposes it behind the existing admin guard; every numeric/token input is bounds-checked and an unknown `use`/`require`/`accepted` value is a 400.
+- **Why secure now:** the recommendation may never surface a model the licence policy would refuse — it delegates to `licence.EvaluateLaneOne` (D31 per-unit manifest conjunction, no lower-tier fallback) (CWE-863, NIST AC-3/AC-6). All UMD numbers are range- and finiteness-checked before arithmetic at load (CWE-20/CWE-190/CWE-704), and all query numbers are range-checked with an explicit `use` allow-list and bounded licence token lists (CWE-20, CWE-770, NIST SI-10). The response contains only catalog names, formula terms and bounded echoed policy tokens — no prompts, tokens, paths or node identities — and error text is scrubbed through `safeShortToken` (CWE-532/CWE-117, NIST AU-12). Work is bounded by the already-bounded catalog (≤1024 models) and is O(n log n) (CWE-400).
+- **Verification:** `gofmt` clean on changed files; `go vet ./internal/gateway/` clean; `go test ./internal/gateway/ -run 'TestRecommend|TestValidateCatalogUMD' -count=1` pass (9 tests: determinism/order, memory fit, speed scaling, unknown-use normalisation, licence-gate skip/count, empty catalog, UMD boundaries, HTTP auth/bounds, HTTP catalogue+policy incl. 401/403/400). No new third-party dependency. Not run here: `govulncheck -scan symbol ./...`, `osv-scanner -r .`, `trivy fs --scanners vuln,secret,misconfig .` — run on the tooled host before release.
+## 2026-12-05 — D31 runtime manifest ingest seam (gateway): fail-closed verify-response ingestion + golden conjunction test
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (no live CVE scan run in this session); CWE-20, CWE-116, CWE-345, CWE-400, CWE-665, CWE-770, CWE-863, CWE-117, CWE-532; NIST SP 800-53 AC-3, AC-6, CM-7, SI-10, AU-2, AU-3, AU-12, SC-28; SP 800-218 PW.4/PW.5; OWASP ASVS V5.1/V5.3; ADR-046, ADR-047, brainstorm page 12 §2.5 D31.
+- **Severity:** none (no known vulnerability). Live SCA not run — see Verification.
+- **Affected:** new `P2P-AI-Gateways/Go/internal/gateway/models_catalog_nexus.go` (`IngestNexusLicenseManifest`, `IngestNexusLicenseManifestFromVerifyResponse`, bounded unit validation, NEXUS `aggregate` accepted-but-not-routed); new `internal/gateway/models_catalog_nexus_test.go` (3 golden/fail-closed tests); docs `CHANGELOG.md`, `docs/files/model-catalog.md`, `docs/features/licence-routing.md`, this log.
+- **What changed:** A NEXUS runtime verify `license_manifest` payload (per-loadable-unit records: id/declared/source/scope, plus `complete` and `aggregate`) can now be ingested into gateway `licence.ManifestUnit` records through a pure, fail-closed constructor, and a full verify response body can be bridged via `IngestNexusLicenseManifestFromVerifyResponse` (extracts only `license_manifest`; outer envelope is not strict-decoded because report/composite are NEXUS-owned, but the manifest sub-object is strict). The ingested units round-trip through `parseModelCatalog` and are enforced by the existing `licence.EvaluateLaneOne` conjunction (base model + every manifest unit). Malformed/unknown-field manifest JSON is an error with an empty incomplete result; missing/null manifest in a verify response yields an empty incomplete result; NEXUS `complete=false` is preserved; per-unit scope/source/declaration/id violations drop the unit and mark incomplete; manifests >256 units collapse to one `__manifest__` unknown marker.
+- **Why it is secure now:** no permissive default on missing/unknown/bad evidence (CWE-20/CWE-116/CWE-863, NIST CM-7/SI-10/AC-6); NEXUS-supplied `aggregate`/flags are never a routing input and the declared expression is resolved by the authoritative registry (CWE-345); fixed 256-unit/512-byte/id/scope/source bounds fail closed (CWE-400/CWE-770); the per-unit conjunction blocks laundering a restrictive/unknown component through a permissive base (CWE-665); errors/refusals carry no raw licence text beyond bounded ids/labels already used by the evaluator (CWE-117/CWE-532, NIST AU-12).
+- **Verification:** `gofmt` clean; `go vet ./internal/gateway/ ./internal/licence/` clean; `go test ./internal/gateway/ -run 'TestNexusManifest|TestNexusVerifyResponseSeamD31' -count=1` pass (3 tests: ingest+conjunction, verify-response seam, fail-closed catalogue/oversize/malformed cases); `go test ./internal/gateway/ ./internal/licence/ -count=1` pass. No new third-party dependency. Not run: `govulncheck -scan symbol ./...`, `osv-scanner -r .`, `trivy fs --scanners vuln,secret,misconfig .`, `cargo audit` (nexus-engine). Wire-up of the call site into the live catalog-build path that consumes a real NEXUS verify result remains.
 
 ## 2026-12-05 — Tools-node pairing by shard and federation shard adverts (NR-6 part 2)
 

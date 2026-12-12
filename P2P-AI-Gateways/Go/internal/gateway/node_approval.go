@@ -475,6 +475,17 @@ func (a *nodeAttach) approved(peerID string) bool {
 	return ok
 }
 
+// nameOfPeer returns the registry name an attached peer routes under (registryName), and whether it is attached.
+func (a *nodeAttach) nameOfPeer(peerID string) (string, bool) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	p := a.peers[peerID]
+	if p == nil {
+		return "", false
+	}
+	return registryName(p.nodeName, p.peerID), true
+}
+
 // adminNodes lists attached nodes and, when approval is on, the stored approvals
 // (GET /v1/admin/nodes/attached). Values come from node claims and are labelled as such.
 func (a *nodeAttach) adminNodes() Map {

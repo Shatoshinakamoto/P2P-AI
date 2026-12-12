@@ -1,0 +1,11 @@
+id: 2026-12-07_131014Z_node_e71e673
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 16
+failed: 0
+skipped: 7
+count_unit: packages
+exit_code: 0
+duration_s: 55.9
+commit: e71e6730767a8c681f14778c0328f304bf708215
+machine: cloud

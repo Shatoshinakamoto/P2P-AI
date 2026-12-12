@@ -283,6 +283,25 @@ impl fmt::Debug for Pending {
 ///
 /// Security: 127.0.0.1 only, random port (RFC 8252 7.3); fresh state and verifier from the CSPRNG.
 pub fn start(home: &str) -> Result<Pending, AccountError> {
+    start_with_scopes(home, SCOPES)
+}
+
+/// Like [`start`], with an explicit scope list. NR-18 "Sign this gateway in" asks for `operate` only
+/// ([`crate::operator`]); the account service grants it only to a passkey or password-plus-TOTP sign-in.
+///
+/// `scopes`: space-separated scope names from a fixed set (checked here, CWE-20).
+pub fn start_with_scopes(home: &str, scopes: &str) -> Result<Pending, AccountError> {
+    // SECURITY: only known scope words reach the authorize URL (no injection into the query, CWE-74).
+    if scopes.is_empty()
+        || !scopes.split(' ').all(|w| {
+            matches!(
+                w,
+                "account" | "chat" | "projects:read" | "projects:write" | "missions" | "operate"
+            )
+        })
+    {
+        return Err(AccountError::Input("unknown sign-in scope"));
+    }
     let home = home_url(home)?;
     let listener = TcpListener::bind("127.0.0.1:0")
         .map_err(|_| AccountError::Input("could not open a local port for the sign-in"))?;
@@ -299,7 +318,7 @@ pub fn start(home: &str) -> Result<Pending, AccountError> {
         enc(&redirect),
         enc(&state),
         enc(&challenge(&verifier)),
-        enc(SCOPES)
+        enc(scopes)
     );
     Ok(Pending {
         listener,
@@ -649,6 +668,12 @@ impl Signed {
     /// True until the person picked their own password.
     pub fn must_change(&self) -> bool {
         self.must_change
+    }
+
+    /// Gives up this sign-in's refresh token, consuming the sign-in (NR-18: the gateway, not this app, keeps an
+    /// operator sign-in). The caller sends it to one place only and never stores or logs it (CWE-522, CWE-532).
+    pub fn into_refresh(self) -> String {
+        self.refresh
     }
 
     /// Writes this sign-in to the store (after sign-in and after each rotation).

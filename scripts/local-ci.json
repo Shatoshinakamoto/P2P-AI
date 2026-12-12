@@ -11,7 +11,7 @@
   "post_statuses": true,
   "repos": [
     {
-      "name": "Shatoshinakamoto/P2P-AI",
+      "name": "Shatoshinakamoto/nexus-p2p-network",
       "main_branch": "main",
       "checks": [
         {
@@ -75,7 +75,7 @@
       ]
     },
     {
-      "name": "Shatoshinakamoto/P2P-AI-IDE",
+      "name": "Shatoshinakamoto/nexus-p2p-ide",
       "main_branch": "main",
       "checks": [
         {

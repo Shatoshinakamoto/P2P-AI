@@ -841,7 +841,7 @@ func (g *Gateway) scheduleReadTools() []any {
 	if b, known := bundleByName("review"); known {
 		for _, n := range b.Tools {
 			t, known := workspaceTools[n]
-			if !known || toolNeedsApproval(t) || t.Net || t.Exec || t.Kind == toolKindSandbox || t.Kind == toolKindConnector {
+			if !known || toolNeedsApproval(t) || t.Net || t.Exec || t.Kind == toolKindSandbox || t.Kind == toolKindConnector || t.Kind == toolKindPeer {
 				continue
 			}
 			if _, _, e := g.parseRunTools(append(append([]any{}, out...), n)); e == nil {

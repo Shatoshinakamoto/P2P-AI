@@ -88,9 +88,7 @@ func (g *Gateway) seedForemanHome(id string, n *Node) {
 	if !g.Cfg.Fabric.autoClustersOn() || n == nil || id == "" {
 		return
 	}
-	g.Reg.mu.Lock()
-	home := g.Reg.foremanHomeShardLocked(n.Shard)
-	g.Reg.mu.Unlock()
+	home := g.Reg.ForemanHomeShard(n.Shard)
 	if home == "" {
 		return
 	}

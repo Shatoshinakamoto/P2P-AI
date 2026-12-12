@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f8acc235596f79e749785964060847a893fcd115fa428450997bb36226fc207c",
+   "size": 1666
+  },
+  "command.txt": {
+   "sha256": "60382dd822f827cd569026ad8437741e2738551470f23e657fb4c080e051960d",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "c71de234b5419529d76e052d63abd7acab78b3dfe62ecaea931fa64c9d7a3029",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "9fc461c6691e2436554c2c2de0d4a501c6f28f3a7a6ad27c89b085611c7aca6f",
+   "size": 140
+  },
+  "results/summary.txt": {
+   "sha256": "88240fcc3cab3a9195daeb6185e4727490ba24f7dc9be27ccff55bc7d3b0717b",
+   "size": 237
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0579a62f7b48bf0e214246ec0b686dbebba7c5527441fffc3a59a9487fe8a0a6",
+  "run_id": "2026-12-08_223347Z_desktop_11796a1"
+ },
+ "run": {
+  "area": "offline-lab",
+  "branch_or_pr": "claude/project-thread-j7pi3z",
+  "collected_utc": "",
+  "commit": "730613ab",
+  "count_unit": "",
+  "date_utc": "2026-12-09T01:55:51Z",
+  "dirty": false,
+  "duration_s": 1.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_015551Z_offline-lab_730613a",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (session_01NgztdtcVdn1HNDhw3HkRhu)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Offline security lab (ADR-063): native engine + fail-closed guard",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

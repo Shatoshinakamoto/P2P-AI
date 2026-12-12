@@ -48,6 +48,7 @@ On Podman use `podman compose` in place of `docker compose` (same files, Docker 
 | `probe` | `probe-backend`, `probe-gateway`, `probe-web`, `probe-relay` (remote overlay), `probe-windows` (Windows VM overlay) | setup runs them after start |
 | `docker-tests` | `compose-broker` (Docker tests overlay) | `--docker-tests` (section "Docker tests overlay") |
 | `universal` | `universal`, `p2p-node-universal` (universal sandbox overlay) | `--universal` (section "Universal sandbox overlay", added 2026-11-30) |
+| `offline-lab` | `lab-sandbox`, `p2p-node-lab` (offline security lab overlay) | `--offline-lab` (section "Offline security lab overlay", added 2026-12-09, EXPERIMENTAL) |
 | `windows-prepare` | `windows-egress`, `windows-prepare` (Windows VM overlay) | setup runs them once, in the foreground, with `--profile windows-prepare`; never in `COMPOSE_PROFILES` |
 | `windows` | `windows`, `windows-bridge`, `p2p-node-windows` (Windows VM overlay) | `--windows` (section "Windows VM overlay") |
 | `probe-windows-prep` | `probe-windows-prep` (Windows VM overlay) | setup runs it before the prepare step |
@@ -253,6 +254,51 @@ gateway id and public key. The node: `cap_drop: [ALL]`, `no-new-privileges`, rea
 the resolver bound of `p2p-node`, network `gw_internal` only (plus `relay_internal` with a remote gateway). The volume
 `universal_sock` is tmpfs, 1 MB, owned by 10002 with group 10001 and mode 0750, mounted with `z` (SELinux).
 
+### Offline security lab overlay (`compose.lab.yml`, `setup.sh --offline-lab`, added 2026-12-09, EXPERIMENTAL)
+
+The offline security lab of ADR-063 (design [features/offline-security-lab-design.md](../features/offline-security-lab-design.md),
+feature [features/offline-security-lab.md](../features/offline-security-lab.md)): sandbox-only pentests of your
+**own** code in a runner with **no network at all**. Off unless `COMPOSE_FILE` lists the overlay **and**
+`COMPOSE_PROFILES` holds `offline-lab`; `setup.sh --offline-lab` writes both and also sets `GATEWAY_OFFLINE_LAB=on`
+and turns `GATEWAY_EXEC` on (roles `both` and `node`; own gateway only; refused with `--role gateway` or a
+`--node-role` without Ollama, exit 1). Compose builds `p2p-ai/sandbox:lab-debian12` from
+`deploy/Dockerfile.sandbox.lab-debian12`.
+
+Two services:
+
+- `lab-sandbox`: the lab runner in the lab image with `P2P_SANDBOX_OFFLINE_LAB=on`, so it runs **only** `lab` jobs
+  (one `p2plab` step, no interactive sessions), generates an ephemeral in-process Ed25519 signing key, runs egress
+  canaries before and after every job and refuses to start unless the only interface is loopback.
+- `p2p-node-lab`: a second node of this volunteer (name `<P2P_NODE_NAME>-lab`, its own identity key in the volume
+  `node_lab_data`), the same image and hardening as `p2p-node`, connected to the runner through the volume
+  `lab_sandbox_sock`. It also serves the chat-only model broker on `lab_infer_sock` (so a lab engine can use a local
+  model with no network of its own) and reaches Ollama (network `backend`) for it; the lab runner never does.
+
+| Key | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `P2P_LAB_IMAGE` | image | `p2p-ai/sandbox:lab-debian12` | an image name, best with `@sha256:` | no | the lab runner's image | pin by digest in production (CIS Docker 4.2) |
+| `P2P_LAB_IMAGE_DIGEST` | digest | empty | `sha256:` and 64 hex | no | the digest the runner reports | lets the gateway check the tool claims (CWE-345) |
+| `P2P_LAB_ENGINES` | list | `native` | `native`, `artex` (comma list) | no | engines this runner may use; the gateway's own allow-list caps it | ARTEX opt-in, arm's-length |
+| `P2P_LAB_INFER_MODEL` | model tag | first of `P2P_NODE_MODELS` | one model tag, no comma, no `//` | no | the model the broker answers with | a single local model only (CWE-20) |
+| `P2P_LAB_INFER_SOCKET` | path | `/run/p2p-lab-infer/infer.sock` | absolute path ≤ 100 bytes | no | the broker socket (runner connects, node serves); empty disables model triage | chat only (CWE-918) |
+| `P2P_LAB_CANARY_PORTS` | list | `11434,8080,8000,7400,3000` | comma list of ports 1–65535 | no | host-loopback ports the egress canaries must find closed | fails the job if any is reachable (NIST SI-6) |
+| `P2P_LAB_MEM_GB` | integer | `2` | 1 to the machine's memory | no | the runner's memory (swap equal); also the node's RAM claim | CWE-400 |
+| `P2P_LAB_CPUS` | number | `2` | above 0 | no | the runner's CPUs; also the node's core claim | CWE-400 |
+| `P2P_LAB_WORK_MB` | integer | `2048` | 64 and up | no | size of the runner's `/work` tmpfs for one job's copy and scanner output | CWE-400 |
+| `P2P_LAB_MAX_WALL_S` | integer | `1800` | 1 and up | no | the lab's wall-clock cap | CWE-400, CWE-770 |
+
+The matching gateway settings (`GATEWAY_OFFLINE_LAB`, `GATEWAY_OFFLINE_LAB_ENGINES`, `GATEWAY_OFFLINE_LAB_PUBLIC`,
+`GATEWAY_OFFLINE_LAB_MAX_WALL_S`, `GATEWAY_OFFLINE_LAB_PER_KEY_DAY`) are in the gateway configuration doc; the
+overlay never weakens the no-network envelope.
+
+Fixed in the overlay (not settings), the same as compose.yml's `sandbox` unless said: `network_mode: none`,
+`cap_drop: [ALL]`, `no-new-privileges`, read-only root, `user: "10002:10001"`, `init: false` (the runner is PID 1),
+`pids_limit` 512, core dumps off, `/work` and `/tmp` tmpfs, the gateway id and public key. The node: `cap_drop:
+[ALL]`, `no-new-privileges`, read-only root, 512 MB, 256 processes, the resolver bound of `p2p-node`, networks
+`backend` and `gw_internal`. `lab_sandbox_sock` is tmpfs, 1 MB, owned by 10002, group 10001, mode 0750; `lab_infer_sock`
+is tmpfs, 1 MB, owned by the **node** (10001) because the node serves that socket, group 10001, mode 0750; both with
+`z` (SELinux).
+
 ### Windows VM overlay (`compose.windows.yml`, `setup.sh --windows`)
 
 The "with Windows" release ([features/volunteer-windows-vm.md](../features/volunteer-windows-vm.md)): an optional
@@ -433,6 +479,11 @@ flowchart LR
 | `GATEWAY_DISCOVERY_PUBLIC_URL`, `GATEWAY_DISCOVERY_ATTACH_URL` | URL | empty | public https | with advertise on | `https://<public-host>:8090` (the node port answers the probe too; the API stays on 127.0.0.1) | the gateway refuses private addresses here (CWE-918) |
 | `GATEWAY_DISCOVERY_ENROLLMENT` | text | `closed` | `closed`, `approval`, `open` | no | what the advert says about joining; `open` must match `GATEWAY_NODE_OPEN_ENROLLMENT` | never a weaker or stronger door than the real one (CWE-451) |
 | `GATEWAY_DISCOVERY_TLS_PIN` | text | `off` | `off`, `auto` | no | `auto`: the advert carries the SHA-256 of `/tls/tls.crt` (`tls_pin_sha256`) | lets strangers' nodes check this own-CA certificate (CWE-295); an unreadable certificate stops the advert (fail closed) |
+| `GATEWAY_DISCOVERY_OPERATOR` | text | `off` | `off`, `on` | no | NR-18: each advert carries the signed-in operator's 5-minute `operate` token (setup.sh `--operator-issuer`/`--operator-audience`) | lets strict directories count gateways per person; publishing stops (fail closed) until the desktop's "Sign this gateway in" stored a sign-in |
+| `GATEWAY_DISCOVERY_OPERATOR_ISSUER` | text | empty | the account service's https issuer | with `on` | where the gateway trades its refresh token | https only, no user info or query (CWE-319, CWE-918) |
+| `GATEWAY_DISCOVERY_OPERATOR_CLIENT` | text | `p2p-desktop` | client id | with `on` | the client the operator signed in with | set by compose; change only for a CLI sign-in (`p2pai-cli`) |
+| `GATEWAY_DISCOVERY_OPERATOR_AUDIENCE` | text | empty | 3-128 of `a-z 0-9 . _ : -` | with `on` | the directories' token audience | the token is good only there (NIST AC-6) |
+| `GATEWAY_DISCOVERY_OPERATOR_REFRESH_FILE` | path | `/data/operator-refresh.token` | fixed by compose | with `on` | the refresh token, in the gateway's own data volume, 0600, written by `PUT /v1/admin/discovery/operator` and on every rotation | a secret: never in `.env`, never logged (CWE-522, CWE-532, CWE-732) |
 
 - **`gateway-sandbox`:** the sandbox image (`P2P_SANDBOX_IMAGE`, `SANDBOX_TOOLKIT`), `network_mode: none`, user
   `10002:10001`, every capability dropped, `no-new-privileges`, read-only root, `/work` and `/tmp` tmpfs (`/tmp`
@@ -605,6 +656,11 @@ computers needs a TLS front end (deploy/gateway's `web-tls`), which this overlay
 | `GATEWAY_EXEC` | string | `off` (`admin` with `--dev-tools` and `linux` or `--windows`) | `off`, `admin` | no | who may run code jobs | never `all` on a volunteer machine |
 | `GATEWAY_NET_TOOLS` | string | `off` (`admin` with `--dev-tools` and `web`) | `off`, `admin` | no | who may use `web_fetch` | admin keys only |
 | `GATEWAY_COMPOSE_TESTS` | bool | `false` (`true` with `--dev-tools`, `--docker-tests` and `linux` or `--windows`) | `true`, `false` | no | offers `compose_up_test` on this node's broker ([features/compose-broker.md](../features/compose-broker.md)) | an exec tool: admin keys only here (`GATEWAY_EXEC=admin`), every call in an agent run waits for the owner |
+| `GATEWAY_OFFLINE_LAB` | string | `off` (`on` with `--offline-lab`) | `off`, `on` | no | turns on `POST /v1/labs`, sandbox-only pentests of your own code ([features/offline-security-lab.md](../features/offline-security-lab.md)); needs `GATEWAY_EXEC` on | off by default (NIST CM-7); no URL/host/IP intake field (CWE-918) |
+| `GATEWAY_OFFLINE_LAB_ENGINES` | list | `native` | `native`, `artex` (comma list) | no | engine allow-list for labs | ARTEX opt-in, arm's-length |
+| `GATEWAY_OFFLINE_LAB_PUBLIC` | bool | `0` | `0`, `1` | no | let public-network peers run labs (still container-only, no egress) | keep `0` unless you serve a public network |
+| `GATEWAY_OFFLINE_LAB_MAX_WALL_S` | integer | `1800` | 1 and up | no | per-lab wall-clock cap | CWE-400, CWE-770 |
+| `GATEWAY_OFFLINE_LAB_PER_KEY_DAY` | integer | `10` | 1 and up | no | labs per key per day | CWE-770 |
 | `GATEWAY_NET_ALLOWED_HOSTS`, `GATEWAY_SHELL_SESSIONS`, `GATEWAY_ORCHESTRATION_TOOLS`, `GATEWAY_RUN_PROBE` (`on`), `GATEWAY_LOG_FORMAT` (`json`), `GATEWAY_ACCESS_LOG` (`true`) | various | as shown | see [gateway-compose.md](gateway-compose.md) | optional | same meaning as for the peer gateway | logging stays on (NIST AU-2) |
 
 Fixed in `compose.yml` (not settable): TLS files `/tls/tls.crt` and `/tls/tls.key`; the three `*_FILE` secrets;

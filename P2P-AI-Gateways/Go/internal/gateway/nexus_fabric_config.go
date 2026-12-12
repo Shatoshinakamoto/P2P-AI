@@ -63,6 +63,12 @@ type FabricConfig struct {
 	// FitRouting (off|on, default off; GATEWAY_FIT_ROUTING): NR-15 order each tier by predicted completion time
 	// from fit cards and the gateway's own per-model measurements (fit_routing.go).
 	FitRouting string
+	// FitCardKeys (GATEWAY_FIT_CARD_KEYS, optional): 1-32 pinned 64-hex Ed25519 public keys whose signed measured fit
+	// cards (nexus-fit-card-v1) replace a node's own claim (fit_signed.go). Empty = signed cards ignored.
+	FitCardKeys string
+	// FitCardModelMatch (GATEWAY_FIT_CARD_MODEL_MATCH, off|report|require, default report): compare a signed card's
+	// model_sha256 with the node's reported digest; require applies only matching cards (fit_signed.go).
+	FitCardModelMatch string
 	// PhaseRouting (off|on, default off; GATEWAY_PHASE_ROUTING): P11-5 / P11-7 order each tier by the nodes'
 	// owner-declared decode hints, power_mode eco and draftless_spec (phase_routing.go).
 	PhaseRouting string
@@ -87,6 +93,19 @@ type FabricConfig struct {
 	// NexusSweep (off|on, default off; GATEWAY_NEXUS_SWEEP): ADR-038 E9a network sweep jobs, POST /v1/nexus/sweep
 	// (nexus_sweep.go). Off: the route answers 404.
 	NexusSweep string
+	// ToolShares (off|on, default off; GATEWAY_TOOL_SHARES): N6 desktop tool shares, /v1/tool-shares and the
+	// "peer" run tool kind (tool_share.go). Off: the routes answer 404 and runs refuse tool_shares.
+	ToolShares string
+	// NxmPlans (off|on, default off; GATEWAY_NXM_PLANS): POST /v1/admin/plans/auto builds and signs a
+	// P2PGPU-PLAN-V1 plan from the .nxm slices attached nodes advertise (nxm_plans.go). Off: 404.
+	NxmPlans string
+	// EmbodiedCommons (off|on, default off; GATEWAY_EMBODIED_COMMONS): EMB-40..42 skill and atlas commons,
+	// /v1/embodied/* (embodied_commons.go). Off: the routes answer 404. EmbodiedCommonsDir
+	// (GATEWAY_EMBODIED_COMMONS_DIR, optional): keep packs and votes on disk, owner-only; empty = memory only.
+	// EmbodiedWarnK (GATEWAY_EMBODIED_WARN_K, default 5, 3-1000): distinct reporters before a warning is listed.
+	EmbodiedCommons    string
+	EmbodiedCommonsDir string
+	EmbodiedWarnK      int
 	// NexusCouncil (off|on, default off; GATEWAY_NEXUS_COUNCIL): ADR-038 E9c network councils, POST /v1/nexus/council
 	// (nexus_council.go). Off: the route answers 404.
 	NexusCouncil string
@@ -96,6 +115,17 @@ type FabricConfig struct {
 	// NexusTrainingGrants (off|on, default off; GATEWAY_NEXUS_TRAINING_GRANTS): ADR-038 E9d signed .nxu training
 	// groups (nexus_swarm.go trainingGrantTick). Off: no training grant is ever signed.
 	NexusTrainingGrants string
+	// AgentGuardrail (off|on, default off; GATEWAY_AGENT_GUARDRAIL): run-level agent guardrail for agent runs
+	// (agent_guardrail.go, internal/guardrail). The other AgentGuardrail* settings are read only when it is on:
+	// GATEWAY_AGENT_GUARDRAIL_MAX_TURNS / _MAX_TOKENS / _MAX_SIDE_EFFECTS (0 = default 100 / 1,000,000 / 20;
+	// side effects -1 = none), _APPROVAL_AT (readonly|write|destructive, default destructive) and _HOSTS (comma
+	// list of host names or *.suffix; set = internet tools may reach only these hosts).
+	AgentGuardrail               string
+	AgentGuardrailMaxTurns       int
+	AgentGuardrailMaxTokens      int
+	AgentGuardrailMaxSideEffects int
+	AgentGuardrailApprovalAt     string
+	AgentGuardrailHosts          string
 }
 
 // defaultFabric returns the documented defaults (all features off). SizeMixed equals SizeNexus, as when read from the
@@ -146,6 +176,8 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.BoardsFile = strings.TrimSpace(g("FABRIC_BOARDS_FILE", ""))
 	f.ShadowFile = strings.TrimSpace(g("ENGINE_SHADOW_FILE", ""))
 	f.FitRouting = strings.ToLower(strings.TrimSpace(g("FIT_ROUTING", "off")))
+	f.FitCardKeys = strings.TrimSpace(g("FIT_CARD_KEYS", ""))
+	f.FitCardModelMatch = strings.ToLower(strings.TrimSpace(g("FIT_CARD_MODEL_MATCH", "report")))
 	f.PhaseRouting = strings.ToLower(strings.TrimSpace(g("PHASE_ROUTING", "off")))
 	f.RoutingProfiles = strings.ToLower(strings.TrimSpace(g("ROUTING_PROFILES", "off")))
 	f.RoutingProfilesFile = strings.TrimSpace(g("ROUTING_PROFILES_FILE", ""))
@@ -155,9 +187,20 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.MasterGrantKeys = strings.TrimSpace(g("MASTER_GRANT_KEYS", ""))
 	f.MasterGrantsRevoked = strings.TrimSpace(g("MASTER_GRANTS_REVOKED", ""))
 	f.NexusSweep = strings.ToLower(strings.TrimSpace(g("NEXUS_SWEEP", "off")))
+	f.ToolShares = strings.ToLower(strings.TrimSpace(g("TOOL_SHARES", "off")))
+	f.NxmPlans = strings.ToLower(strings.TrimSpace(g("NXM_PLANS", "off")))
+	f.EmbodiedCommons = strings.ToLower(strings.TrimSpace(g("EMBODIED_COMMONS", "off")))
+	f.EmbodiedCommonsDir = strings.TrimSpace(g("EMBODIED_COMMONS_DIR", ""))
+	f.EmbodiedWarnK = intv("EMBODIED_WARN_K", 5)
 	f.NexusCouncil = strings.ToLower(strings.TrimSpace(g("NEXUS_COUNCIL", "off")))
 	f.NexusSwarm = strings.ToLower(strings.TrimSpace(g("NEXUS_SWARM", "off")))
 	f.NexusTrainingGrants = strings.ToLower(strings.TrimSpace(g("NEXUS_TRAINING_GRANTS", "off")))
+	f.AgentGuardrail = strings.ToLower(strings.TrimSpace(g("AGENT_GUARDRAIL", "off")))
+	f.AgentGuardrailMaxTurns = intv("AGENT_GUARDRAIL_MAX_TURNS", 0)
+	f.AgentGuardrailMaxTokens = intv("AGENT_GUARDRAIL_MAX_TOKENS", 0)
+	f.AgentGuardrailMaxSideEffects = intv("AGENT_GUARDRAIL_MAX_SIDE_EFFECTS", 0)
+	f.AgentGuardrailApprovalAt = strings.ToLower(strings.TrimSpace(g("AGENT_GUARDRAIL_APPROVAL_AT", "")))
+	f.AgentGuardrailHosts = strings.ToLower(strings.TrimSpace(g("AGENT_GUARDRAIL_HOSTS", "")))
 	return f, firstErr
 }
 
@@ -242,7 +285,35 @@ func (f FabricConfig) validate() error {
 	default:
 		return errors.New("GATEWAY_ADMIN_SCOPES must be off or on")
 	}
+	switch f.ToolShares {
+	case "", "off", "on":
+	default:
+		// SECURITY: fail closed at start on an unknown word (CWE-20).
+		return errors.New("GATEWAY_TOOL_SHARES must be off or on")
+	}
+	switch f.EmbodiedCommons {
+	case "", "off", "on":
+	default:
+		// SECURITY: fail closed at start on an unknown word (CWE-20).
+		return errors.New("GATEWAY_EMBODIED_COMMONS must be off or on")
+	}
+	// SECURITY: a warning below 3 reporters could single one out (k-anonymity, CWE-359).
+	if f.EmbodiedCommons == "on" && (f.EmbodiedWarnK < 3 || f.EmbodiedWarnK > 1000) {
+		return errors.New("GATEWAY_EMBODIED_WARN_K must be 3-1000")
+	}
+	switch f.NxmPlans {
+	case "", "off", "on":
+	default:
+		// SECURITY: fail closed at start on an unknown word (CWE-20).
+		return errors.New("GATEWAY_NXM_PLANS must be off or on")
+	}
+	if err := f.validateFitCardKeys(); err != nil {
+		return err
+	}
 	if err := f.validateMasterGrants(); err != nil {
+		return err
+	}
+	if err := f.validateAgentGuardrail(); err != nil {
 		return err
 	}
 	switch f.Boards {

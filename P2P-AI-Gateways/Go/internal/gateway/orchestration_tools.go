@@ -77,36 +77,35 @@ func orchestrationEnvironments(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 		nodes          int
 	}
 	byKey := map[string]*env{}
-	g.Reg.mu.Lock()
-	now := g.Reg.clock()
-	for _, n := range g.Reg.Nodes {
-		if n.Platform == nil || !g.Reg.inServiceLocked(n, now) || !n.Trust().Meets(c.need) {
-			continue
+	g.Reg.View(func(v RegView) { // ADR-051 R-1: one locked, consistent read
+		for _, n := range v.Nodes() {
+			if n.Platform == nil || !v.InService(n) || !n.Trust().Meets(c.need) {
+				continue
+			}
+			p := n.Platform
+			os := strings.Join(nonEmpty(p.OS.Family, p.OS.Distro, p.OS.Version, p.OS.Arch), " ")
+			image := ""
+			if p.Image != nil {
+				image = strings.TrimSuffix(p.Image.Name+":"+p.Image.Tag, ":")
+			}
+			var langs, kits []string
+			for _, t := range p.Toolchains {
+				langs = append(langs, strings.TrimSpace(t.Language+" "+t.Version))
+			}
+			for _, k := range p.MCPToolkits {
+				kits = append(kits, strings.TrimSpace(k.Name+" "+k.Tag))
+			}
+			sort.Strings(langs)
+			sort.Strings(kits)
+			key := os + "|" + image + "|" + strings.Join(langs, ",") + "|" + strings.Join(kits, ",")
+			e := byKey[key]
+			if e == nil {
+				e = &env{os: os, image: image, langs: langs, kits: kits}
+				byKey[key] = e
+			}
+			e.nodes++
 		}
-		p := n.Platform
-		os := strings.Join(nonEmpty(p.OS.Family, p.OS.Distro, p.OS.Version, p.OS.Arch), " ")
-		image := ""
-		if p.Image != nil {
-			image = strings.TrimSuffix(p.Image.Name+":"+p.Image.Tag, ":")
-		}
-		var langs, kits []string
-		for _, t := range p.Toolchains {
-			langs = append(langs, strings.TrimSpace(t.Language+" "+t.Version))
-		}
-		for _, k := range p.MCPToolkits {
-			kits = append(kits, strings.TrimSpace(k.Name+" "+k.Tag))
-		}
-		sort.Strings(langs)
-		sort.Strings(kits)
-		key := os + "|" + image + "|" + strings.Join(langs, ",") + "|" + strings.Join(kits, ",")
-		e := byKey[key]
-		if e == nil {
-			e = &env{os: os, image: image, langs: langs, kits: kits}
-			byKey[key] = e
-		}
-		e.nodes++
-	}
-	g.Reg.mu.Unlock()
+	})
 	keys := make([]string, 0, len(byKey))
 	for k := range byKey {
 		keys = append(keys, k)

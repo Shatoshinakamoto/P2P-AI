@@ -145,7 +145,7 @@ func (g *Gateway) startRelayOffer() (string, error) {
 		return "", err
 	}
 	r, err := reachagent.NewRelay(reachagent.RelayConfig{Name: s.name, TLS: &tls.Config{Certificates: []tls.Certificate{cert}},
-		MaxGateways: g.Cfg.ReachRelayMaxGateways, DialsPerMin: g.Cfg.ReachRelayDialsPerMin, AllowIDs: s.allow, Logf: log.Printf})
+		MaxGateways: g.Cfg.ReachRelayMaxGateways, DialsPerMin: g.Cfg.ReachRelayDialsPerMin, AllowIDs: s.allow, Logf: g.relayLogf()})
 	if err != nil {
 		return "", err
 	}

@@ -451,6 +451,17 @@ type Config struct {
 	RunMaxRequestBytes int64
 	RunMaxResultBytes  int64
 	RunMaxConcurrent   int
+	// OfflineLab (GATEWAY_OFFLINE_LAB: "off" default, "on") turns on POST /v1/labs (labs.go, ADR-063):
+	// sandbox-only pentests of the caller's own code in a no-network lab runner. Needs Exec on.
+	// OfflineLabEngines (GATEWAY_OFFLINE_LAB_ENGINES, default "native") is the allow-list of engines
+	// a lab may use (native, artex). OfflineLabPublic (GATEWAY_OFFLINE_LAB_PUBLIC) lets labs run on or
+	// for public-network peers (still container-only). OfflineLabMaxWallS caps a lab's wall clock and
+	// OfflineLabPerKeyDay caps labs per key per day (CWE-770).
+	OfflineLab          string
+	OfflineLabEngines   []string
+	OfflineLabPublic    bool
+	OfflineLabMaxWallS  int
+	OfflineLabPerKeyDay int
 	// NetTools (GATEWAY_NET_TOOLS: "off" default, "admin" or "all") turns on the internet tools
 	// (net_tools.go, docs/features/web-fetch.md): web_fetch asks an approved node's web runner for
 	// one public page. "admin" = admin keys only, "all" = every key. Needs GATEWAY_NODE_LISTEN and
@@ -540,6 +551,28 @@ type Config struct {
 	// SpawnAgent (GATEWAY_SPAWN_AGENT, default false; run_tree.go, ADR-060 B4 option B) offers the spawn_agent tool:
 	// a run may start up to 4 helper runs, one level deep, sharing its limits.
 	SpawnAgent bool
+	// NexusReceiptsAdmin (GATEWAY_NEXUS_RECEIPTS_ADMIN, default false; nexus_receipts.go, ADR-061 C1 option B) lists
+	// recent NEXUS answer receipts to admin keys (allow-listed fields; never prompt or answer text or the owner key).
+	NexusReceiptsAdmin bool
+	// ChatMemory (GATEWAY_CHAT_MEMORY, default false; chat_memory.go, ADR-061 C3 option B) keeps each key's chat-app
+	// memories on the gateway, sealed with ChatMemoryKeyFile (GATEWAY_CHAT_MEMORY_KEY_FILE, 32-byte AES-256-GCM key,
+	// its own file), so they follow the person to other browsers. Off: memories stay in the browser vault only.
+	ChatMemory        bool
+	ChatMemoryKeyFile string
+	// Media (GATEWAY_MEDIA, default false; media_jobs.go, ADR-062) turns on media generation jobs on nodes whose local
+	// NEXUS runtime makes them. MediaKinds (GATEWAY_MEDIA_KINDS, default "image,speech"; D1) are the kinds offered
+	// (image, speech, music). MediaPublic (GATEWAY_MEDIA_PUBLIC, default false; D2 option B) allows trust "any".
+	// MediaGate (GATEWAY_MEDIA_GATE, "gateway" default or "node"; D3) can skip the gateway's prompt check for trusted
+	// and private nodes only. MediaLikeness (GATEWAY_MEDIA_LIKENESS, "off" default or "own"; D4) allows consent ids on
+	// the operator's private nodes. MediaPerDay (GATEWAY_MEDIA_PER_DAY, default 50, 1-10000) jobs per key per UTC day.
+	// MediaIntimateRule (GATEWAY_MEDIA_INTIMATE_RULE, default true) keeps the switchable intimate-content rule on.
+	Media             bool
+	MediaKinds        []string
+	MediaPublic       bool
+	MediaGate         string
+	MediaLikeness     string
+	MediaPerDay       int
+	MediaIntimateRule bool
 	// ComposeTests (GATEWAY_COMPOSE_TESTS, default false; compose_test_tools.go,
 	// docs/features/compose-broker.md) offers the tool compose_up_test: a workspace compose file,
 	// sanitized here, is signed and sent to an attached node whose compose broker starts the stack
@@ -662,6 +695,25 @@ type Config struct {
 	// open-joined members go into, created on first use; "none" leaves them outside any cluster
 	// (federation_hub_clusters.go).
 	FederationHubOpenCluster string
+	// NR-18 follow-up (federation_hub_operator.go): open hellos carry a signed-in operator; per-person member cap.
+	// FederationHubOperator* are the hub side, FederationOperator* the member side.
+	FederationHubOperator, FederationHubOperatorIssuer, FederationHubOperatorAudience string
+	FederationHubOperatorKeys                                                         []string
+	FederationHubOperatorMax                                                          int
+	FederationOperator, FederationOperatorAudience                                    string
+	// Chat channels (channels.go, PRV-23m H3): GATEWAY_CHANNELS* settings.
+	Channels, ChannelsFile, ChannelsTelegramTokenFile, ChannelsSlackTokenFile, ChannelsSlackSecretFile string
+	ChannelsDiscordAppID, ChannelsDiscordPublicKey                                                     string
+	ChannelsPerHour                                                                                    int
+	// Runtime holds the opt-in runtime routing switches (runtime_routing.go): GATEWAY_CTX_AFFINITY, GATEWAY_KV_EXACT,
+	// GATEWAY_PREFIX_AFFINITY(_ENTRIES) and GATEWAY_TIER_SPILL_SEC. All off by default.
+	Runtime RuntimeRouting
+	// ToolScore is the scorecard admission gate for write and exec tools (tool_score_gate.go, tool-capability item 12):
+	// GATEWAY_TOOL_SCORE_MIN, GATEWAY_TOOL_SCORES_FILE, GATEWAY_TOOL_SCORE_ALLOW. Off by default.
+	ToolScore ToolScoreGate
+	// LicenceFacts is ADR-056 P1 (licence_facts.go): GATEWAY_MODEL_LICENCES_FILE / _UNVERIFIED,
+	// GATEWAY_LICENCE_SHARED_NETWORK (default on) and GATEWAY_LICENCE_RECEIPTS (default on).
+	LicenceFacts LicenceFacts
 	// Discovery advertising (discovery_advertise.go, docs/features/discovery-advertise.md). Off by
 	// default. DiscoveryAdvertise (GATEWAY_DISCOVERY_ADVERTISE) publishes a signed advertisement to
 	// DiscoveryDirectories (GATEWAY_DISCOVERY_DIRECTORIES, https only) every DiscoveryIntervalSec
@@ -803,10 +855,12 @@ func DefaultConfig() Config {
 		AgentWriteGuard:         true,
 		AutopilotAssistMaxCalls: 40, AutopilotAutoApproveGuard: true, AutopilotPlanFormat: true, AutopilotRepoMap: true, AutopilotRollback: true, AutopilotBestOfN: 3, AutoImproveFormat: true, ExperienceMaxRecords: 5000, ExperienceAcceptTrust: "none", SelfTrainingScoreTrust: "trusted", SelfTrainingEvalHours: 24, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
 		MissionTokensPerDay: 200000, ScheduleMaxPerKey: 20, ScheduleTokensPerDay: 200000,
+		MediaKinds: []string{"image", "speech"}, MediaGate: "gateway", MediaLikeness: "off", MediaPerDay: 50, MediaIntimateRule: true,
 		UploadMaxFileBytes: 1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
 		ExportTTLSec: 604800, ExportMaxFiles: 1000,
 		Exec: "off", RunMaxRequestBytes: 12 << 20, RunMaxResultBytes: 24 << 20, RunMaxConcurrent: 4, RunProbe: "on",
+		OfflineLab: "off", OfflineLabEngines: []string{"native"}, OfflineLabMaxWallS: 1800, OfflineLabPerKeyDay: 10,
 		NetTools: "off", NetMaxTextBytes: 64 << 10,
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
@@ -1251,6 +1305,16 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.RunMaxResultBytes = int64(num("RUN_MAX_RESULT_BYTES", float64(c.RunMaxResultBytes)))
 	c.RunMaxConcurrent = int(num("RUN_MAX_CONCURRENT", float64(c.RunMaxConcurrent)))
 	c.RunProbe = strings.ToLower(strings.TrimSpace(g("RUN_PROBE", c.RunProbe)))
+	c.OfflineLab = strings.ToLower(strings.TrimSpace(g("OFFLINE_LAB", c.OfflineLab)))
+	if v := splitList(g("OFFLINE_LAB_ENGINES", "")); len(v) > 0 {
+		c.OfflineLabEngines = v
+	}
+	switch strings.ToLower(g("OFFLINE_LAB_PUBLIC", "false")) {
+	case "1", "true", "yes", "on":
+		c.OfflineLabPublic = true
+	}
+	c.OfflineLabMaxWallS = int(num("OFFLINE_LAB_MAX_WALL_S", float64(c.OfflineLabMaxWallS)))
+	c.OfflineLabPerKeyDay = int(num("OFFLINE_LAB_PER_KEY_DAY", float64(c.OfflineLabPerKeyDay)))
 	c.NetTools = strings.ToLower(strings.TrimSpace(g("NET_TOOLS", c.NetTools)))
 	c.NetAllowedHosts = splitList(g("NET_ALLOWED_HOSTS", ""))
 	c.NetMaxTextBytes = int(num("NET_MAX_TEXT_BYTES", float64(c.NetMaxTextBytes)))
@@ -1282,6 +1346,18 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ApprovalWindowAnyCommand = yes(g("APPROVAL_WINDOW_ANY_COMMAND", "false"))
 	c.ApprovalWindowLong = yes(g("APPROVAL_WINDOW_LONG", "false"))
 	c.SpawnAgent = yes(g("SPAWN_AGENT", "false"))
+	c.NexusReceiptsAdmin = yes(g("NEXUS_RECEIPTS_ADMIN", "false"))
+	c.ChatMemory = yes(g("CHAT_MEMORY", "false"))
+	c.ChatMemoryKeyFile = strings.TrimSpace(g("CHAT_MEMORY_KEY_FILE", ""))
+	// ADR-062 media jobs (media_jobs.go validMediaConfig checks the values).
+	c.Media = yes(g("MEDIA", "false"))
+	c.MediaKinds = splitList(g("MEDIA_KINDS", strings.Join(c.MediaKinds, ",")))
+	c.MediaPublic = yes(g("MEDIA_PUBLIC", "false"))
+	c.MediaGate = strings.TrimSpace(g("MEDIA_GATE", "gateway"))
+	c.MediaLikeness = strings.TrimSpace(g("MEDIA_LIKENESS", "off"))
+	c.MediaPerDay = int(num("MEDIA_PER_DAY", float64(c.MediaPerDay)))
+	// SECURITY: only an explicit "off" switches the intimate rule off; the child-safety rule has no switch.
+	c.MediaIntimateRule = strings.TrimSpace(strings.ToLower(g("MEDIA_INTIMATE_RULE", "on"))) != "off"
 	// SECURITY: only an explicit yes turns compose tests on; anything else leaves them off (fail closed).
 	switch strings.ToLower(strings.TrimSpace(g("COMPOSE_TESTS", "false"))) {
 	case "1", "true", "yes", "on":
@@ -1441,7 +1517,12 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.DiscoveryTLSPin = strings.ToLower(strings.TrimSpace(g("DISCOVERY_TLS_PIN", "off")))
 	c.DiscoveryLAN = strings.ToLower(strings.TrimSpace(g("DISCOVERY_LAN", "off")))
 	c.DiscoveryLANIface = strings.TrimSpace(g("DISCOVERY_LAN_IFACE", ""))
-	operatorConfigFromEnv(&c, g) // NR-18
+	operatorConfigFromEnv(&c, g)         // NR-18
+	hubOperatorConfigFromEnv(&c, g, num) // NR-18 follow-up: operator identity on open hub joins
+	channelsConfigFromEnv(&c, g, num)    // PRV-23m H3: chat channels
+	runtimeRoutingFromEnv(&c, g, num)    // ADR-048/049/050 opt-in runtime routing (runtime_routing.go)
+	toolScoreGateFromEnv(&c, g, num)     // tool-capability item 12 (tool_score_gate.go)
+	licenceFactsFromEnv(&c, g)           // ADR-056 P1 (licence_facts.go)
 	c.DiscoveryReachRelays = splitList(g("DISCOVERY_REACH_RELAYS", ""))
 	c.DiscoveryReachRendezvous = splitList(g("DISCOVERY_REACH_RENDEZVOUS", ""))
 	c.DiscoveryReachSTUN = splitList(g("DISCOVERY_REACH_STUN", ""))
@@ -1829,6 +1910,12 @@ func (c *Config) validateRules() error {
 	if err := validWindowConfig(c); err != nil {
 		return err
 	}
+	if err := validChatMemoryConfig(c); err != nil {
+		return err
+	}
+	if err := validMediaConfig(c); err != nil {
+		return err
+	}
 	if err := validComposeConfig(c); err != nil {
 		return err
 	}
@@ -1839,6 +1926,21 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validDiscoveryOperator(c); err != nil { // NR-18
+		return err
+	}
+	if err := validHubOperatorConfig(c); err != nil { // NR-18 follow-up
+		return err
+	}
+	if err := validChannelsConfig(c); err != nil { // PRV-23m H3
+		return err
+	}
+	if err := validRuntimeRouting(c); err != nil { // ADR-048/049/050
+		return err
+	}
+	if err := validToolScoreGate(c); err != nil { // tool-capability item 12
+		return err
+	}
+	if err := validLicenceFacts(c); err != nil { // ADR-056 P1
 		return err
 	}
 	if err := validDiscoveryConfig(c); err != nil {

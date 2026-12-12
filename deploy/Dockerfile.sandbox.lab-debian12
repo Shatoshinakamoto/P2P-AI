@@ -1,0 +1,96 @@
+# Offline security lab runner image (ADR-063; docs/features/offline-security-lab.md).
+#
+# This is a sandbox runner toolkit (like Dockerfile.sandbox and its dev-* variants) specialised for
+# the offline security lab: it runs ONE gateway-signed `lab` job — the p2plab driver scans a copy of
+# the user's OWN code and writes a report — inside a container that has NO network at all. The lab's
+# target server and its tester meet only over the container's loopback interface; nothing reaches the
+# host, the LAN, other nodes or the internet. The runner refuses to start unless the only network
+# interface is loopback, and it runs egress canaries before and after every job to prove it
+# (docs/commands/p2psandbox.md, docs/commands/p2plab.md).
+#
+# The container MUST be started the way deploy/volunteer/compose.lab.yml does it: network_mode none,
+# read-only root, cap_drop ALL, no-new-privileges, the default seccomp profile, pids/memory/CPU
+# limits and a tmpfs /work. P2P_SANDBOX_OFFLINE_LAB=on makes the runner a lab runner (lab jobs only,
+# no interactive sessions); it verifies these conditions at start-up and fails closed otherwise.
+#
+# Toolchains in this image:
+#   built-in native scanner   always present, zero dependencies (internal/lab/scan.go pattern rules:
+#                             eval/exec, shell=True, yaml.load, pickle, SQL string-building, weak
+#                             hashes, TLS verification off, hard-coded secrets; CWE-78/89/94/327/...)
+#   gosec v2.30.0             Go source-code security scanner, built from source and verified against
+#                             the public Go checksum database (GOSUMDB; CWE-494, SLSA)
+# The lab engine auto-detects and also runs semgrep, bandit and trivy when they are on PATH, but they
+# are NOT baked into this default image: semgrep ships a platform-specific compiled core and a large
+# transitive tree that complicate a hash-locked multi-arch build, and trivy's CVE database overlaps
+# osv-scanner in the universal image. To use them, layer them into a derived image or run the lab on
+# the universal toolkit; the engine degrades gracefully when a scanner is absent.
+
+# SECURITY: APT packages come from the Debian archive snapshot of this date, so every build upgrades
+# to the same versions (deploy/apt-install-pinned.sh, docs/files/os-package-pinning.md; NIST CM-2,
+# SLSA). Bump it at every release (scripts/check-dockerfile-pins.py --bump-snapshot).
+ARG APT_SNAPSHOT=20261109T000000Z
+
+# The snapshot installer as a build stage. RUN steps bind-mount it from here, not from the build
+# context: Podman machines with SELinux enforcing refuse bind mounts of build-context files, while
+# mounts from a stage work on Docker and Podman alike (container engines W4, 2026-11-23).
+# SECURITY: never copied into an image; this scratch stage holds only this one file.
+FROM scratch AS apt-installer
+COPY deploy/apt-install-pinned.sh /apt-install-pinned.sh
+
+# Build stage: the same pinned Go toolchain image as every other sandbox image.
+FROM docker.io/library/golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS build
+WORKDIR /src
+COPY P2P-AI-Nodes/Go/ ./
+# SECURITY: CGO off gives static binaries with no dependency on the runtime image's libc; -trimpath
+# keeps build paths out of the binaries. The runner (p2psandbox) and the lab driver (p2plab) are the
+# only project code in the image.
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox \
+    && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2plab ./cmd/p2plab
+
+# gosec from source in the same pinned Go image.
+# SECURITY: `go install module@version` checks the module against sum.golang.org (GOSUMDB stays on,
+# GOFLAGS has no -insecure; CWE-494, SLSA). gosec reads its version from a link-time variable, so we
+# set it; -trimpath keeps build paths out of the binary.
+FROM docker.io/library/golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS gosectool
+ENV CGO_ENABLED=0 GOFLAGS=-trimpath GOBIN=/out
+RUN set -eu; \
+    go install -ldflags=-X=main.Version=v2.30.0 github.com/securego/gosec/v2/cmd/gosec@v2.30.0; \
+    /out/gosec --version; ls -l /out; rm -rf /root/go /root/.cache
+
+# Runtime: the same pinned Debian slim Python base as Dockerfile.sandbox. Python 3.13 and coreutils
+# are the built-in-scanner runtime and the start-up probe; no extra packages are added.
+FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+ARG APT_SNAPSHOT
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1
+# SECURITY: no packages are added; the script only upgrades the base image's own packages to the
+# snapshot date, so their security fixes up to that date are in the image (NIST SI-2, CM-2).
+# Signature- and hash-checked by apt (CWE-494); the script is bind-mounted, not left in a layer.
+RUN --mount=type=bind,from=apt-installer,source=/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh
+# SECURITY: pip is removed. Lab jobs run with no network, so pip could not install anything, and its
+# vendored packages carried fixable HIGH findings in the image scan (docs/files/image-vulnerability-review.md;
+# CIS Docker 4.3, NIST CM-7).
+RUN python -m pip uninstall -y pip
+# SECURITY: the runner and its jobs run as UID 10002, a different user from the node (10001), so a job
+# cannot read the node's identity key or config. Its group is the node's group (10001), which is how
+# the node may connect to the 0660 socket; nothing else is shared (CWE-250).
+RUN groupadd --system --gid 10001 p2p \
+    && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox \
+    && mkdir -p /work /run/p2p-sandbox \
+    && chown 10002:10001 /work /run/p2p-sandbox \
+    && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+# SECURITY: root-owned, read-only for the runner: a job cannot replace a binary or the probe (NIST CM-5).
+COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+COPY --from=build /out/p2plab /usr/local/bin/p2plab
+COPY --from=gosectool /out/gosec /usr/local/bin/gosec
+RUN gosec --version >/dev/null && echo "gosec present"
+COPY deploy/probe-platform.sh /app/probe-platform.sh
+ENV P2P_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock \
+    P2P_SANDBOX_WORK_DIR=/work \
+    P2P_SANDBOX_PLATFORM=auto \
+    P2P_SANDBOX_IMAGE_TAG=lab-debian12 \
+    P2P_SANDBOX_OFFLINE_LAB=on
+USER 10002:10001
+# SECURITY: exec form, so the runner is PID 1 and can kill every leftover job process after each job
+# (it refuses to start otherwise). Do not add an init wrapper (no `init: true`).
+ENTRYPOINT ["/usr/local/bin/p2psandbox"]

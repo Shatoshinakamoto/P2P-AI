@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "83f1908b1f910d1b07b70c7e9d16cdc2bcd838284a7ebf24491b037e16ec6331",
+   "size": 1534
+  },
+  "command.txt": {
+   "sha256": "f9f1323c4a71850f45ce4ee78f1b4beef9d5d9bd42672158b99a78579748d27a",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "c41da1eb92c158621c1c841599205e0ebb8d40c275a79d10e435c7c72b4682f3",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a0732a13ed9dbab92d56187548abf3208e94d76ff9a48bc90356da3d59345768",
+   "size": 1018
+  },
+  "results/summary.txt": {
+   "sha256": "5565144c6f139559013e70be3b6313ffbbbbe99c92421689b9f0cb8b4ee93afb",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9cea9ba8c6e0e119b5449e1af067c41f4894e7e0c74f5f70960539bcab3c3947",
+  "run_id": "2026-12-08_081437Z_node_0e18d69"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "58df9f76e9b187a18e89a7897a9be786c22530f7",
+  "count_unit": "packages",
+  "date_utc": "2026-12-08T10:58:11Z",
+  "dirty": true,
+  "duration_s": 148.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_105811Z_gateway_58df9f7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "served_model_engine on chat answers (HX-12/I8a)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -128,6 +128,12 @@ type workspaceTool struct {
 	Conn     string
 	ConnTool string
 	ConnRead bool
+	// Peer, PeerTool and PeerLevel describe a shared tool (Kind toolKindPeer, tool_share.go): the share id
+	// (shr_...), the "<server>__<tool>" name on the sharer's machine and its declared level
+	// (readonly|write|destructive). Built per run from tool_shares; never in workspaceTools.
+	Peer      string
+	PeerTool  string
+	PeerLevel string
 }
 
 // toolCall is one checked call handed to a runner.

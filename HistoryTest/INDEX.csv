@@ -1874,3 +1874,47 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_121550Z_volunteer_d5de86c,2026-12-07T12:15:50Z,volunteer,d5de86c,claude/project-thread-b9erpn,cloud container,fail,135,0,6,M6 option B: volunteer compose env
 2026-12-07_121634Z_volunteer_b29571b,2026-12-07T12:16:34Z,volunteer,b29571b,claude/project-thread-b9erpn,cloud container,pass,6,0,0,Setup bundle list check after refresh
 2026-12-07_121655Z_gateway_4d84a3a,2026-12-07T12:16:55Z,gateway,4d84a3a,claude/project-thread-b9erpn,cloud container,pass,8,0,3,"M6 option B after main (705, 706) merged in"
+2026-12-07_122257Z_gateway_59cb2b7,2026-12-07T12:22:57Z,gateway,59cb2b7,claude/project-thread-3srx2a,cloud container,pass,8,0,3,Go gateway: NEXUS receipts + chat memory (ADR-061)
+2026-12-07_122535Z_node_59cb2b7,2026-12-07T12:25:35Z,node,59cb2b7,claude/project-thread-3srx2a,cloud container,pass,16,0,7,Go node: NEXUS receipt (ADR-061 NI1)
+2026-12-07_122819Z_gateway_c96b101,2026-12-07T12:28:19Z,gateway,c96b101,claude/project-thread-3srx2a,cloud container,pass,8,0,3,Go gateway after merging main (PR 707): ADR-061
+2026-12-07_130720Z_gateway_e71e673,2026-12-07T13:07:20Z,gateway,e71e673,claude/project-thread-3srx2a,cloud container,pass,8,0,3,Go gateway suite with ADR-062 media jobs
+2026-12-07_131014Z_node_e71e673,2026-12-07T13:10:14Z,node,e71e673,claude/project-thread-3srx2a,cloud container,pass,16,0,7,Go node suite with ADR-062 media jobs
+2026-12-07_131154Z_docs_e71e673,2026-12-07T13:11:54Z,docs,e71e673,claude/project-thread-3srx2a,cloud container,pass,,,,API docs check after media jobs
+2026-12-07_191536Z_gateway_739524a,2026-12-07T19:15:36Z,gateway,739524a,,cloud container,pass,8,0,3,ADR-053 step 4: Go gateway + accounts bounded security state (full suites)
+2026-12-07_191927Z_node-go_739524a,2026-12-07T19:19:27Z,node-go,739524a,,cloud container,pass,1,0,0,ADR-053 step 4: reach rendezvous connect budget (node reach package)
+2026-12-07_193222Z_gateway_6c644e1,2026-12-07T19:32:22Z,gateway,6c644e1,,cloud container,pass,8,0,3,NR-18 Sign this gateway in: gateway module full suite
+2026-12-07_193223Z_desktop_6c644e1,2026-12-07T19:32:23Z,desktop,6c644e1,,cloud container,pass,,,,NR-18 Sign this gateway in: desktop core tests + clippy (core and Tauri app) + app type check
+2026-12-07_193250Z_volunteer_6c644e1,2026-12-07T19:32:50Z,volunteer,6c644e1,,cloud container,fail,15,0,0,NR-18 setup options --operator-issuer/--operator-audience + options catalogue
+2026-12-07_193303Z_volunteer_75e9657,2026-12-07T19:33:03Z,volunteer,75e9657,,cloud container,pass,15,0,0,NR-18 setup options + options catalogue (re-run after setup-bundle.list refresh)
+2026-12-07_195052Z_gateway_ed37e02,2026-12-07T19:50:52Z,gateway,ed37e02,PR 710 (claude/project-thread-s9djwn),cloud container,pass,8,0,3,Gateway Go suite after open hub joins with operator identity (NR-18 follow-up)
+2026-12-07_200413Z_gateway_1c5b78e,2026-12-07T20:04:13Z,gateway,1c5b78e,claude/project-thread-s9djwn,cloud container,pass,8,0,3,Gateway Go suite after chat channels bridge and browser bundle (PRV-23m)
+2026-12-07_202607Z_gateway_d266dc6,2026-12-07T20:26:07Z,gateway,d266dc6,claude/project-thread-s9djwn,cloud container,pass,8,0,3,Gateway opt-in runtime routing (ADR-048/049/050)
+2026-12-07_202851Z_node-go_d266dc6,2026-12-07T20:28:51Z,node-go,d266dc6,claude/project-thread-s9djwn,cloud container,pass,16,0,7,Go node opt-in runtime hints (ADR-048 A6/A7/D2/D32)
+2026-12-07_203653Z_gateway_2b4d86a,2026-12-07T20:36:53Z,gateway,2b4d86a,claude/project-thread-s9djwn,cloud container,pass,8,0,3,Gateway reach operator statistics (ADR-026 5b)
+2026-12-07_203659Z_desktop_2b4d86a,2026-12-07T20:36:59Z,desktop,2b4d86a,claude/project-thread-s9djwn,cloud container,pass,,,,Desktop operator statistics panel (ADR-026 5b)
+2026-12-07_203735Z_desktop-ui_0d317bb,2026-12-07T20:37:35Z,desktop-ui,0d317bb,claude/project-thread-s9djwn,cloud container,pass,,,,Desktop UI smoke with operator statistics (ADR-026 5b)
+2026-12-07_225556Z_gateway_0016d9b,2026-12-07T22:55:56Z,gateway,0016d9b,,cloud container,pass,2,0,0,NR-15 signed fit cards (gateway + Go node)
+2026-12-07_230311Z_gateway_a68925e,2026-12-07T23:03:11Z,gateway,a68925e,,cloud container,pass,1,0,0,NR-15 signed card model-hash match
+2026-12-07_231552Z_security-scan_b361c21,2026-12-07T23:15:52Z,security-scan,b361c21,,cloud container,pass,,,,RS-5 refresh: full-history secret scan of the three public repos
+2026-12-08_030207Z_scripts_8fcbc6c,2026-12-08T03:02:07Z,scripts,8fcbc6c,,cloud container,pass,12,0,0,toolcall_scorecard.py --save-score (tool-capability item 12)
+2026-12-08_030211Z_gateway_8fcbc6c,2026-12-08T03:02:11Z,gateway,8fcbc6c,,cloud container,pass,9,0,3,"Gateway: ADR-049 bandwidth score + explain on demand, ADR-052 climb-best, ADR-051 Rank1024 + ratchet, tool score gate"
+2026-12-08_042346Z_gateway_64d7fc1,2026-12-08T04:23:46Z,gateway,64d7fc1,claude/project-thread-s9djwn,cloud container,pass,2,0,0,"ADR-056 licence registry flags, L0 serving rule, facts file, receipts: gateway + licence packages"
+2026-12-08_042621Z_licence_64d7fc1,2026-12-08T04:26:21Z,licence,64d7fc1,claude/project-thread-s9djwn,cloud container,pass,37,0,0,"ADR-056 licence mirrors, facts generator, --commercial-only"
+2026-12-08_045915Z_gateway_b7c5a42,2026-12-08T04:59:15Z,gateway,b7c5a42,claude/project-thread-s9djwn,cloud container,pass,12,0,4,"ADR-051 R-1/R-2/RS-1: Reg.View, routing snapshot, ext packages"
+2026-12-08_073852Z_rust-deps_1301589,2026-12-08T07:38:52Z,rust-deps,1301589,,cloud container,pass,,,,serde_json 1.0.157 (RUSTSEC-2026-0649/0650) in five Rust projects
+2026-12-08_081157Z_gateway_0e18d69,2026-12-08T08:11:57Z,gateway,0e18d69,,cloud container,pass,10,0,4,Agent guardrail (NR-20) and project licence view
+2026-12-08_081437Z_node_0e18d69,2026-12-08T08:14:37Z,node,0e18d69,,cloud container,pass,17,0,7,Foreman guardrail in the Go node (NR-20)
+2026-12-08_105811Z_gateway_58df9f7,2026-12-08T10:58:11Z,gateway,58df9f7,,cloud container,pass,10,0,4,served_model_engine on chat answers (HX-12/I8a)
+2026-12-08_110041Z_clients_58df9f7,2026-12-08T11:00:41Z,clients,58df9f7,,cloud container,pass,2,0,0,p2pai mission command (G-19)
+2026-12-08_201610Z_gateway_7fe9c03,2026-12-08T20:16:10Z,gateway,7fe9c03,,cloud container,pass,10,0,4,"Go gateway: N6 tool shares, node state by peer_id, NR-21 .nxm auto plans"
+2026-12-08_201915Z_node_7fe9c03,2026-12-08T20:19:15Z,node,7fe9c03,,cloud container,pass,17,0,7,Go node: nxm_slices capability (NR-21)
+2026-12-08_205808Z_docs_e5b6152,2026-12-08T20:58:08Z,docs,e5b6152,claude/project-thread-j7pi3z,cloud container,pass,,,,Offline security lab design docs checks
+2026-12-08_210910Z_docs_2f5ab39,2026-12-08T21:09:10Z,docs,2f5ab39,PR 718,cloud container,pass,,,,Offline security lab design docs checks (ADR-063 accepted)
+2026-12-08_221647Z_desktop_1d15e1d,2026-12-08T22:16:47Z,desktop,1d15e1d,PR 718,cloud container,pass,,,,setup-bundle.list check after refresh
+2026-12-08_223346Z_desktop_11796a1,2026-12-08T22:33:46Z,desktop,11796a1,PR 718,cloud container,pass,,,,"Desktop cargo test (app/src-tauri) at PR 718 head, Linux"
+2026-12-08_223347Z_desktop_11796a1,2026-12-08T22:33:47Z,desktop,11796a1,PR 718,cloud container,pass,,,,"Desktop cargo test (core) at PR 718 head, Linux"
+2026-12-09_015551Z_offline-lab_730613a,2026-12-09T01:55:51Z,offline-lab,730613a,claude/project-thread-j7pi3z,cloud container,pass,1,0,,Offline security lab (ADR-063): native engine + fail-closed guard
+2026-12-09_015604Z_node-go_730613a,2026-12-09T01:56:04Z,node-go,730613a,claude/project-thread-j7pi3z,cloud container,pass,3,0,0,Offline lab: nodes sandbox/node/lab packages
+2026-12-09_015704Z_gateway_730613a,2026-12-09T01:57:04Z,gateway,730613a,claude/project-thread-j7pi3z,cloud container,pass,1,0,0,Offline lab: gateway /v1/labs + config schema
+2026-12-12_120405Z_gateway_48189ae,2026-12-12T12:04:05Z,gateway,48189ae,,cloud container,pass,13,0,0,Embodied network: gateway full suite + node embodied packages
+2026-12-12_120717Z_embodied-interop_48189ae,2026-12-12T12:07:17Z,embodied-interop,48189ae,,cloud container,pass,,,,Rust nexus-embodb pack-verify accepts the Go commons' skills-only subset

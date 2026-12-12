@@ -1,0 +1,110 @@
+# Embodied skill and atlas commons (EMB-40, EMB-41, EMB-42)
+
+Plan: [roadmap/EMBODIED-NETWORK-PLAN.md](../roadmap/EMBODIED-NETWORK-PLAN.md). Code:
+`P2P-AI-Gateways/Go/internal/gateway/embodied_commons.go`, verifier `P2P-AI-Nodes/Go/embodiedpack`. Off by default
+(`GATEWAY_EMBODIED_COMMONS=on`). Experimental.
+
+## 1. Overview
+
+A NEXUS node that has learned how an app's screens connect (screen atlas) and which routes through them work
+(skills) exports that as a signed pack (`nexus-embodb pack-export`, format `nexus-embodb-pack-v1`, nexus-engine
+EMB-14). The commons lets a gateway hold those packs for the whole network:
+
+- **EMB-40 commons**: publish, list and fetch packs per app and app version, so a node can use an app it never explored.
+- **EMB-41 reputation by replay**: nodes report how often a pack's skills replayed and failed. One vote per key per
+  pack and app version; the score is the Wilson lower bound of the success votes.
+- **EMB-42 app-update early warning**: when at least *k* distinct reporters (default 5) see a pack fail on an app
+  version while it worked on another, the commons lists a warning so other nodes switch to a fallback first.
+
+## 2. How it works
+
+```mermaid
+sequenceDiagram
+  participant A as Node A (publisher)
+  participant G as Gateway commons
+  participant B as Node B
+  A->>A: nexus-embodb pack-export --app notepad
+  A->>G: POST /v1/embodied/packs {pack, app_version}
+  G->>G: embodiedpack.Parse (signature, canonical head, Merkle root, segments, caps)
+  B->>G: GET /v1/embodied/packs?app=notepad
+  B->>G: GET /v1/embodied/packs/{id}/pack?segments=skills
+  B->>B: nexus-embodb pack-import --trust <publisher key>
+  B->>G: POST /v1/embodied/packs/{id}/replays {app_version, ok, fail}
+  B->>G: GET /v1/embodied/warnings?app=notepad
+```
+
+| Route | Who | Answer |
+|---|---|---|
+| `POST /v1/embodied/packs` `{pack, app_version}` | any key | 201 summary (200 if the same signed head is already held) |
+| `GET /v1/embodied/packs?app=&publisher=&limit=` | any key | summaries, best score first (max 200) |
+| `GET /v1/embodied/packs/{id}` | any key | one summary |
+| `GET /v1/embodied/packs/{id}/pack[?segments=skills]` | any key | the verified pack, or a subset that still verifies |
+| `DELETE /v1/embodied/packs/{id}` | uploader or admin | others get 404 |
+| `POST /v1/embodied/packs/{id}/replays` `{app_version, ok, fail}` | any key except the publisher's uploaders | updated summary |
+| `GET /v1/embodied/warnings?app=` | any key | warnings with `reporters`, `fail_share`, `worked_on` |
+
+A summary holds `id` (`pk_` + 32 hex of SHA-256(head ‖ 0x00 ‖ signature)), `publisher`, `apps`, `app_version`,
+`created_at`, `bytes`, `segments`, `score`, `ok_votes`, `fail_votes`, per-version counts and `warning`.
+
+## 3. How it is secure
+
+| Threat (STRIDE) | Control | Standard |
+|---|---|---|
+| Forged or altered pack (S, T) | Ed25519 over the exact head before parsing; canonical head (same bytes Rust writes); Merkle root and every segment's length + SHA-256; re-verified when loaded from disk; served copy re-encoded from verified values | CWE-345, CWE-347, CWE-436, NIST SI-7 |
+| Consumer trusts the commons blindly (E) | the commons never decides trust: `pack-import` still needs the owner's trusted key list and checks every step on the live screen; peer counts capped in NEXUS | OWASP LLM06, plan rule ENW-R4 |
+| Privacy (I) | packs have no screen or typed text; votes are counts; reporter key ids never shown; uploader id only to that key/admin; warnings need k ≥ 3 reporters (default 5) | CWE-200, CWE-359 |
+| Vote stuffing / Sybil (T) | one vote per key per pack+version, latest replaces; uploaders of a publisher's packs cannot vote on them; Wilson lower bound; key issuance is the cost | CWE-294 |
+| Flooding (D) | 8 MiB per pack, 32 packs per key, 2,048 packs / 512 MiB per gateway, 32 versions and 4,096 votes per pack, 1 publish per key per 5 s, 120 votes per key per hour | CWE-400, CWE-770 |
+| Storage tampering (T) | owner-only folder/files, atomic writes, tampered or unreadable file stops start-up | CWE-367, CWE-636, CWE-732 |
+| Log injection / leakage (R, I) | key id, pack id, size and fixed words only | CWE-117, CWE-532, NIST AU-3 |
+
+Writing to these standards does not by itself make a deployment compliant; that needs an assessment.
+
+## 4. How to use it
+
+```bash
+export GATEWAY_EMBODIED_COMMONS=on
+export GATEWAY_EMBODIED_COMMONS_DIR=/var/lib/p2p-gateway/embodied   # optional; memory only when empty
+export GATEWAY_EMBODIED_WARN_K=5
+# publish (NEXUS side: nexus-embodb pack-export --app notepad --out notepad.pack)
+jq -n --slurpfile p notepad.pack '{pack: $p[0], app_version: "11.2405"}' |
+  curl -s -H "Authorization: Bearer $KEY" -H 'content-type: application/json' -d @- https://gw/v1/embodied/packs
+# fetch skills only, then import with your own trust list
+curl -s -H "Authorization: Bearer $KEY" "https://gw/v1/embodied/packs/pk_<id>/pack?segments=skills" > s.pack
+nexus-embodb pack-import --in s.pack --trust <publisher hex>
+# report replays
+curl -s -H "Authorization: Bearer $KEY" -d '{"app_version":"11.2405","ok":9,"fail":1}' https://gw/v1/embodied/packs/pk_<id>/replays
+```
+
+Configuration keys are in [configuration/nexus-fabric.md](../configuration/nexus-fabric.md).
+
+## 5. Dependencies
+
+Go standard library only (gateway and `embodiedpack`). No new third-party module. Go toolchain 1.27.4 as pinned in
+`go.mod`.
+
+## 6. Limitations & known risks
+
+- Federation relay between gateways (ENW-1) is not built: each gateway's commons is local.
+- `app_version` is the uploader's label, not signed in the pack; ENW-11 moves a version fingerprint into the head
+  (format change agreed with the nexus thread first).
+- Votes are per gateway key; a gateway that hands out keys freely makes votes cheap. Keep key issuance controlled.
+
+## 7. Troubleshooting
+
+| Answer | Meaning |
+|---|---|
+| 404 `not_found` on every route | `GATEWAY_EMBODIED_COMMONS` is off |
+| 400 `bad_pack` | not a valid `nexus-embodb-pack-v1` (signature, head, root, segment or size) |
+| 403 on replays | your key uploaded a pack of this publisher |
+| 409 `limit_reached` | 32 packs for this key, or 32 versions for this pack |
+| 429 | publish gap (5 s) or vote budget (120/h) |
+| start fails "embodied commons" | a pack file or the index in the commons folder was changed or damaged |
+
+## 8. Test evidence
+
+- [HistoryTest/runs/2026-12-12_120405Z_gateway_48189ae](../../HistoryTest/runs/2026-12-12_120405Z_gateway_48189ae/RUN.md):
+  full gateway suite pass (incl. `embodied_commons_test.go`: switch, Rust vector publish/fetch/subset, refusals,
+  caps, votes, warnings at k, delete, persistence, tamper) and `embodiedpack` tests.
+- [HistoryTest/runs/2026-12-12_120717Z_embodied-interop_48189ae](../../HistoryTest/runs/2026-12-12_120717Z_embodied-interop_48189ae/RUN.md):
+  the Rust `nexus-embodb pack-verify` accepts the Go-made skills-only subset.

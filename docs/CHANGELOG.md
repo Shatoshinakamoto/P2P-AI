@@ -1,3 +1,333 @@
+## 2026-12-12 - Embodied network: commons, remote-hands scopes, receipt log verifier (EXPERIMENTAL)
+
+### Added
+- Plan [roadmap/EMBODIED-NETWORK-PLAN.md](roadmap/EMBODIED-NETWORK-PLAN.md): nexus rows EMB-40..47 plus new ENW-1..16
+  (commons federation, body directory, consensus skills, split-knowledge errands, witnessed done, leases, accessibility
+  gap reports, exploration bounties, one-owner body, irreversible-never-remote, receipt-backed reputation).
+- `P2P-AI-Nodes/Go/embodiedpack`: Go reader of NEXUS `nexus-embodb-pack-v1` packs, checked against a pack the Rust
+  crate wrote; a Go subset is accepted by the Rust `pack-verify`.
+- Gateway [embodied commons](features/embodied-commons.md) (`GATEWAY_EMBODIED_COMMONS`, off by default): publish/list/
+  fetch packs, replay votes (Wilson score, no self-votes), app-update warnings at k reporters.
+- `P2P-AI-Nodes/Go/embodiedscope`: [remote-hands scope grammar](features/embodied-remote-hands-scope.md).
+- `P2P-AI-Nodes/Go/receiptlog`: [receipt log verifier](features/receipt-log-verifier.md) for the Private master's
+  EMB-46 log.
+- Runs: [gateway + node packages](../HistoryTest/runs/2026-12-12_120405Z_gateway_48189ae/RUN.md) pass,
+  [Rust/Go pack interop](../HistoryTest/runs/2026-12-12_120717Z_embodied-interop_48189ae/RUN.md) pass.
+
+## 2026-12-09 - Offline security lab built (ADR-063, EXPERIMENTAL)
+
+### Added
+- Offline security lab ([features/offline-security-lab.md](features/offline-security-lab.md)): sandbox-only
+  pentests of your OWN code, off by default. Gateway `POST /v1/labs` (`GATEWAY_OFFLINE_LAB`, needs `GATEWAY_EXEC`)
+  takes a target as a `file_id` upload xor a held `project_id`+`path` — a strict allow-list with no URL/host/IP
+  field (`lab_field_not_allowed`) — and dispatches one signed `lab` job. The lab runner (`p2psandbox` with
+  `P2P_SANDBOX_OFFLINE_LAB=on`) runs `lab` jobs only in a `network_mode: none` container, runs egress canaries
+  before and after each job, and returns an Ed25519 attestation the gateway verifies (rejecting with
+  `lab_egress_detected` if egress was possible). The native engine `p2plab` (`cmd/p2plab`, `internal/lab`) runs a
+  built-in RE2 pattern scanner plus `gosec` (and `semgrep`/`bandit`/`trivy` if present) and writes
+  `findings.json`, `findings.sarif` (SARIF 2.1.0) and a redacted `report.md`; an optional chat-only node model
+  broker (Unix socket, no network) triages findings by rule id and count only.
+- Lab signing key is an ephemeral in-process Ed25519 key by default (never on disk or a shared volume the node
+  could read); the gateway pins the public key from the node's capability record each attach.
+- Lab runner image [`deploy/Dockerfile.sandbox.lab-debian12`](../deploy/Dockerfile.sandbox.lab-debian12) (p2psandbox
+  + p2plab + `gosec` v2.30.0, GOSUMDB-verified), overlay
+  [`deploy/volunteer/compose.lab.yml`](../deploy/volunteer/compose.lab.yml) (profile `offline-lab`), `setup.sh
+  --offline-lab` and the desktop **Offline security lab** option ([commands/p2plab.md](commands/p2plab.md)).
+
+### Changed
+- `deploy/node-native-entrypoint.sh`: new `P2P_NODE_LAB_INFER_SOCKET`/`P2P_NODE_LAB_INFER_MODEL` render the model
+  broker into `node.json` (Go node only, validated).
+- `deploy/volunteer/compose.yml`: gateway service passes `GATEWAY_OFFLINE_LAB*` (off by default).
+
+## 2026-12-08 - Offline security lab design (ADR-063, accepted)
+
+### Added
+- Design [features/offline-security-lab-design.md](features/offline-security-lab-design.md) and ADR-063 (proposed):
+  sandbox-only pentests of a person's own code and apps. Labs have no network but their own loopback, take targets
+  only by upload or project version (no URL/IP fields), run egress canaries before and after, and return a
+  runner-signed attestation with a SARIF/Markdown report. Native engine first; ARTEX only arm's-length inside a lab
+  (opt-in). L1-L7 answered: every option supported as a setting, recommended defaults, guards kept. Nothing built.
+
+### Fixed
+- `P2P-AI-Desktop/core/setup-bundle.list` refreshed for Go files added on main (agent guardrail, licence view,
+  node state by peer id); PC `local-ci/desktop` failed its `setup_bundle.py` check on main without it.
+
+Test evidence: [HistoryTest/runs/2026-12-08_205808Z_docs_e5b6152](../HistoryTest/runs/2026-12-08_205808Z_docs_e5b6152) (pass).
+
+## 2026-12-08 - Tool shares (N6), node state by peer_id, .nxm auto plans (NR-21)
+
+### Added
+- Gateway `tool_share.go` (`GATEWAY_TOOL_SHARES=on`, default off): N6 tool shares. A project editor's app shares
+  picked local tools (`POST /v1/tool-shares`, long-poll `GET .../calls`, answer `POST .../calls/{id}`, Stop
+  `DELETE`); agent runs take `tool_shares` and get the new run tool kind `peer` (`peer_<share>__<server>__<tool>`)
+  ([features/tool-shares.md](features/tool-shares.md)). Unblocks the desktop redesign's Phase 10.
+- Gateway `nxm_plans.go` (`GATEWAY_NXM_PLANS=on`, default off): `POST /v1/admin/plans/auto` picks the fewest stages
+  from the `.nxm` slices attached nodes advertise and signs a `P2PGPU-PLAN-V1` plan
+  ([features/nxm-auto-plans.md](features/nxm-auto-plans.md)). Go node `nxm_slices.go`: config `nxm_slices`, sent as
+  capability `nxm_slices`.
+
+### Changed
+- `POST /v1/admin/nodes/state` also takes `peer_id` (40 hex) instead of `node`, so the desktop can drain or
+  quarantine an attached node by its peer id; `GET /v1/admin/nodes/attached` shows `admin_state` per node.
+
+Test evidence: [HistoryTest/runs/2026-12-08_201610Z_gateway_7fe9c03](../HistoryTest/runs/2026-12-08_201610Z_gateway_7fe9c03) (pass),
+[HistoryTest/runs/2026-12-08_201915Z_node_7fe9c03](../HistoryTest/runs/2026-12-08_201915Z_node_7fe9c03) (pass).
+
+## 2026-12-08 - served_model_engine on chat answers; p2pai mission command
+
+### Added
+- Gateway: every chat answer (`/v1/chat/completions`, `/v1/completions`, `/api/chat`, `/api/generate`) carries
+  `served_model_engine` (`ollama` or `nexus-proxy`, engine kind only) in the non-stream body and in the last stream
+  chunk (`served_engine.go`; P2P-AI-IDE HX-12 / I8a, owner goals G-07 and G-16).
+- `p2pai mission start|list|get|events [--follow]|dossier|pause|resume|stop` (Go CLI, `cmd/p2pai/mission.go`; G-19)
+  ([commands/p2pai.md](commands/p2pai.md)).
+
+Test evidence: [HistoryTest/runs/2026-12-08_105811Z_gateway_58df9f7](../HistoryTest/runs/2026-12-08_105811Z_gateway_58df9f7) (pass),
+[HistoryTest/runs/2026-12-08_110041Z_clients_58df9f7](../HistoryTest/runs/2026-12-08_110041Z_clients_58df9f7) (pass).
+
+## 2026-12-08 - Agent guardrail for agent runs and foreman loops (NR-20) and project licence view
+
+### Added
+- `internal/guardrail` (gateway, byte-identical copy in the Go node): Go port of nexus-engine's defensive agent
+  guardrail (`mcp_nx::guardrail`, 64b253b4) with the same decision order, reason codes and audit hashes; the shared
+  test vectors pass ([features/agent-guardrail.md](features/agent-guardrail.md)). Defensive patterns only; the
+  offensive ARTEX console is not part of P2P-AI.
+- Gateway `GATEWAY_AGENT_GUARDRAIL` (default `off`) with `_MAX_TURNS`, `_MAX_TOKENS`, `_MAX_SIDE_EFFECTS`,
+  `_APPROVAL_AT` and `_HOSTS`: agent runs get turn/token/side-effect budgets, an approval threshold through the
+  existing approval gates, an optional host scope for internet tools and hash-chained `tool.guard` events; the run
+  view shows `guardrail`.
+- Go node config `foreman_guardrail` (default off): the same guardrail on foreman loops (approval = refusal there).
+- `GET /v1/projects/{id}/licence`: read-only view of a project's effective licence acceptance (for the
+  P2P-AI-IDE licence display, I8b).
+
+Test evidence: [HistoryTest/runs/2026-12-08_081157Z_gateway_0e18d69](../HistoryTest/runs/2026-12-08_081157Z_gateway_0e18d69) (pass),
+[HistoryTest/runs/2026-12-08_081437Z_node_0e18d69](../HistoryTest/runs/2026-12-08_081437Z_node_0e18d69) (pass).
+
+## 2026-12-08 - Roadmap: ADR-051 RS-2 ticked
+
+### Changed
+- `docs/MASTER-TODO.md` and `docs/DECISIONS.md` (ADR-051): RS-2 is built in P2P-AI-Private PR 32 (Go master gateway
+  on the pinned public gateway through `ext` + `gatewayrun`). Docs only, so no test run here; the Private run is
+  `HistoryTest/runs/2026-12-08_050647Z_master-gateway_005414e` in P2P-AI-Private.
+
+## 2026-12-08 - serde_json 1.0.157 (security)
+
+### Security
+- serde_json updated to 1.0.157 in `P2P-AI-Desktop/app/src-tauri`, `P2P-AI-Desktop/core`, `P2P-AI-Nodes/Rust`,
+  `P2P-AI-Nodes/nativebox` and `P2P-AI-Nodes/winbox-codex` for RUSTSEC-2026-0650 and RUSTSEC-2026-0649.
+  Evidence: `HistoryTest/runs/2026-12-08_073852Z_rust-deps_1301589`.
+
+## 2026-12-08 - Registry restructure (ADR-051 R-1, R-2, RS-1)
+
+### Added
+- Gateway `GATEWAY_ROUTE_SNAPSHOT` (default `off`) and `GATEWAY_ROUTE_SNAPSHOT_MS` (1-1000, default 50): requests rank a
+  frozen copy of the routing state without the registry lock (`route_snapshot.go`); `AcquireKV` re-checks the live
+  node, so capacity stays exact. `BenchmarkRank1024Parallel`: 1.60 ms -> 0.61 ms per rank of 1,024 nodes on 4 cores.
+- Public packages `P2P-AI-Gateways/Go/ext` (compile-time extension routes under `/v1/ext/` and `/v1/admin/ext/`,
+  read-only attach and job hooks) and `gatewayrun` (the gateway's start-up, shared by `cmd/gateway` and private builds)
+  ([features/gateway-extensions.md](features/gateway-extensions.md)).
+
+### Changed
+- R-1 complete: every outside registry read goes through `Registry` methods or `Reg.View`; `TestRegistryMutexRatchet`
+  is a hard guard (0 direct `.Reg.mu` / `.Reg.Nodes` sites). `/v1/admin/fit` now writes its reply after releasing the lock.
+- `AcquireKV` refuses a node that is no longer the registered one (stale plans).
+
+Test evidence: [HistoryTest/runs/2026-12-08_045915Z_gateway_b7c5a42](../HistoryTest/runs/2026-12-08_045915Z_gateway_b7c5a42) (pass; snapshot 0.56 ms vs 1.56 ms per parallel rank).
+
+## 2026-12-08 - ADR-056 licence routing on the existing registry
+
+### Added
+- Licence registry id `mnpl-0.1` (Mistral Non-Production Licence, Codestral) and flags `no-host`,
+  `host-is-distribution`, `distill-derivative`, `output-naming` (ADR-056 built on ADR-046/047, Pheonix 2026-12-08).
+- Gateway rule L0 `GATEWAY_LICENCE_SHARED_NETWORK` (default `on`): a model whose licence forbids hosting is refused
+  with 403 `licence_conflict`, also for requests without a licence constraint.
+- Gateway `GATEWAY_MODEL_LICENCES_FILE` / `GATEWAY_MODEL_LICENCES_UNVERIFIED` (`licence_facts.go`) and the generated
+  `deploy/model-licenses.json` (`scripts/license_policy.py facts`)
+  ([configuration/model-licenses.md](configuration/model-licenses.md)).
+- Licence receipts `X-P2P-Model-License` and `X-P2P-License-Obligations` (`GATEWAY_LICENCE_RECEIPTS`, default `on`).
+- `scripts/ollama_models.py --commercial-only` (ADR-056 L-F1).
+
+### Changed
+- `deploy/ollama-models.json`: `qwen2.5:3b` and `qwen2.5-coder:3b` carry `"licence": "qwen-research"` (non-commercial).
+- Licence mirrors (CLI, desktop, web) and text fingerprints re-synced; `licence_mirror_sync_check.py` expects 26 ids.
+- ADR-056 status: Accepted, L0/facts/receipts built ([DECISIONS.md](DECISIONS.md)).
+- Gateway ADR-051 R-1 step: `registry_facade.go` methods replace 26 of the 41 direct `.Reg.mu` lock sites outside
+  the registry; `TestRegistryMutexRatchet` baseline lowered to 15 (no behaviour change; covered by the gateway run below).
+
+Test evidence: [HistoryTest/runs/2026-12-08_042346Z_gateway_64d7fc1](../HistoryTest/runs/2026-12-08_042346Z_gateway_64d7fc1)
+(gateway + licence packages, pass), [HistoryTest/runs/2026-12-08_042621Z_licence_64d7fc1](../HistoryTest/runs/2026-12-08_042621Z_licence_64d7fc1)
+(scripts 26 + 11 tests, mirror sync, CLI, desktop 46/46, web 182/182, pass).
+
+## 2026-12-08 - Opt-in routing left from ADR-049/051/052, tool score gate, roadmap re-check
+
+### Added
+- Gateway `GATEWAY_SPEED_SCORE=bandwidth` (ADR-049 point 1, default `tps`): the speed term compares B_eff = tokens/s x
+  the GB the gateway placed for the model, so nodes serving big models no longer look slow; `bandwidth_gb_s` in the
+  explain view ([features/runtime-routing.md](features/runtime-routing.md)).
+- Gateway `X-P2P-Route: climb-best[:tiers]` with `X-P2P-Task-Class` on agent runs (ADR-052, `climb_best.go`): each task
+  starts on the rung with the lowest expected climbing cost for its class, from Beta posteriors over the gateway's own
+  validated test results.
+- Gateway `GATEWAY_TOOL_SCORE_MIN`, `GATEWAY_TOOL_SCORES_FILE`, `GATEWAY_TOOL_SCORE_ALLOW` (tool-capability item 12):
+  a model below the scorecard minimum gets no write or exec tools (403 `model_below_tool_score`)
+  ([features/tool-score-gate.md](features/tool-score-gate.md)). `scripts/toolcall_scorecard.py --save-score FILE`
+  writes that file.
+- Gateway tests `BenchmarkRank1024` and `TestRegistryMutexRatchet` (ADR-051 D38 and the R-1 guard).
+
+### Changed
+- Gateway ranking builds the per-node explain maps only for the admin explain view and the job record (ADR-049
+  point 3): 4.73 ms / 24,603 allocations -> 1.92 ms / 2,075 allocations per rank of 1,024 nodes. Same order.
+- Universal roadmap re-checked against the code: MASTER-TODO, NEXT_TODO and OWNER-GOALS rows that were already built
+  are ticked or marked partial (D2, D32, A6, A7, ADR-053 Go audit, D63, replicas relay, federation 7h/7i, Pass 7 port,
+  G-15); D52 deferred (Go-only nodes). Totals regenerated.
+- Test runs: [2026-12-08_030211Z_gateway_8fcbc6c](../HistoryTest/runs/2026-12-08_030211Z_gateway_8fcbc6c/RUN.md)
+  (9 packages pass, benchmark 2.05 ms/op), [2026-12-08_030207Z_scripts_8fcbc6c](../HistoryTest/runs/2026-12-08_030207Z_scripts_8fcbc6c/RUN.md)
+  (scorecard 12/12).
+
+## 2026-12-07 - Connectivity operator statistics (ADR-026 5b)
+
+### Added
+- Gateway: `GET /v1/admin/reach/stats` (admin, `admin_observe`): counts of the in-process volunteer relay
+  (`GATEWAY_REACH_RELAY_OFFER`) and the HTTPS rendezvous (`GATEWAY_REACH_RENDEZVOUS`) by `kind:outcome`, quota hits,
+  bytes, live registrations and the 50 busiest gateway ids (reach_stats.go taps the services' own log lines; bounded,
+  counts only). Rate-limited rendezvous connects are now logged.
+- Desktop: Connectivity page "Relay you offer" shows quota hits and the 20 busiest gateways; new panel "Services this
+  gateway runs for others" (Gateway and Both) reads the gateway's counters on a click (core `reach_ops.rs`, command
+  `reach_op_stats`).
+- Docs: nat-traversal-design.md 4.9, volunteer-relay.md, reach-rendezvous.md 4.3, desktop-app.md, api/gateway.md.
+- Test runs: [2026-12-07_203653Z_gateway_2b4d86a](../HistoryTest/runs/2026-12-07_203653Z_gateway_2b4d86a/RUN.md), [2026-12-07_203659Z_desktop_2b4d86a](../HistoryTest/runs/2026-12-07_203659Z_desktop_2b4d86a/RUN.md),
+  [2026-12-07_203735Z_desktop-ui_0d317bb](../HistoryTest/runs/2026-12-07_203735Z_desktop-ui_0d317bb/RUN.md) (UI smoke 80/80).
+
+## 2026-12-07 - Signed fit cards: model-hash match (NR-15)
+
+### Added
+- `GATEWAY_FIT_CARD_MODEL_MATCH` (off|report|require, default report): the gateway compares a signed card's
+  `model_sha256` with the digest the node reports; `model_match` in `GET /v1/admin/fit`; `require` drops other cards.
+  Evidence: `HistoryTest/runs/2026-12-07_230311Z_gateway_a68925e`.
+
+## 2026-12-07 - Signed fit cards for fit routing (NR-15, nexus-engine RTM-19 gateway half)
+
+### Added
+- Gateway `fit_signed.go`: verifies `nexus-fit-card-v1` measured cards from nodes (`fit_signed` capability) against
+  pinned keys in `GATEWAY_FIT_CARD_KEYS`; a valid card replaces the node's own claim for that model (`source: signed`,
+  `signed_by` in `GET /v1/admin/fit`). Test card copied from nexus-engine (`testdata/fit-cards/measured.json`, test key).
+- Go node `fit_signed.go`: config `fit_signed_cards` (tag -> card file) sends the cards; a bad file stops the start.
+- Evidence: `HistoryTest/runs/2026-12-07_225556Z_gateway_0016d9b`.
+
+## 2026-12-07 - Opt-in runtime routing: context buckets, exact KV, prefix affinity, tier spill (ADR-048/049/050, B2)
+
+### Added
+- Go node (`node.json`, all off by default): `ctx_buckets` rounds a job's context up to 2048..131072 (capped by
+  `max_context_tokens`) and reuses a loaded runner whose context is big enough, so the backend stops reloading the
+  model for near-equal `num_ctx` values; `result_copy: on_request` sends `result_gzip_b64` only when the command asks;
+  `concurrency_from_ollama` takes `max_concurrent_jobs` from `OLLAMA_NUM_PARALLEL` (1-64). `loaded` entries now carry
+  `context_tokens` and `kv_bytes_per_token` when known (runtime_hints.go).
+- Gateway (all off by default): `GATEWAY_CTX_AFFINITY`, `GATEWAY_KV_EXACT`, `GATEWAY_PREFIX_AFFINITY` (+
+  `_ENTRIES`), `GATEWAY_TIER_SPILL_SEC` (runtime_routing.go). Non-streamed jobs now ask the node for the result copy
+  (`result_copy: true`; older nodes ignore it).
+- Docs: [features/runtime-routing.md](features/runtime-routing.md); DECISIONS ADR-048/049/050 status updates;
+  NODE-SPEC config keys and loaded-entry fields; docker-compose.md gateway rows.
+- Test runs: [2026-12-07_202607Z_gateway_d266dc6](../HistoryTest/runs/2026-12-07_202607Z_gateway_d266dc6/RUN.md),
+  [2026-12-07_202851Z_node-go_d266dc6](../HistoryTest/runs/2026-12-07_202851Z_node-go_d266dc6/RUN.md).
+
+## 2026-12-07 - Chat channels and the browser tool bundle (PRV-23m H3, A10)
+
+### Added
+- Gateway: chat channels bridge (`GATEWAY_CHANNELS=on`, off by default): Telegram (long polling), Slack (Events API,
+  `POST /v1/channels/slack/events`) and Discord (interactions, `POST /v1/channels/discord/interactions`). Accounts link
+  to a key with a one-time code (`POST /v1/channels/links`, `GET /v1/channels`, `DELETE /v1/channels/links/{id}`).
+  Ask only: no tools, approvals or connectors. Docs: [features/chat-channels.md](features/chat-channels.md).
+- Gateway: tool bundle `browser` (`web_search`, `web_fetch`, `web_browse`) for the chat's Browse mode.
+- Test run: [2026-12-07_200413Z_gateway_1c5b78e](../HistoryTest/runs/2026-12-07_200413Z_gateway_1c5b78e/RUN.md).
+
+## 2026-12-07 - Open federation hub joins name a signed-in operator (NR-18 follow-up, B3b)
+
+### Added
+- Gateway (hub): `GATEWAY_FEDERATION_HUB_OPERATOR=on` makes every open (tokenless) member hello carry
+  `X-P2P-Operator`, an `operate` token checked offline against `GATEWAY_FEDERATION_HUB_OPERATOR_KEYS` (exact
+  `_ISSUER` and `_AUDIENCE`). Member records keep the pairwise subject (`operator`); at most
+  `GATEWAY_FEDERATION_HUB_OPERATOR_MAX` (default 3) members per person. New refusal codes `operator_required` and
+  `operator_limit` (federation_hub_operator.go).
+- Gateway (member): `GATEWAY_FEDERATION_OPERATOR=on` with `GATEWAY_FEDERATION_OPERATOR_AUDIENCE` sends a fresh
+  operator token on every open hello, from the same sign-in as discovery publishing.
+
+### Changed
+- One operator signer per gateway (`sharedOperatorSigner`) serves discovery and federation, so the rotating refresh
+  token has one writer; `PUT|DELETE /v1/admin/discovery/operator` now also works when only the federation side is on.
+- Docs: operator-identity-and-limits.md section 4.2, public-consume.md, federation-hub.md.
+- Test run: [2026-12-07_195052Z_gateway_ed37e02](../HistoryTest/runs/2026-12-07_195052Z_gateway_ed37e02/RUN.md).
+
+## 2026-12-07 - Desktop "Sign this gateway in" (NR-18 follow-up)
+
+### Added
+- Go gateway `discovery_operator_admin.go`: admin-only `PUT|DELETE /v1/admin/discovery/operator` stores or removes the
+  operator refresh token in `GATEWAY_DISCOVERY_OPERATOR_REFRESH_FILE` (0600, atomic); 404 when the feature is off.
+- Volunteer setup `--operator-issuer URL --operator-audience AUD` (with `--open-enrollment`; options.json rows
+  "Operator sign-in: ..."), compose passes `GATEWAY_DISCOVERY_OPERATOR*` with the client `p2p-desktop` and the refresh
+  file `/data/operator-refresh.token` in the gateway's own data volume.
+- Desktop core `operator.rs` + `account::start_with_scopes` / `Signed::into_refresh`; Tauri commands
+  `account_operator_status|begin|wait|sign_out`; Account page panel "Sign this gateway in" (scope `operate` only; the
+  token goes to the gateway and is never kept by the app).
+- Docs: [features/operator-identity-and-limits.md](features/operator-identity-and-limits.md) section 4.1, API rows,
+  volunteer-setup and volunteer-compose rows, desktop-account-sign-in note. Evidence: desktop 196 tests + clippy
+  (../HistoryTest/runs/2026-12-07_193223Z_desktop_6c644e1/RUN.md), setup
+  (../HistoryTest/runs/2026-12-07_193303Z_volunteer_75e9657/RUN.md; the run before it failed only on a stale
+  setup-bundle.list), gateway 8/8 packages (../HistoryTest/runs/2026-12-07_193222Z_gateway_6c644e1/RUN.md).
+
+### Fixed
+- `P2P-AI-Desktop/core/setup-bundle.list` was stale on main (17 files missing); refreshed.
+
+## 2026-12-07 - Bounded security state evicts, never clears (ADR-053 step 4)
+
+### Security
+- Go gateway `bounded_state.go` (`evictOldest`, `rateKey`): the IP/key rate limiter, the auth-failure tracker and its
+  lockouts, the reach rendezvous connect budget (gateway and p2preach), the licence-attestation retry pacing and the
+  account service's sign-in/sign-up limiter no longer clear their whole map when full; they drop entries that no
+  longer matter, then the least recently used eighth. IPv6 addresses are counted per /64 for these limits.
+  [features/bounded-security-state.md](features/bounded-security-state.md). Evidence: gateway 8/8 packages
+  (../HistoryTest/runs/2026-12-07_191536Z_gateway_739524a/RUN.md), p2preach reach
+  (../HistoryTest/runs/2026-12-07_191927Z_node-go_739524a/RUN.md).
+
+### Changed
+- ADR-053 status: built for Go too. MASTER-TODO: ADR-053 step 4 and the stale D63 box (sampling options already reach
+  nodes since PRV-23b) ticked.
+
+## 2026-12-07 - Media jobs on NEXUS nodes (ADR-062 MJ1 + MJ2)
+
+### Added
+- Go gateway `media_jobs.go`, `media_mark.go`, `media_gate.go`, `media_caps.go`: opt-in (`GATEWAY_MEDIA`) routes
+  `GET /v1/media/kinds`, `GET|POST /v1/media/jobs`, `GET /v1/media/jobs/{id}`, `POST /v1/media/jobs/{id}/cancel`;
+  locked child-safety prompt gate plus the switchable intimate rule; jobs go to attached nodes reporting `media` with a
+  signing key, at the requested trust level; outputs need a NEXUS `nexus-synthetic-mark/1` mark signed by that key and
+  are stored as the key's artifacts for 30 days. Settings `GATEWAY_MEDIA_KINDS`, `_PUBLIC`, `_GATE`, `_LIKENESS`,
+  `_PER_DAY`, `_INTIMATE_RULE`.
+- Go node `media_job.go` (+ copies of the mark checker and gate): `media_kinds` / `media_voice` config, capabilities
+  `media{v:1, kinds, signing_key}` from the native runtime, `media_job` command calling NEXUS's image, speech and music
+  routes with the node's own gate and mark check; `cancel_job` and shutdown stop it (`Executor.SetStop`).
+- Docs: `docs/features/media-jobs.md`, NODE-SPEC 3.2 and 10, API rows (gateway, node-local), seven config rows,
+  ADR-062 built note. Evidence: gateway 8/8 packages (../HistoryTest/runs/2026-12-07_130720Z_gateway_e71e673/RUN.md), node 16/16 (../HistoryTest/runs/2026-12-07_131014Z_node_e71e673/RUN.md), API docs 0 missing
+  (../HistoryTest/runs/2026-12-07_131154Z_docs_e71e673/RUN.md).
+
+### Changed
+- Artifacts: a gateway-made artifact may carry a media type (`image/png`, `audio/wav`) that bypasses the extension
+  allow-list after its header is checked again.
+
+## 2026-12-07 - NEXUS answer receipts, token savings and the sealed chat memory store (ADR-061 NI1, C1 B, C3 B)
+
+### Added
+- Go node `nexus_receipt.go`: an allow-list of NEXUS response headers (execution and runtime mode, quality tier,
+  prefix hash, elapsed time, images de-duplicated) reaches the completed event as `nexus_receipt` (NODE-SPEC 3.3).
+- Go gateway `nexus_receipts.go`: the job's own key sees `nexus {original, packed, saved, receipt}` on
+  `GET /v1/jobs/{id}` and in the stream's `: p2p` comment for answers of `nexus-proxy` nodes or native models;
+  `/v1/usage` adds `nexus_tokens_saved` / `nexus_tokens_original` for the month; opt-in admin list
+  `GET /v1/admin/nexus/receipts` (`GATEWAY_NEXUS_RECEIPTS_ADMIN`).
+- Go gateway `chat_memory.go`: opt-in sealed per-key chat memories `GET|PUT|DELETE /v1/memory`
+  (`GATEWAY_CHAT_MEMORY`, `GATEWAY_CHAT_MEMORY_KEY_FILE`; AES-256-GCM, key id as associated data).
+- Docs: `docs/features/nexus-receipts-chat-memory.md`, NODE-SPEC 3.3, three config rows, API rows, ADR-061 built note.
+
+### Evidence
+- [2026-12-07_122257Z_gateway_59cb2b7](../HistoryTest/runs/2026-12-07_122257Z_gateway_59cb2b7/RUN.md): go vet, 8/8 Go gateway packages pass (receipt and memory tests), API docs 0 missing.
+- [2026-12-07_122535Z_node_59cb2b7](../HistoryTest/runs/2026-12-07_122535Z_node_59cb2b7/RUN.md): go vet, 16/16 Go node packages pass (receipt header and forgery tests).
+
 ## 2026-12-07 - Dev-Orchestrator head-only swarm runs as an option (ADR-039 M6 option B)
 
 ### Added
@@ -1260,6 +1590,39 @@ Evidence: `HistoryTest/runs/2026-12-06_201839Z_gateway_c9c23a1` and `HistoryTest
 ### Removed
 - `P2P-AI-Private-main.zip` (private master gateway source, no secrets) deleted from `main` at the maintainer's
   decision. It remains in git history (commit bcbec64c); no history rewrite was chosen. The code lives in P2P-AI-Private.
+
+## 2026-12-05 - Auto recommendation engine: UMD catalog block, pure ranking and /v1/admin/recommend route (brainstorm 02 §4/§5, plan 15)
+### Added
+- **`P2P-AI-Gateways/Go/internal/gateway/models_umd.go`** (brainstorm 02 / proposed ADR-040): optional per-model `umd` descriptor (`params_b`, `active_b`, `kv_heads`, `head_dim`, `native_ctx`, `weights_gb`, `quality`, `quality_source`, `decode_tps`, `prefill_tps`, `slots`) plus the pure, deterministic `ModelCatalog.Recommend` ranking: memory fit (weights + per-slot KV estimate + 0.5 GB overhead, slots shrunk or model dropped), use-class targets chat=15 / agent=30 / batch=5 tok/s, utility `Q × min(1, sqrt(T/T_target))`, neutral priors and `quality_known`/`speed_known` labelling for unmeasured numbers, top/faster/smarter picks and a plain-language sentence. Licence gate delegates to `licence.EvaluateLaneOne` (D31 per-unit manifest conjunction) so a refused model can never appear in a recommendation.
+- **`P2P-AI-Gateways/Go/internal/gateway/recommend_route.go`**: `GET /v1/admin/recommend` behind the shared admin guard, with bounded query params (`memory_gb` 0-65536, `decode_tps` 0-10000000, `reference_params_b` 0-100000, `context_tokens` 0-131072, `max_slots` 0-64, `use` closed set chat/agent/batch, `require`/`accepted` CSV lists, `allow_unknown`), 400 on bad/unknown tokens, and an envelope (`enabled`, `use`, `sentence`, `picks`, `skipped_licence`, `licence_gate`, plus effective policy echo) with no prompt/token/path/node data.
+- **`P2P-AI-Gateways/Go/internal/gateway/models_umd_test.go`**: 9 tests (determinism/order, memory fit, speed scaling, unknown-use normalisation, licence-gate skip/count, empty catalog, UMD boundary validation, HTTP auth/bounds, HTTP with catalogue+policy) covering the whole surface including 401/403/400.
+### Changed
+- **`models_catalog.go`**: optional `UMD *ModelUMD` field on `CatalogModel` and `validateCatalogUMD` at load (fail-closed bounds: finite, ≤100000 params_b, ≤10000 weights_gb, quality ≤100, TPS ≤10000000, native_ctx ≤1<<24, slots ≤1000, active_b ≤ params_b, quality_source ≤256 bytes); `umd` echoed on the admin models route.
+- **`server.go`**: registers `GET /v1/admin/recommend`.
+- **Docs**: new `docs/brainstorm/15-auto-recommendation-implementation.md`; `docs/README.md` index; `docs/files/model-catalog.md` `umd` key rows, per-block key table, JSON example and a misconfiguration bullet.
+### Security notes
+- **Standards:** NIST SP 800-218 PW.4/PW.5, SP 800-53 AC-3/AC-6/CM-7/SI-10/AU-12/CWE-20/863/770/532; OWASP ASVS V5.1/V5.3; brainstorm 02 §4/§5.
+- **CWE:** CWE-20/SI-10 (closed allow-lists, ranges, NaN/Inf rejection, 400 never a guess), CWE-863 (licence gate same as routing, no lower-tier fallback), CWE-770/CWE-400 (bounded catalog/inputs/lists, O(n log n)), CWE-532/AU-12 (no prompt/token/path; `safeShortToken` for error text), CWE-190/CWE-704 (finite numeric checks before arithmetic).
+- **Verification:** `gofmt` clean on changed files; `go vet ./internal/gateway/` clean; `go test ./internal/gateway/ -run 'TestRecommend|TestValidateCatalogUMD' -count=1` pass (9 tests). No new third-party dependency.
+- **Not performed:** live CVE/SCA scan not run this session. On tooled host: `cd P2P-AI-Gateways/Go && govulncheck -scan symbol ./... && osv-scanner -r .`; `trivy fs --scanners vuln,secret,misconfig D:/Github/P2P-AI-main`.
+- **Remaining:** `p2pai recommend` CLI command (plan 15; not yet created — the CLI cmd tree has no recommend surface), measured bench priors replacing declared values, desktop wiring of the route.
+
+## 2026-12-05 - D31 runtime manifest ingest seam + golden integration test (gateway, page 12 §2.5)
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/gateway/models_catalog_nexus.go`** (D31): pure, fail-closed ingestion of a NEXUS runtime verify `license_manifest` payload into gateway `licence.ManifestUnit` records (`IngestNexusLicenseManifest`), plus the production envelope seam `IngestNexusLicenseManifestFromVerifyResponse` that extracts `license_manifest` from a full NEXUS verify response (`report`/`composite`/`license_manifest`) without parsing NEXUS-owned report fields. Bounds/vocabularies mirror the NEXUS and catalogue limits (max 256 units, 512-byte declaration, known scope/source allow-lists); malformed/unknown-field JSON is refused (no permissive view), NEXUS `complete=false` is honoured, per-unit violations drop the unit and mark the result incomplete, and an oversize manifest collapses to a single `__manifest__` unknown marker. The NEXUS `aggregate` (summary/flags) is accepted for audit but never routed on (CWE-345). A missing/null manifest in a verify response yields an empty, incomplete result (CWE-863).
+- **`P2P-AI-Gateways/Go/internal/gateway/models_catalog_nexus_test.go`**: golden integration tests feed a representative NEXUS-shaped manifest (permissive backbone + adapter, NC dataset, unknown index unit, `aggregate`, `complete=true`) through ingestion, catalogue `parseModelCatalog` round-trip, and `licence.EvaluateLaneOne` conjunction (refused on restrictive/unknown unit; permissive-only routes); verify-response envelope seam; and fail-closed cases: bad scope/oversized declaration → incomplete + dropped, NEXUS `complete=false` honoured, malformed payload refused, 257-unit manifest → single unknown marker, and catalogue load rejects a 257-unit manifest.
+
+### Changed
+- **`docs/files/model-catalog.md`**, **`docs/features/licence-routing.md`**: document the `manifest` catalogue field and the NEXUS verify-response ingest seam.
+- **`docs/SECURITY-LOG.md`**: add D31 ingest-seam entry.
+
+### Security notes
+- **Standards:** NIST AC-3/AC-6/CM-7/SI-10/AU-2/AU-3/AU-12/SC-28, SP 800-218 PW.4/PW.5, OWASP ASVS V5.1/V5.3, ADR-046/ADR-047/page 12 §2.5 D31.
+- **CWE:** CWE-20/CWE-116 (allow-listed scope/source, strict JSON, no permissive default), CWE-345 (NEXUS aggregate/flags recorded but never a routing input; declared expression resolved by the authoritative registry), CWE-400/CWE-770 (256-unit + 512-byte bounds, fail closed), CWE-665 (per-unit conjunction blocks component laundering), CWE-863 (missing/null/incomplete/oversize/malformed → no route).
+- **Verification:** `gofmt` clean on changed files; `go vet ./internal/gateway/ ./internal/licence/` clean; `go test ./internal/gateway/ -run 'TestNexusManifest|TestNexusVerifyResponseSeamD31' -count=1` pass (3 tests); `go test ./internal/gateway/ ./internal/licence/ -count=1` pass. No new third-party dependency.
+- **Not performed:** live CVE/SCA scan not run in this session. On a tooled host: `cd P2P-AI-Gateways/Go && govulncheck -scan symbol ./... && osv-scanner -r .`; `trivy fs --scanners vuln,secret,misconfig D:/Github/P2P-AI-main`; `cd D:/Github/nexus-engine && cargo audit`.
+- **Remaining D31 work:** wire `IngestNexusLicenseManifestFromVerifyResponse` into the live gateway catalog-build/population path that consumes a NEXUS verify result (the function + test seam exist; the call site depends on that integration surface); authoritative per-component licence emission across formats and aggregate AND-of-required-parts stamping for merges remain NEXUS-owned.
 
 ## 2026-12-05 - RS-5 full-history secret scan; stale token-cap items ticked
 

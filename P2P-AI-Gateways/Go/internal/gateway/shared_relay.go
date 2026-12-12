@@ -410,21 +410,24 @@ func (rl *replicaRelay) localAdverts() map[string]*relayAdvert {
 			continue
 		}
 		n := it.n
-		rl.g.Reg.mu.Lock()
-		if rl.g.Reg.Nodes[n.ID] != n || n.Cluster == "distributed" {
-			rl.g.Reg.mu.Unlock()
+		var ad *relayAdvert
+		rl.g.Reg.View(func(v RegView) { // ADR-051 R-1
+			if v.Node(n.ID) != n || n.Cluster == "distributed" {
+				return
+			}
+			ad = &relayAdvert{V: 1, Replica: rl.id, Peer: it.peer, ID: n.ID, Name: n.Name, Kind: n.Kind, VRAMGB: n.VRAMGB,
+				RAMGB: n.RAMGB, CPUCores: n.CPUCores, Devices: append([]float64{}, n.Devices...), MaxLoaded: n.MaxLoaded,
+				Trust: n.Trust().String(), Public: n.ServesPublic, Master: n.ServesMaster, JobLimit: n.JobLimit,
+				RatePerMin: n.RatePerMin}
+			for _, m := range n.Models {
+				if relayModelOK(m) && len(ad.Models) < maxResidents {
+					ad.Models = append(ad.Models, m)
+				}
+			}
+		})
+		if ad == nil {
 			continue
 		}
-		ad := &relayAdvert{V: 1, Replica: rl.id, Peer: it.peer, ID: n.ID, Name: n.Name, Kind: n.Kind, VRAMGB: n.VRAMGB,
-			RAMGB: n.RAMGB, CPUCores: n.CPUCores, Devices: append([]float64{}, n.Devices...), MaxLoaded: n.MaxLoaded,
-			Trust: n.Trust().String(), Public: n.ServesPublic, Master: n.ServesMaster, JobLimit: n.JobLimit,
-			RatePerMin: n.RatePerMin}
-		for _, m := range n.Models {
-			if relayModelOK(m) && len(ad.Models) < maxResidents {
-				ad.Models = append(ad.Models, m)
-			}
-		}
-		rl.g.Reg.mu.Unlock()
 		// Node-reported names and digests: only the ones the reading side accepts are sent, so one odd model name
 		// does not keep the whole node from being relayed (the reading side checks them again, CWE-20).
 		sort.Slice(it.loaded, func(i, j int) bool { return it.loaded[i].Name < it.loaded[j].Name })
@@ -654,9 +657,7 @@ func (rl *replicaRelay) apply(ads map[string]*relayAdvert) {
 			loaded = append(loaded, LoadedModel{Name: m.Name, Digest: m.Digest, GB: m.GB})
 		}
 		if old := cur[peer]; old != nil {
-			rl.g.Reg.mu.Lock()
-			present := rl.g.Reg.Nodes[old.n.ID] == old.n
-			rl.g.Reg.mu.Unlock()
+			present := rl.g.Reg.Present(old.n)
 			if present && old.sig == sig && old.replica == ad.Replica && old.homeID == ad.ID {
 				_ = rl.g.Reg.Heartbeat(old.n, append([]string{}, ad.Models...)) // relayed entries never touch Redis
 				rl.g.Reg.SetLoaded(old.n, loaded, est)
@@ -684,9 +685,7 @@ func (rl *replicaRelay) apply(ads map[string]*relayAdvert) {
 	}
 	for peer, old := range cur {
 		if next[peer] == nil {
-			rl.g.Reg.mu.Lock()
-			present := rl.g.Reg.Nodes[old.n.ID] == old.n
-			rl.g.Reg.mu.Unlock()
+			present := rl.g.Reg.Present(old.n)
 			if present {
 				_ = rl.g.Reg.Remove(old.n.ID)
 			}

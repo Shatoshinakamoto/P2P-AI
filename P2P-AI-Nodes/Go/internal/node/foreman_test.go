@@ -13,7 +13,7 @@ import (
 )
 
 // setupForeman is setupTools with "foreman" set as asked.
-func setupForeman(t *testing.T, foreman bool) (*MockGateway, *Node, string) {
+func setupForeman(t *testing.T, foreman bool, extra ...map[string]any) (*MockGateway, *Node, string) {
 	t.Helper()
 	bin := nodeForTests(t)
 	gw := NewMockGateway()
@@ -24,6 +24,11 @@ func setupForeman(t *testing.T, foreman bool) (*MockGateway, *Node, string) {
 		"gateway_public_key_hex": hexStr(gw.Pub), "identity_key_file": filepath.Join(t.TempDir(), "k"), "ollama_url": ol.URL,
 		"status_listen": "", "hardware": map[string]any{"cpu_cores": 4, "ram_gb": 16}, "workspace_root": root, "max_cpu_util_pct": 100,
 		"mcp_host": map[string]any{"enabled": true, "node_path": bin}, "role": "tools", "foreman": foreman}
+	for _, e := range extra { // extra config keys (foreman_guard_test.go)
+		for k, v := range e {
+			cfg[k] = v
+		}
+	}
 	raw, _ := json.Marshal(cfg)
 	c, err := ParseConfig(raw)
 	if err != nil {

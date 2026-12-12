@@ -27,7 +27,8 @@ func (n *Node) servesTools() bool { return n.Cfg.Role != RoleModels }
 func modelCommand(typ string) bool {
 	switch typ {
 	case "run_inference", "embed", "model_info", "load_model", "unload_model", "eval_job", "train_job", "inject_job",
-		"nexus_swarm_grant", "nexus_swarm_revoke": // ADR-038 E10 / E9d (nexus_swarm.go)
+		"nexus_swarm_grant", "nexus_swarm_revoke", // ADR-038 E10 / E9d (nexus_swarm.go)
+		"media_job": // ADR-062 MJ1 (media_job.go)
 		return true
 	}
 	return false

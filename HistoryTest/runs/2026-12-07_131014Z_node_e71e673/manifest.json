@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "00504f256c561cf0d3b6ae9f8b54e975a1a1227161c695a0fab70140ad496606",
+   "size": 1649
+  },
+  "command.txt": {
+   "sha256": "b7da9003b6cd5704bd4f1158083138f13b64682f18e15127535cc11232ffadd3",
+   "size": 122
+  },
+  "environment.md": {
+   "sha256": "00682fad825e67f0330bf55aa552d612fed7c5e387599401c806aae6b45e288e",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "9110e4173c142ccd0afbbb07d3ae1519b47c4824262471af1a3f250b989958e3",
+   "size": 1699
+  },
+  "results/summary.txt": {
+   "sha256": "1e599f3e7f083dd366a954486ed670ab10438e7dcc8c5a3a79ed8580c4be1d40",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "51498e0563edf1e585febeeceb7939fc1c9cbc0a9009417a3a97e990108c8ecd",
+  "run_id": "2026-12-07_130720Z_gateway_e71e673"
+ },
+ "run": {
+  "area": "node",
+  "branch_or_pr": "claude/project-thread-3srx2a",
+  "collected_utc": "",
+  "commit": "e71e6730767a8c681f14778c0328f304bf708215",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T13:10:14Z",
+  "dirty": true,
+  "duration_s": 55.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_131014Z_node_e71e673",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude-thread",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node suite with ADR-062 media jobs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

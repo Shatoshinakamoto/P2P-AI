@@ -491,6 +491,22 @@ if [ -n "${P2P_NODE_COMPOSE_SOCKET:-}" ]; then
     compose_line="  \"compose_socket\": \"$P2P_NODE_COMPOSE_SOCKET\","
 fi
 
+# ---- Offline-lab model broker (ADR-063; docs/features/offline-security-lab.md). The node serves a
+# chat-only model broker on a Unix socket in a shared folder; the offline-lab runner (which has NO
+# network at all) connects to it so a lab engine can use a local model without any network access.
+# SECURITY: opt-in (NIST CM-7), Go node only, fail closed otherwise. The socket path is checked
+# against an allow-list pattern before it is written into node.json (CWE-73, no JSON injection), and
+# the model tag against its own pattern (the Go config re-checks both and forbids "//"; CWE-20).
+lab_infer_socket_line="" lab_infer_model_line=""
+if [ -n "${P2P_NODE_LAB_INFER_SOCKET:-}" ]; then
+    [ "$lang" = "go" ] || die "P2P_NODE_LAB_INFER_SOCKET is supported by the Go node only (P2P_NODE_LANG=go)"
+    check P2P_NODE_LAB_INFER_SOCKET "$P2P_NODE_LAB_INFER_SOCKET" '/[A-Za-z0-9._/-]{1,99}'
+    [ -n "${P2P_NODE_LAB_INFER_MODEL:-}" ] || die "P2P_NODE_LAB_INFER_SOCKET needs P2P_NODE_LAB_INFER_MODEL (the local model the broker answers with)"
+    check P2P_NODE_LAB_INFER_MODEL "$P2P_NODE_LAB_INFER_MODEL" '[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}'
+    lab_infer_socket_line="  \"lab_infer_socket\": \"$P2P_NODE_LAB_INFER_SOCKET\","
+    lab_infer_model_line="  \"lab_infer_model\": \"$P2P_NODE_LAB_INFER_MODEL\","
+fi
+
 # ---- Workspace tools (Go node only, off unless an operator names a Node.js binary).
 mcp_line=""
 if [ -n "${P2P_NODE_MCP_NODE_PATH:-}" ]; then
@@ -629,6 +645,8 @@ umask 077
     if [ -n "$sandbox_line" ]; then printf '%s\n' "$sandbox_line"; fi
     if [ -n "$web_line" ]; then printf '%s\n' "$web_line"; fi
     if [ -n "$compose_line" ]; then printf '%s\n' "$compose_line"; fi
+    if [ -n "$lab_infer_socket_line" ]; then printf '%s\n' "$lab_infer_socket_line"; fi
+    if [ -n "$lab_infer_model_line" ]; then printf '%s\n' "$lab_infer_model_line"; fi
     if [ -n "$mcp_line" ]; then printf '%s\n' "$mcp_line"; fi
     if [ -n "$st_line" ]; then printf '%s\n' "$st_line"; fi
     printf '  "serve_master": %s,\n' "$serve_master"

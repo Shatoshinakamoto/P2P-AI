@@ -18,6 +18,8 @@ package gateway
 //   until-solved-index[:TIER,...] P11-4 (ladder_index.go): after each test result move to the rung with the lowest
 //                                 expected cost per success (Bayesian easy/hard posterior); may climb several rungs or
 //                                 come back down. Opt-in and experimental: its priors are not fitted to real runs yet.
+//   climb-best[:TIER,...]         ADR-052 (climb_best.go): start each task on the per-class best start rung (Beta
+//                                 posteriors from this gateway's own test results), climb like until-solved.
 // Without a tier list the ladder is every configured tier, smallest first (GATEWAY_CLUSTERS order).
 //
 // Security controls:
@@ -60,7 +62,10 @@ type runRoute struct {
 	// P11-4 until-solved-index: priors per rung and failed test results per rung since the last pass (nil otherwise).
 	index     *ladderPriors
 	rungFails []int
-	created   time.Time
+	// ADR-052 climb-best (climb_best.go): the run's task class; best is true for that mode.
+	class   string
+	best    bool
+	created time.Time
 }
 
 var (
@@ -84,7 +89,7 @@ func parseRunRoute(v string, tiersInOrder []string) (routeSpec, []string, bool, 
 	for _, t := range tiersInOrder {
 		known[t] = true
 	}
-	for _, mode := range []string{routeUntilSolved, routeLadderBounce, routeUntilSolvedIndex} {
+	for _, mode := range []string{routeUntilSolved, routeLadderBounce, routeUntilSolvedIndex, routeClimbBest} {
 		if v != mode && !strings.HasPrefix(v, mode+":") {
 			continue
 		}
@@ -160,6 +165,15 @@ func (g *Gateway) rememberRunRoute(id string, r *http.Request) *apiErr {
 		pri := defaultLadderPriors(len(ladder))
 		rr.index, rr.rungFails = &pri, make([]int, len(ladder))
 		rr.rung = indexRung(pri, rr.rungFails)
+	}
+	if v := strings.TrimSpace(r.Header.Get("X-P2P-Route")); ladder != nil &&
+		(v == routeClimbBest || strings.HasPrefix(v, routeClimbBest+":")) {
+		class, ok := parseTaskClass(r.Header.Get("X-P2P-Task-Class"))
+		if !ok { // SECURITY: closed menu; the refusal holds no header text (CWE-20, CWE-117)
+			return newErr(400, "X-P2P-Task-Class must be code, test, docs, research or tool_call", "invalid_request")
+		}
+		rr.best, rr.class = true, class
+		rr.rung = climbBestStart(class, ladder)
 	}
 	runRoutes[id] = rr
 	return nil
@@ -239,12 +253,7 @@ type runHome struct {
 // stickToHomeShard implements NR-6 run stickiness (brainstorm/05 section 4). Shard labels are read under the
 // registry lock (they are written by the shard book under it).
 func (g *Gateway) stickToHomeShard(id string, finals []*Node) []*Node {
-	g.Reg.mu.Lock()
-	shards := make(map[*Node]string, len(finals))
-	for _, n := range finals {
-		shards[n] = n.Shard
-	}
-	g.Reg.mu.Unlock()
+	shards := g.Reg.ShardsOf(finals)
 	runHomesMu.Lock()
 	home, ok := runHomes[id]
 	if !ok {
@@ -310,6 +319,9 @@ func noteRunTestOutcome(id, tool string, failed bool) (tier, dir string) {
 	}
 	if rr.index != nil {
 		return rr.noteIndexOutcome(failed)
+	}
+	if rr.best {
+		return rr.noteClimbBestRun(failed)
 	}
 	if failed {
 		rr.fails++

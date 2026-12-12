@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fddfd87e6f49b3727f5080e20de1bb0f7752165c9b44501e3a65fff02241b7ea",
+   "size": 1424
+  },
+  "command.txt": {
+   "sha256": "f9f1323c4a71850f45ce4ee78f1b4beef9d5d9bd42672158b99a78579748d27a",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "2970956b85a2d21a7201c5b6e80d1e73575ccb6fc8f5f6e8a4901fba59c769f0",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "f28513fccf2ae40030ef5449cc3fce57b06aa9431013b848668408a45bd2fa66",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "92fe955f278a4d6436fe5024aee37cbb3ee9a05da6dd51ea156cad65d35f3da0",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fd005e6fb8d6e8a8f8f0e1e6bb747ed842749a51fd8a95c65deca2723d4a758e",
+  "run_id": "2026-12-07_122535Z_node_59cb2b7"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-3srx2a",
+  "collected_utc": "",
+  "commit": "c96b1012bd7c35dc561ab55ea624b41e97cf3966",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T12:28:19Z",
+  "dirty": false,
+  "duration_s": 177.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_122819Z_gateway_c96b101",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude-thread",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway after merging main (PR 707): ADR-061",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

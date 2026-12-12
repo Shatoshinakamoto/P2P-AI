@@ -434,6 +434,8 @@ type fedMember struct {
 	pub      ed25519.PublicKey
 	memberID string
 	token    string // the enrollment token; SECURITY: never logged or returned (CWE-532)
+	// op signs open hellos with the operator's identity (GATEWAY_FEDERATION_OPERATOR, federation_hub_operator.go).
+	op       *operatorSigner
 	base     string // hub URL without the trailing slash
 	client   *http.Client
 	verifier *fedVerifier
@@ -533,6 +535,9 @@ func newFedMember(g *Gateway) (*fedMember, error) {
 	if c.PublicOffer {
 		m.offer = newOfferSource(g)
 	}
+	if c.FederationOperator == "on" {
+		m.op = g.sharedOperatorSigner()
+	}
 	if st, err := os.Lstat(m.leftFile); err == nil {
 		m.state, m.leftAt = "left", st.ModTime()
 		log.Printf("federation: this gateway left the federation (%s exists); remove that file and restart to join again", m.leftFile)
@@ -630,7 +635,7 @@ const errFedSession = errFed("session_expired")
 
 // call POSTs body to the hub path and returns the status and at most limit bytes of the answer.
 // A transport error is returned as a fixed code; hub text is never logged (CWE-117, CWE-209).
-func (m *fedMember) call(ctx context.Context, path, bearer string, body any, limit int64) (int, []byte, error) {
+func (m *fedMember) call(ctx context.Context, path, bearer string, body any, limit int64, operator ...string) (int, []byte, error) {
 	b, err := json.Marshal(body)
 	if err != nil {
 		return 0, nil, errFed("internal")
@@ -645,6 +650,10 @@ func (m *fedMember) call(ctx context.Context, path, bearer string, body any, lim
 	req.Header.Set("User-Agent", "p2p-gateway-go-member/1")
 	if bearer != "" {
 		req.Header.Set("Authorization", "Bearer "+bearer)
+	}
+	if len(operator) == 1 && operator[0] != "" {
+		// SECURITY: the operator token goes to the hub's hello only; it is never logged (CWE-532).
+		req.Header.Set("X-P2P-Operator", operator[0])
 	}
 	res, err := m.client.Do(req)
 	if err != nil {
@@ -667,11 +676,27 @@ func (m *fedMember) connect(ctx context.Context) error {
 	if _, err := rand.Read(cn); err != nil {
 		return errFed("internal")
 	}
+	opTok := ""
+	if m.op != nil {
+		// A fresh operator token per hello: the hub spends each token id once (federation_hub_operator.go).
+		t, oerr := m.op.tokenFor(ctx, m.g.Cfg.FederationOperatorAudience)
+		if oerr != nil {
+			// SECURITY: fail closed: no open hello without the identity once this is on (CWE-636).
+			return errFed("operator_sign_in")
+		}
+		opTok = t
+	}
 	st, data, err := m.call(ctx, "/v1/member/hello", m.token, Map{"protocol_version": fedProtocolVersion,
 		"identity":         Map{"member_id": m.memberID, "public_key_hex": hex.EncodeToString(m.pub), "key_algorithm": "ed25519"},
-		"client_nonce_hex": hex.EncodeToString(cn), "software": "p2p-gateway-go"}, fedMaxSmallAnswer)
+		"client_nonce_hex": hex.EncodeToString(cn), "software": "p2p-gateway-go"}, fedMaxSmallAnswer, opTok)
 	if err != nil {
 		return err
+	}
+	if st == 403 && strings.Contains(string(data), `"operator_limit"`) {
+		return errFed("operator_limit")
+	}
+	if st == 401 && strings.Contains(string(data), `"operator_required"`) {
+		return errFed("operator_required")
 	}
 	if st == 401 || st == 403 {
 		return errFed("enrollment_refused")

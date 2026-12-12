@@ -36,9 +36,20 @@ the node claims in a fit card and from rates the gateway measures itself. Predic
   an owner-chosen hex id). The gateway binds it to the address the node signed in from, and `inflight` in `T` becomes
   the jobs in flight on every node of that host. A claim can only slow the claimer; another address cannot join a
   host. No new switch: it acts only with `GATEWAY_FIT_ROUTING=on` and a card that names a host.
+* **Signed measured cards** (`fit_signed.go`, added 2026-12-07; nexus-engine RTM-4 / RTM-19). A node may also send
+  `"fit_signed": [{"model": "<tag>", "card": "<card file text>"}]` (at most 8), each a `nexus-fit-card-v1` measured
+  card from `nexus-fit --card measured --sign` (format: nexus-engine `docs/files/fit-cards.md`). With
+  `GATEWAY_FIT_CARD_KEYS` set to the signers the owner trusts, a card that verifies replaces the node's own claim for
+  that model: decode = median over the card's runs of (tokens-1)/(total-ttft), the same integer maths as nexus-fit;
+  prefill = prompt tokens / median TTFT. The admin view shows `source: signed` and `signed_by` (key id). The gateway's
+  own measurements still discount or replace it. Go node: config `fit_signed_cards` (`{"<tag>": "card.json"}`).
+  `GATEWAY_FIT_CARD_MODEL_MATCH` compares the card's `model_sha256` with the digest the node reports for that model:
+  `report` (default) applies the card and shows `model_match` (`match`, `mismatch`, `unknown`) in the admin view;
+  `require` applies only matching cards; `off` skips the check. Ollama reports its manifest digest, not the GGUF
+  file's SHA-256, so its models show `mismatch`; the NEXUS native lane reports the file hash.
 * **Placement in the pipeline.** It runs after engine routing, so an explicit engine policy still narrows first.
 * **Admin view.** `GET /v1/admin/fit` lists per node and model: claimed rates, measured rate and samples, the rate
-  used, its source (`measured`, `card` or `node`) and `discounted`.
+  used, its source (`measured`, `signed`, `card` or `node`), `signed_by` and `discounted`.
 * **Replay.** `engine-replay` ([command](../commands/engine-replay.md)) reports a `fit` policy next to `off` and
   `auto`. It runs the same rule on a fleet's measured speeds, which is the P2P-AI/08 falsifier.
 
@@ -51,9 +62,12 @@ the node claims in a fit card and from rates the gateway measures itself. Predic
 | Malformed or huge cards | Closed shape, at most 64 models, names of at most 200 bytes, decode in (0, 100000], prefill in (0, 10^7]; one bad entry drops the card | CWE-20, CWE-400 |
 | Measurement state growth | At most 1,024 measured models per node | CWE-400 |
 | Leaks | Card fields are never logged; the view is admin-only | CWE-532, NIST AC-3 |
+| Forged or edited signed card | Ed25519 over `NEXUS-FIT-CARD-v1\0` + canonical JSON, only pinned keys (`GATEWAY_FIT_CARD_KEYS`), key id must match the key; integers only, identifier charset, closed key sets, runs 1-64 with 0 <= TTFT <= total <= 1 h, 64 KiB per card, 8 cards; only for models the node offers | NIST SI-7, SC-13, AC-3; CWE-345, CWE-347, CWE-20, CWE-400 |
 
-The card is not signed separately. It travels on the node's authenticated attach session, which is the node-key
-challenge over TLS, and it is treated as a claim. A signed card is a follow-up (see section 6).
+The plain card is not signed separately. It travels on the node's authenticated attach session, which is the
+node-key challenge over TLS, and it is treated as a claim. A signed measured card proves only that a pinned signer
+measured those speeds for some model file on some machine; trusting the signer is the owner's choice, and timing
+still decides.
 
 ## 4. How to use it
 
@@ -70,7 +84,11 @@ challenge over TLS, and it is treated as a claim. A signed card is a follow-up (
    speed. A bad file, a bad mapping or a mapping with no row also stops the start (fail closed). Use about
    `--eta 0.2` until you have measured your own machine: native CPU decode measured about 0.17 to 0.20 of the
    roofline on 2026-12-05.
-3. Watch `GET /v1/admin/fit`. Before switching it on, check the effect with `engine-replay` (the `fit` line).
+3. Optional, signed cards: on the node's machine run `nexus-runtime bench ... --json` a few times and
+   `nexus-fit --card measured --model MODEL.gguf --bench b1.json ... --sign --out card.json`; set the node config
+   `"fit_signed_cards": {"qwen2.5:0.5b": "card.json"}`, and on the gateway `GATEWAY_FIT_CARD_KEYS=<64-hex public key>`
+   (the signer's key, printed by `nexus-fit --verify-card card.json`). A bad card file stops the node at start.
+4. Watch `GET /v1/admin/fit`. Before switching it on, check the effect with `engine-replay` (the `fit` line).
 
 ## 5. Dependencies
 
@@ -79,8 +97,8 @@ Go standard library only. No new module.
 ## 6. Limitations and next steps
 
 * Not built yet:
-  * signed machine/model/measured cards (RTM-4);
-  * the host bandwidth budget `sum B_e r_e <= eta BW` for mixed hosts;
+  * signed `machine` and `model` cards (only `measured` cards are used);
+  * a model-hash match for Ollama models (Ollama's digest is its manifest's, so `require` refuses their cards);
   * power-of-two-choices inside large clusters.
 * Prefill is never measured by the gateway (no per-job prompt timing); the card's prefill claim is scaled down with
   a discounted decode rate.
@@ -96,6 +114,10 @@ Go standard library only. No new module.
 | Order unchanged with `GATEWAY_FIT_ROUTING=on` | Fewer than two candidates, or no rates known in the tier |
 
 ## 8. Test evidence
+
+Model-hash match: `HistoryTest/runs/2026-12-07_230311Z_gateway_a68925e`.
+
+Signed cards: `HistoryTest/runs/2026-12-07_225556Z_gateway_0016d9b` (`fit_signed_test.go` with the nexus-engine sample card, the Go node `TestLoadFitSignedCards`, full gateway and node suites).
 
 Host budget: `HistoryTest/runs/2026-12-07_065451Z_gateway_311338f` (`fit_host_test.go`, the Go node `TestFitHostID`, full gateway and node suites).
 

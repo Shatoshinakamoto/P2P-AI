@@ -141,7 +141,7 @@ type reachRendezvous struct {
 	tokens  map[string]string // token -> gateway id
 	pending map[string]*rvPending
 	nonces  map[string]time.Time
-	rate    map[netip.Addr][]time.Time
+	rate    map[netip.Addr]*rvBudget
 }
 
 // newReachRendezvous returns a rendezvous handler with cfg's limits.
@@ -165,7 +165,7 @@ func newReachRendezvous(cfg rendezvousConfig) *reachRendezvous {
 		cfg.Logf = func(string, ...any) {}
 	}
 	return &reachRendezvous{cfg: cfg, gws: map[string]*rvGateway{}, tokens: map[string]string{}, pending: map[string]*rvPending{},
-		nonces: map[string]time.Time{}, rate: map[netip.Addr][]time.Time{}}
+		nonces: map[string]time.Time{}, rate: map[netip.Addr]*rvBudget{}}
 }
 
 func rvSend(w http.ResponseWriter, status int, body any) {
@@ -310,6 +310,13 @@ func (z *reachRendezvous) register(w http.ResponseWriter, r *http.Request) {
 		"poll_s": int(z.cfg.PollWait / time.Second)})
 }
 
+// registered is the number of live registrations and the limit (operator statistics, reach_stats.go).
+func (z *reachRendezvous) registered() (int, int) {
+	z.mu.Lock()
+	defer z.mu.Unlock()
+	return len(z.gws), z.cfg.MaxGateways
+}
+
 // gatewayOf returns the gateway id of the request's bearer token, or "".
 //
 // SECURITY: the token is 256 random bits, so a lookup cannot be guessed; the found entry is compared again in
@@ -412,25 +419,69 @@ type rvConnect struct {
 	Cands     []string `json:"cands"`
 }
 
+// rvMaxSources bounds the connect-budget map (CWE-770).
+const rvMaxSources = 10000
+
+// rvSourceKey is the key a connect budget counts against: an IPv4 address itself, an IPv6 address's /64 (as the
+// /64's first address). Security: one subscriber's 2^64 addresses are one source (ADR-053 rule 2, CWE-770).
+func rvSourceKey(a netip.Addr) netip.Addr {
+	a = a.Unmap().WithZone("")
+	if a.Is4() {
+		return a
+	}
+	if p, err := a.Prefix(64); err == nil {
+		return p.Addr()
+	}
+	return a
+}
+
+// rvBudget is one source's connect budget: the accepted connects inside the last minute, and when the source last
+// asked at all (accepted or refused), which orders eviction so a refused but still-active source is not the first
+// to lose its state (ADR-053).
+type rvBudget struct {
+	ts   []time.Time
+	seen time.Time
+}
+
+// rvLastUse is a source's last request time in Unix nanoseconds.
+func rvLastUse(b *rvBudget) float64 { return float64(b.seen.UnixNano()) }
+
 // allowConnect is the per-source budget for connect requests (sliding minute).
 func (z *reachRendezvous) allowConnect(src netip.Addr) bool {
 	now := z.cfg.Now()
 	z.mu.Lock()
 	defer z.mu.Unlock()
-	if len(z.rate) > 10000 {
-		z.rate = map[netip.Addr][]time.Time{} // SECURITY: bounded memory; a flood resets budgets, never grows state
+	// SECURITY (ADR-053, P7-S3 Go side, CWE-770, NIST SC-5): an IPv6 /64 counts as one source, and a full map is
+	// never cleared. The old reset at 10,000 sources let one client with fresh addresses wipe every budget at once.
+	// Now sources whose last request is over a minute old go first, then the least recently used eighth.
+	src = rvSourceKey(src)
+	if _, known := z.rate[src]; !known && len(z.rate) >= rvMaxSources {
+		for k, b := range z.rate {
+			if now.Sub(b.seen) >= time.Minute {
+				delete(z.rate, k)
+			}
+		}
+		if len(z.rate) >= rvMaxSources {
+			evictOldest(z.rate, rvLastUse)
+		}
 	}
-	keep := z.rate[src][:0]
-	for _, t := range z.rate[src] {
+	b := z.rate[src]
+	if b == nil {
+		b = &rvBudget{}
+		z.rate[src] = b
+	}
+	b.seen = now
+	keep := b.ts[:0]
+	for _, t := range b.ts {
 		if now.Sub(t) < time.Minute {
 			keep = append(keep, t)
 		}
 	}
 	if len(keep) >= z.cfg.ConnectPerMin {
-		z.rate[src] = keep
+		b.ts = keep
 		return false
 	}
-	z.rate[src] = append(keep, now)
+	b.ts = append(keep, now)
 	return true
 }
 
@@ -442,6 +493,8 @@ func (z *reachRendezvous) connect(w http.ResponseWriter, r *http.Request) {
 	}
 	src := srcAP.Addr().Unmap()
 	if !z.allowConnect(src) {
+		// No gateway id yet (the body is not read); the line feeds the operator's quota-hit count (reach_stats.go).
+		z.cfg.Logf("reach rendezvous kind=connect outcome=refused:rate")
 		rvErr(w, http.StatusTooManyRequests, "rate_limited")
 		return
 	}

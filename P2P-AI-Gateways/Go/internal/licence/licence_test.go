@@ -454,8 +454,8 @@ func permissiveFamily(name string) bool {
 // is non-empty, and no two ids share a row's id. This is the "the registry is the single
 // source" check (page 12 experiment 1).
 func TestRegistryInvariants(t *testing.T) {
-	if got := len(LicenceIds()); got != 25 {
-		t.Fatalf("the registry must have 25 ids, got %d", got)
+	if got := len(LicenceIds()); got != 26 {
+		t.Fatalf("the registry must have 26 ids (25 + ADR-056 mnpl-0.1), got %d", got)
 	}
 	// Every id resolves to itself and has at least one flag, except `unknown`, which has one.
 	for _, id := range LicenceIds() {
@@ -480,6 +480,8 @@ func TestRegistryInvariants(t *testing.T) {
 		FlagCopyleft: true, FlagShareAlike: true, FlagNonCommercial: true,
 		FlagUseRestrictions: true, FlagRail: true, FlagUnknown: true,
 		FlagTestFixture: true, FlagPerVoice: true,
+		// ADR-056 (2026-12-08)
+		FlagNoHost: true, FlagHostIsDist: true, FlagDistillDeriv: true, FlagOutputNaming: true,
 	}
 	for _, id := range LicenceIds() {
 		fs, _ := FlagsOf(id)

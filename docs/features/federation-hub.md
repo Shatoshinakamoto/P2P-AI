@@ -231,6 +231,7 @@ GATEWAY_FEDERATION_HUB_PUBKEY_FILE=/data/federation-hub.pub
 GATEWAY_FEDERATION_HUB_MEMBERS_FILE=/data/federation-members.json
 GATEWAY_FEDERATION_HUB_EXPERIENCE=false    # true: relay experience records between members that opted in (2.5)
 GATEWAY_FEDERATION_HUB_OPEN_CLUSTER=volunteers  # cluster for open-joined members (2.6); none = no cluster
+GATEWAY_FEDERATION_HUB_OPERATOR=off          # on: open joins need a signed-in operator, capped per person (operator-identity-and-limits.md 4.2)
 GATEWAY_TLS_CERT=/run/secrets/tls.crt      # also used by the member listener
 GATEWAY_TLS_KEY=/run/secrets/tls.key
 ```

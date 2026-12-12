@@ -73,12 +73,19 @@ type job struct {
 	// node is the serving node's name, kept in memory only for the opt-in rating feed (feedback.go). Never
 	// shown to the job's owner (CWE-200).
 	node string
+	// Nexus is what a NEXUS node reported about the answer (nexus_receipts.go, ADR-061 NI1): {original, packed,
+	// saved, receipt}, validated; nil for other nodes. Shown to the job's own key only.
+	Nexus Map
 }
 
 func (j *job) pub() Map {
-	return Map{"id": j.ID, "state": j.State, "stage": j.Stage, "progress": math.Round(j.Progress*1000) / 1000,
+	m := Map{"id": j.ID, "state": j.State, "stage": j.Stage, "progress": math.Round(j.Progress*1000) / 1000,
 		"eta_s": math.Round(j.EtaS*100) / 100, "tier": j.Tier, "model": j.Model, "bytes_raw": j.BytesRaw, "bytes_sent": j.BytesSent,
 		"trust": j.Trust, "engine": j.ModelEngine} // engine: the kind only ("nexus-proxy", "ollama" or ""), never a node (CWE-200)
+	if j.Nexus != nil {
+		m["nexus"] = copyNexusMap(j.Nexus) // ADR-061 NI1: the answer's NEXUS receipt (no node identity)
+	}
+	return m
 }
 
 // Gateway is the server.
@@ -87,6 +94,8 @@ type Gateway struct {
 	acctHomes       []acctHome       // trusted account services (accounts_accept.go); empty unless GATEWAY_ACCOUNTS_ACCEPT=on
 	acct            acctLive         // the hub-announced home and revocations (accounts_accept.go, phase A2b)
 	rv              *reachRendezvous // /v1/reach/* (reach_rendezvous.go); nil unless GATEWAY_REACH_RENDEZVOUS=on
+	commons         *embodiedCommons // /v1/embodied/* (embodied_commons.go); nil unless GATEWAY_EMBODIED_COMMONS=on
+	toolShares      *shareStore      // /v1/tool-shares/* (tool_share.go); nil unless GATEWAY_TOOL_SHARES=on
 	shares          *settingsShares  // /v1/settings-shares/* (settings_shares.go); nil unless GATEWAY_SETTINGS_SHARES is open or keys
 	audit           auditLog         // admin changes and refused admin requests (admin_observe.go)
 	adminLogAt      atomic.Int64     // last Redis admin-history log line (shared_admin.go)
@@ -106,8 +115,12 @@ type Gateway struct {
 	signKey         []byte
 	mu              sync.Mutex
 	jobs            map[string]*job
-	scheds          *scheduleStore // scheduled prompts (schedules.go); nil unless GATEWAY_SCHEDULES
-	feedback        *feedbackStore // shared ratings (feedback.go); nil unless GATEWAY_FEEDBACK
+	scheds          *scheduleStore         // scheduled prompts (schedules.go); nil unless GATEWAY_SCHEDULES
+	feedback        *feedbackStore         // shared ratings (feedback.go); nil unless GATEWAY_FEEDBACK
+	nexusSaved      map[string]*nexusMonth // per-key NEXUS tokens saved this month (nexus_receipts.go), under mu
+	memory          *chatMemoryStore       // sealed per-key chat memories (chat_memory.go); nil unless GATEWAY_CHAT_MEMORY
+	media           *mediaJobs             // media generation jobs (media_jobs.go, ADR-062); routes answer media_off unless GATEWAY_MEDIA
+	labs            *labStore              // offline security labs (labs.go, ADR-063); nil unless GATEWAY_OFFLINE_LAB=on
 	jobOrder        []string
 	// jobPauseUntil (unix nanoseconds) skips shared job-status writes for a few seconds
 	// after one fails, so a Redis outage costs one timeout per window, not three per request.
@@ -174,11 +187,20 @@ type Gateway struct {
 	fed *fedMember
 	// disc advertises this gateway to discovery directories (discovery_advertise.go); nil when off.
 	disc *discovery
+	// opSigner is the one operator signer (NR-18), made by sharedOperatorSigner; nil when no feature uses it.
+	opSigner *operatorSigner
+	opOnce   sync.Once
+	// channels is the chat channel bridge (channels.go); nil unless GATEWAY_CHANNELS=on.
+	channels *channelBridge
 	// hub is the federation hub (federation_hub.go), nil unless GATEWAY_FEDERATION_HUB=on.
 	hub  *fedHub
 	stop chan struct{}
+	ext  *extState // ADR-051 RS-1 extensions a private build registered (ext_routes.go); nil in the public build
 	// relayOfferURL is the pinned URL of this gateway's volunteer relay ("" when off; reach_relay_offer.go).
 	relayOfferURL string
+	// reachStats counts the relay's and rendezvous's own log lines for GET /v1/admin/reach/stats (reach_stats.go);
+	// nil when neither service is on.
+	reachStats *reachStats
 	// lanCache holds the signed advert served on the node port for LAN discovery (discovery_lan.go).
 	lanCache lanAdvertCache
 	handler  http.Handler
@@ -204,7 +226,8 @@ type Gateway struct {
 func New(cfg Config) *Gateway {
 	g := &Gateway{Cfg: cfg, jobs: map[string]*job{}, keyIn: map[string]int{}, avgStageS: 2, started: time.Now(), stop: make(chan struct{}), metrics: newMetrics(), log: slog.Default()}
 	g.tracer = newTracer(cfg, g.log)
-	g.Cfg.flowDefaults() // flow ceilings (flow_api.go); once here so handlers only read g.Cfg
+	g.initExt(extRegistered()) // ADR-051 RS-1: freeze package ext and mount a private build's extensions
+	g.Cfg.flowDefaults()       // flow ceilings (flow_api.go); once here so handlers only read g.Cfg
 	if p := cfg.Fabric.RoutingSetupFile; p != "" {
 		// Validate already loaded it once; a file changed since then is refused here too (fail closed).
 		st, err := loadRoutingStore(p)
@@ -260,6 +283,16 @@ func New(cfg Config) *Gateway {
 		} else if err := g.initSchedules(); err != nil {
 			// SECURITY: fail closed on a damaged schedule file or a key that does not open it (CWE-636).
 			g.initErr = fmt.Errorf("schedules: %w", err)
+		} else if err := g.initChatMemory(); err != nil {
+			// SECURITY: fail closed on a chat-memory key that cannot be read (CWE-636).
+			g.initErr = fmt.Errorf("chat memory: %w", err)
+		} else if err := g.initChannels(); err != nil {
+			// SECURITY: fail closed on a damaged links file or an unreadable bot token (CWE-636).
+			g.initErr = fmt.Errorf("channels: %w", err)
+		}
+		g.media = newMediaJobs() // ADR-062: the table exists always; the routes answer media_off unless GATEWAY_MEDIA
+		if cfg.OfflineLab == "on" {
+			g.labs = newLabStore() // ADR-063 offline security labs (labs.go)
 		}
 		if cfg.MCPEndpoint {
 			g.mcp = newMCPStore() // sessions live in memory only (mcp_endpoint.go)
@@ -295,6 +328,13 @@ func New(cfg Config) *Gateway {
 		KVRatio: cfg.KVCacheRatio, DefaultCtx: cfg.DefaultContextTokens}
 	g.Reg.nodeTrust = cfg.nodeTrustLevel() // level of Redis node records written before trust levels
 	g.Reg.EnableAutoClusters(cfg.Fabric)   // GATEWAY_AUTO_CLUSTERS (autocluster.go); no-op when off
+	// ADR-048 / 049 / 050 opt-in runtime routing (runtime_routing.go); all off by default.
+	g.Reg.rt = cfg.Runtime
+	if cfg.Runtime.PrefixAffinity {
+		if g.Reg.prefix = newPrefixIndex(cfg.Runtime.PrefixEntries); g.Reg.prefix == nil && g.initErr == nil {
+			g.initErr = fmt.Errorf("prefix affinity: no random salt available")
+		}
+	}
 	g.Reg.repCfg = ReputationConfig{On: cfg.Reputation, HalfLifeSec: cfg.ReputationHalfLifeDays * 86400,
 		Threshold: cfg.ReputationQuarantine, File: cfg.ReputationFile}
 	// SECURITY: an unreadable or invalid reputation file stops start-up (CWE-636), like the approvals file.
@@ -507,6 +547,23 @@ func New(cfg Config) *Gateway {
 			log.Printf("federation hub on (hub_id=%s hub_public_key_hex=%s)", h.hubID, hex.EncodeToString(h.pub))
 		}
 	}
+	if cfg.Fabric.embodiedCommonsOn() {
+		// EMB-40..42 skill and atlas commons of the embodied network (embodied_commons.go).
+		c, err := newEmbodiedCommons(cfg.Fabric.EmbodiedCommonsDir, cfg.Fabric.EmbodiedWarnK)
+		if err != nil {
+			if g.initErr == nil {
+				g.initErr = fmt.Errorf("embodied commons (GATEWAY_EMBODIED_COMMONS_DIR): %w", err)
+			}
+		} else {
+			g.commons = c
+			log.Printf("embodied commons on (GATEWAY_EMBODIED_COMMONS=on)")
+		}
+	}
+	if cfg.Fabric.toolSharesOn() {
+		// N6 tool shares: a signed-in desktop lends its own MCP tools to agent runs in its projects (tool_share.go).
+		g.toolShares = newShareStore()
+		log.Printf("tool shares on (GATEWAY_TOOL_SHARES=on)")
+	}
 	if cfg.SettingsShares == "open" || cfg.SettingsShares == "keys" {
 		// NEXUS settings share codes: end-to-end encrypted blobs only, capped (settings_shares.go); kept on disk
 		// across restarts when GATEWAY_SETTINGS_SHARES_DIR is set.
@@ -525,9 +582,12 @@ func New(cfg Config) *Gateway {
 			log.Printf("settings shares relay on (mode %s, memory only)", cfg.SettingsShares)
 		}
 	}
+	if cfg.ReachRendezvous == "on" || cfg.ReachRelayOffer == "on" {
+		g.reachStats = newReachStats() // operator statistics (reach_stats.go): counts of the services' own log lines
+	}
 	if cfg.ReachRendezvous == "on" {
 		// ADR-026 phase 3b: hole-punch signaling for gateways behind NAT; logs carry ids, never addresses (CWE-532).
-		g.rv = newReachRendezvous(rendezvousConfig{MaxGateways: cfg.ReachRendezvousMax, Host: cfg.ReachRendezvousHost, Logf: log.Printf})
+		g.rv = newReachRendezvous(rendezvousConfig{MaxGateways: cfg.ReachRendezvousMax, Host: cfg.ReachRendezvousHost, Logf: g.reachStats.logf})
 		log.Printf("reach rendezvous on (/v1/reach/*)")
 	}
 	if cfg.DiscoveryAdvertise == "on" || cfg.DiscoveryLAN == "on" {
@@ -773,6 +833,9 @@ func (g *Gateway) Close() {
 	if g.scheds != nil {
 		g.scheds.close() // stops the schedule clock and cancels scheduled runs in flight (schedules.go)
 	}
+	if g.channels != nil {
+		g.channels.close() // stops the Telegram poll and waits for channel answers in flight (channels.go)
+	}
 	if g.missions != nil {
 		g.missions.close() // stops the clock and any cycle in flight, then saves
 	}
@@ -898,14 +961,7 @@ func (g *Gateway) syncLoop() {
 
 // RefreshLocal updates the static local-Ollama node's model list.
 func (g *Gateway) RefreshLocal() {
-	g.Reg.mu.Lock()
-	var statics []*Node
-	for _, n := range g.Reg.Nodes {
-		if n.IsStatic {
-			statics = append(statics, n)
-		}
-	}
-	g.Reg.mu.Unlock()
+	statics := g.Reg.StaticNodes()
 	for _, n := range statics {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		req, _ := http.NewRequestWithContext(ctx, "GET", n.Endpoint+"/api/tags", nil)
@@ -928,9 +984,7 @@ func (g *Gateway) RefreshLocal() {
 					}
 				}
 				_ = g.Reg.Heartbeat(n, names) // static node: local only, cannot fail
-				g.Reg.mu.Lock()
-				n.Digests = digests
-				g.Reg.mu.Unlock()
+				g.Reg.SetDigests(n, digests)
 			}
 			resp.Body.Close()
 		}
@@ -1017,7 +1071,7 @@ func (g *Gateway) handle(rw http.ResponseWriter, r *http.Request) {
 		fail(e)
 		return
 	}
-	if ok, ra := g.ipLimit.Allow(ip, 0, 0); !ok { // pre-auth flood protection (NIST SC-5)
+	if ok, ra := g.ipLimit.Allow(rateKey(ip), 0, 0); !ok { // pre-auth flood protection (NIST SC-5); SECURITY: an IPv6 /64 is one source (ADR-053)
 		e := newErr(429, "rate limit exceeded", "rate_limit_exceeded")
 		e.retry = ra
 		fail(e)
@@ -1193,6 +1247,10 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 	if handled, e := g.adminUIRoute(w, r, ip); handled {
 		return e
 	}
+	// ADR-051 RS-1: /v1/ext/ and /v1/admin/ext/ routes of a private build (ext_routes.go); 404 in the public build.
+	if handled, e := g.extRoute(w, r, ip); handled {
+		return e
+	}
 	// Catalog, model metadata, completions, embeddings and pull live in their own files
 	// (api_models.go, api_completions.go, api_embeddings.go, api_pull.go).
 	if e, handled := g.routeAPI(w, r, ip); handled {
@@ -1206,21 +1264,35 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 	if handled, e := g.scheduleRoute(w, r, ip); handled {
 		return e
 	}
+	// Chat channels (channels.go, PRV-23m H3): keyed link routes plus the signed Slack and Discord webhooks.
+	if handled, e := g.channelRoute(w, r, ip); handled {
+		return e
+	}
 	if handled, e := g.feedbackRoute(w, r, ip); handled {
 		return e
+	}
+	// Optional sealed chat memories (chat_memory.go, ADR-061 C3 B) and the admin NEXUS receipts list (C1 B).
+	if handled, e := g.memoryRoute(w, r, ip); handled {
+		return e
+	}
+	// ADR-062 media generation jobs (media_jobs.go); 404 media_off unless GATEWAY_MEDIA=on.
+	if handled, e := g.mediaRoute(w, r, ip); handled {
+		return e
+	}
+	if r.URL.Path == "/v1/admin/nexus/receipts" {
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		if r.Method != http.MethodGet {
+			return newErr(405, "method not allowed", "method_not_allowed")
+		}
+		return g.nexusReceiptsAdmin(w)
 	}
 	switch {
 	case m == "GET" && p == "/metrics":
 		return g.serveMetrics(w, r, ip)
 	case m == "GET" && p == "/health":
-		n := 0
-		g.Reg.mu.Lock()
-		for _, x := range g.Reg.Nodes {
-			if g.Reg.online(x) {
-				n++
-			}
-		}
-		g.Reg.mu.Unlock()
+		n, _ := g.Reg.NodeCounts()
 		return ok(w, Map{"status": "ok", "nodes_online": n})
 	case m == "GET" && p == "/v1/probe":
 		// Unauthenticated by design (a node probes before it has any credential); the pre-auth IP
@@ -1233,6 +1305,12 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return ok(w, out)
+	case (m == "PUT" || m == "DELETE") && p == "/v1/admin/discovery/operator":
+		// NR-18 follow-up: the desktop's "Sign this gateway in" stores the operator refresh token here (admin only).
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		return g.discoveryOperatorAdmin(w, r)
 	case m == "GET" && p == "/v1/admin/discovery":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e
@@ -1308,6 +1386,10 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleExperience(w, r, ip)
 	case isSelfTrainRoute(p):
 		return g.handleSelfTrain(w, r, ip)
+	case isEmbodiedRoute(p):
+		return g.handleEmbodied(w, r, ip)
+	case isToolShareRoute(p):
+		return g.handleToolShares(w, r, ip)
 	case isMissionRoute(p):
 		return g.handleMissions(w, r, ip)
 	case p == "/v1/projects" || strings.HasPrefix(p, "/v1/projects/") || strings.HasPrefix(p, "/v1/sessions/"):
@@ -1316,6 +1398,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleInject(w, r, ip) // ADR-039 M9 injection relay (routing_inject.go); own key check inside
 	case p == "/v1/agents/runs" || strings.HasPrefix(p, "/v1/agents/runs/") || p == "/v1/agents/bundles":
 		return g.handleAgentRuns(w, r, ip)
+	case p == "/v1/admin/reach/stats":
+		return g.handleReachStats(w, r) // ADR-026 5b operator statistics (reach_stats.go); adminGuard checked the key
 	case p == "/v1/admin/fit":
 		return g.handleFitView(w, r) // NR-15 (fit_routing.go); adminGuard already checked the key
 	case p == masterGrantsRoute || p == masterGrantsRoute+"/revoke":
@@ -1362,6 +1446,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 
 	case m == "POST" && p == "/v1/runs":
 		return g.runs(w, r, ip)
+	case m == "POST" && p == "/v1/labs":
+		return g.handleLabs(w, r, ip) // ADR-063 offline security labs (labs.go); 404 unless GATEWAY_OFFLINE_LAB=on
 	case m == "POST" && p == "/v1/nexus/sweep":
 		return g.nexusSweep(w, r, ip) // ADR-038 E9a sweep jobs (nexus_sweep.go); 404 unless GATEWAY_NEXUS_SWEEP=on
 	case m == "POST" && p == "/v1/nexus/council":
@@ -1374,6 +1460,14 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return ok(w, g.Status())
+	case m == "GET" && p == "/v1/admin/recommend":
+		// Auto mode's "which model should this machine run?" answer (brainstorm 02 §4, 15):
+		// a pure function of the catalog, the machine's usable memory and the licence policy.
+		// It never loads, downloads or changes state; admin-only like every other admin route.
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		return g.handleRecommend(w, r, ip)
 	case m == "POST" && p == "/v1/admin/scheduler/explain":
 		// Dry run of a placement: every candidate's score breakdown and every excluded node
 		// with the reason. Reserves nothing.
@@ -1450,6 +1544,23 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		name, _ := b["node"].(string)
 		state, _ := b["state"].(string)
+		// An attached (NEXUS / Go) node may be named by its peer_id instead (desktop redesign, 2026-12-08): the
+		// gateway resolves it to the registry name it routes under. Exactly one of node and peer_id.
+		if pid, has := b["peer_id"]; has {
+			ps, _ := pid.(string)
+			// SECURITY: strict 40-hex pattern before any lookup (CWE-20).
+			if name != "" || !peerIDRe.MatchString(ps) {
+				return newErr(400, "give either node or peer_id (40 lowercase hex characters)", "invalid_request")
+			}
+			if g.attach == nil {
+				return newErr(404, "node not found", "not_found")
+			}
+			rn, known := g.attach.nameOfPeer(ps)
+			if !known {
+				return newErr(404, "node not found", "not_found")
+			}
+			name = rn
+		}
 		// SECURITY: closed set of states and the node-name allow-list (CWE-20).
 		if !nameRe.MatchString(name) || (state != StateDraining && state != StateQuarantined && state != StateReady) {
 			return newErr(400, "node must be a node name and state one of draining, quarantined, ready", "invalid_request")
@@ -1663,7 +1774,14 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if g.attach == nil {
 			return newErr(404, "node attachment is off", "not_found")
 		}
-		return ok(w, g.attach.adminNodes())
+		out := g.attach.adminNodes()
+		// The operator's drain/quarantine override per routed node ("" = none; POST /v1/admin/nodes/state).
+		for _, n := range out["nodes"].([]Map) {
+			if st := g.Reg.AdminStateOf(n["node_name"].(string)); st != "" {
+				n["admin_state"] = st
+			}
+		}
+		return ok(w, out)
 	case m == "POST" && p == "/v1/admin/nodes/approve":
 		k, e := g.auth(ip, r, true)
 		if e != nil {
@@ -1711,6 +1829,9 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return ok(w, out)
+	case m == "POST" && p == nxmPlansRoute:
+		// NR-21: a signed plan from the .nxm slices attached nodes advertise (nxm_plans.go; GATEWAY_NXM_PLANS).
+		return g.adminAutoPlan(w, r, ip)
 	case m == "GET" && p == "/v1/admin/plans/key":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e
@@ -1775,6 +1896,7 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		r := g.Keys.Report(k.ID)
+		g.nexusUsage(k.ID, r) // ADR-061 NI1: this key's NEXUS savings this month
 		// SECURITY: a key sees only its own credits (CWE-359).
 		if c := g.creditsView(k.ID); c != nil {
 			r["credits"] = c
@@ -1920,38 +2042,37 @@ func (g *Gateway) peerCapabilities(k *APIKey, withSandbox bool) Map {
 	if withSandbox && g.attach != nil {
 		sandboxes = g.attach.sandboxListings() // taken before Reg.mu: the two locks are never held together
 	}
-	g.Reg.mu.Lock()
 	data := []Map{}
-	now := g.Reg.clock()
-	for _, n := range g.Reg.Nodes {
-		// SECURITY: scheduler node state, not the old "fewer than three failures" rule,
-		// which no longer quarantines a node.
-		if !g.Reg.inServiceLocked(n, now) {
-			continue
-		}
-		models := []string{}
-		for _, m := range n.Models {
-			// SECURITY: under the catalog, unlisted models and other digests are not offered;
-			// a model-limited key sees only the models it may use.
-			if k.MayUse(m) && g.Reg.catalogReasonLocked(n, m) == "" {
-				models = append(models, m)
+	g.Reg.View(func(v RegView) { // ADR-051 R-1: one locked, consistent read
+		for _, n := range v.Nodes() {
+			// SECURITY: scheduler node state, not the old "fewer than three failures" rule,
+			// which no longer quarantines a node.
+			if !v.InService(n) {
+				continue
 			}
-		}
-		var plat any
-		if n.Platform != nil {
-			plat = n.Platform
-		}
-		entry := Map{"name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "models": models, "platform": plat}
-		if withSandbox {
-			var sb any
-			if l := sandboxes[n.Name]; l != nil {
-				sb = l
+			models := []string{}
+			for _, m := range n.Models {
+				// SECURITY: under the catalog, unlisted models and other digests are not offered;
+				// a model-limited key sees only the models it may use.
+				if k.MayUse(m) && v.CatalogReason(n, m) == "" {
+					models = append(models, m)
+				}
 			}
-			entry["sandbox"] = sb
+			var plat any
+			if n.Platform != nil {
+				plat = n.Platform
+			}
+			entry := Map{"name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "models": models, "platform": plat}
+			if withSandbox {
+				var sb any
+				if l := sandboxes[n.Name]; l != nil {
+					sb = l
+				}
+				entry["sandbox"] = sb
+			}
+			data = append(data, entry)
 		}
-		data = append(data, entry)
-	}
-	g.Reg.mu.Unlock()
+	})
 	sort.Slice(data, func(i, j int) bool { return data[i]["name"].(string) < data[j]["name"].(string) })
 	return Map{"object": "list", "capabilities_version": platformVersion, "data": data}
 }
@@ -1959,39 +2080,39 @@ func (g *Gateway) peerCapabilities(k *APIKey, withSandbox bool) Map {
 // Status is the admin status document.
 func (g *Gateway) Status() Map {
 	nodes := []Map{}
-	g.Reg.mu.Lock()
-	for _, n := range g.Reg.Nodes {
-		// ram_gb and cpu_cores are the values routing uses: for an attached node under approval
-		// (node_approval.go) they are already capped at the approved limits.
-		e := Map{"id": n.ID, "name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "trust": n.Trust().String(), "vram_gb": n.VRAMGB,
-			"ram_gb": n.RAMGB, "cpu_cores": n.CPUCores, "online": g.Reg.online(n), "inflight": n.Inflight, "last_seen_s": math.Round((MonoClock()-n.LastSeen)*10) / 10, "models": nonNil(n.Models)}
-		if len(n.StageEngines) > 0 {
-			e["stage_engines"] = n.StageEngines // ADR-038 E5 (sharded_pipelines.go)
-		}
-		if n.ModelEngine != "" {
-			e["model_engine"] = n.ModelEngine // ADR-038 E1 (node_model_engine.go)
-			if n.NexusVersion != "" {
-				e["nexus_version"] = n.NexusVersion
+	g.Reg.View(func(v RegView) { // ADR-051 R-1: one locked, consistent read
+		for _, n := range v.Nodes() {
+			// ram_gb and cpu_cores are the values routing uses: for an attached node under approval
+			// (node_approval.go) they are already capped at the approved limits.
+			e := Map{"id": n.ID, "name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "trust": n.Trust().String(), "vram_gb": n.VRAMGB,
+				"ram_gb": n.RAMGB, "cpu_cores": n.CPUCores, "online": v.Online(n), "inflight": n.Inflight, "last_seen_s": math.Round((MonoClock()-n.LastSeen)*10) / 10, "models": nonNil(n.Models)}
+			if len(n.StageEngines) > 0 {
+				e["stage_engines"] = n.StageEngines // ADR-038 E5 (sharded_pipelines.go)
 			}
-			if len(n.NexusParity) > 0 {
-				e["nexus_parity_models"] = n.NexusParity // ADR-038 E3, confirmed by the gateway's list (nexus_parity.go)
+			if n.ModelEngine != "" {
+				e["model_engine"] = n.ModelEngine // ADR-038 E1 (node_model_engine.go)
+				if n.NexusVersion != "" {
+					e["nexus_version"] = n.NexusVersion
+				}
+				if len(n.NexusParity) > 0 {
+					e["nexus_parity_models"] = n.NexusParity // ADR-038 E3, confirmed by the gateway's list (nexus_parity.go)
+				}
+				if len(n.NexusFeatures) > 0 {
+					e["nexus_features"] = n.NexusFeatures // ADR-054 C3, allow-listed (node_model_engine.go)
+				}
 			}
-			if len(n.NexusFeatures) > 0 {
-				e["nexus_features"] = n.NexusFeatures // ADR-054 C3, allow-listed (node_model_engine.go)
+			// engine lanes, pool and automatic cluster (engine_lanes.go, autocluster.go)
+			e["engine_lanes"], e["engine_pool"] = laneKinds(n.lanesOrLegacy()), n.EnginePool()
+			if n.Shard != "" {
+				e["shard"] = n.Shard
 			}
+			// state, per-device reserved/free memory, resident models, measured speed (scheduler.go)
+			for k, v := range v.SchedStatus(n) {
+				e[k] = v
+			}
+			nodes = append(nodes, e)
 		}
-		// engine lanes, pool and automatic cluster (engine_lanes.go, autocluster.go)
-		e["engine_lanes"], e["engine_pool"] = laneKinds(n.lanesOrLegacy()), n.EnginePool()
-		if n.Shard != "" {
-			e["shard"] = n.Shard
-		}
-		// state, per-device reserved/free memory, resident models, measured speed (scheduler.go)
-		for k, v := range g.Reg.schedStatusLocked(n) {
-			e[k] = v
-		}
-		nodes = append(nodes, e)
-	}
-	g.Reg.mu.Unlock()
+	})
 	c := g.Cfg
 	return Map{
 		"gateway": Map{"version": Version, "routing_mode": c.RoutingMode, "uptime_s": int(time.Since(g.started).Seconds()),
@@ -2131,7 +2252,10 @@ type Canon struct {
 	// narrows the planned nodes to the combo's pool and tiers, onUsage counts tokens against its budget. SECURITY:
 	// gateway-built, never read from a client body; the filter can only drop or reorder nodes (NIST AC-4).
 	routeFilter func([]*Node) []*Node
-	onUsage     func(prompt, completion int)
+	// rtHints caches the request's runtime routing hints (runtime_routing.go routeHintsFor): prefix hashes are
+	// computed once per request even when plan runs again after a node fault.
+	rtHints *routeHints
+	onUsage func(prompt, completion int)
 	// nexusInject is the client's "nexus_inject": true; it does nothing unless a combo of the nexus setup with
 	// inject_relay on takes the request (routing_combos.go). injectSID is the gateway's relay session for one try
 	// (routing_inject.go); gateway-built only, sent to the node inside the signed command.
@@ -2497,7 +2621,8 @@ func (g *Gateway) plan(c *Canon, mode, clusterHdr string, trust Trust) (finals, 
 	kv := g.Reg.KVExtraGB(need, contextTokens(c.Options))
 	// Requirements filter before tier planning, so every stage of a tiered request (pre and
 	// final) runs on a peer that meets them.
-	cands := meetsAll(g.Reg.CandidatesKV(c.Model, need, kv, trust), c.Requirements)
+	// ADR-048 / 049 / 050 (runtime_routing.go): opt-in hints only reorder; nil when every switch is off.
+	cands := meetsAll(g.Reg.CandidatesHint(c.Model, need, kv, trust, g.routeHintsFor(c)), c.Requirements)
 	// Licence filter: when the gateway resolved a requirement for this request, keep only
 	// nodes whose declared model licence meets it (page 12 §3.2, internal/licence.go
 	// Evaluate). The decision is per model, not per node, so the filter is idempotent.
@@ -2509,6 +2634,10 @@ func (g *Gateway) plan(c *Canon, mode, clusterHdr string, trust Trust) (finals, 
 		if c.LicenceOutcome != "" {
 			return nil, nil // no node meets the licence requirement: fail closed, no lower-level fallback
 		}
+	} else if r := g.licenceServingReason(c.Model); r != "" {
+		// ADR-056 L0 for requests without a licence constraint: a no-host model is never served on a shared network.
+		c.LicenceOutcome = r
+		return nil, nil
 	}
 	if len(c.Tools) > 0 {
 		// SECURITY: a request with tools goes to a NEXUS Engine node only when its proxy declared tool-calls-out, so
@@ -2594,12 +2723,12 @@ func (g *Gateway) licenceFilterLocked(c *Canon, ns []*Node) ([]*Node, string) {
 // declaration means "unknown". SECURITY: unknown is never defaulted to permissive (CWE-863).
 func (g *Gateway) licenceReasonLocked(c *Canon, n *Node) string {
 	if c.Licence == nil {
-		return ""
+		return g.licenceServingReason(c.Model) // ADR-056 L0 only (licence_facts.go)
 	}
-	declared := ""
+	// ADR-056 P1: catalogue first, then the reviewed facts file (licence_facts.go); the manifest is catalogue-only.
+	declared := g.declaredLicence(c.Model)
 	var manifest []licence.ManifestUnit
 	if m, ok := g.Reg.catalog.Lookup(c.Model); ok {
-		declared = m.Licence
 		manifest = m.Manifest
 	}
 	// LIC-7b: with no catalogue licence, an operator-trusted node's attestation bound to the pinned digest may fill
@@ -2618,7 +2747,10 @@ func (g *Gateway) licenceReasonLocked(c *Canon, n *Node) string {
 	// silently dropping units (CWE-20/CWE-863).
 	// LIC-10: optional units may be left out only on a node that promised to load without them.
 	allowPartial := g.Cfg.LicencePools && n.LicencePools
-	d, refused := licence.EvaluateLaneOnePool(c.Model, declared, "", manifest, *c.Licence, c.LicenceAccepted, allowPartial)
+	// ADR-056 L0: the gateway, not the request, says whether this is a shared network (no request field reaches it).
+	req := *c.Licence
+	req.SharedNetwork = g.Cfg.LicenceFacts.SharedNetwork
+	d, refused := licence.EvaluateLaneOnePool(c.Model, declared, "", manifest, req, c.LicenceAccepted, allowPartial)
 	if !refused && d.Outcome == licence.Routed && len(d.ExcludedUnits) > 0 {
 		// The list depends only on the catalogue and the request, so every pool node gets the same one.
 		c.LicencePoolExclude = d.ExcludedUnits
@@ -2675,6 +2807,9 @@ func rankLicenceReason(reason string) int {
 // D31 adds licence_pool_denied (model ok, runtime unit not acceptable); other licence
 // refusals keep the existing licence_denied code for backward compatibility.
 func licenceErrorCode(reason string) string {
+	if reason == licence.ServingReason(licence.LicenceMNPL, true) { // ADR-056 L0
+		return "licence_conflict"
+	}
 	if strings.HasPrefix(reason, "runtime manifest unit ") || reason == "a required runtime dataset/component/pool unit is not licence-compatible" || reason == "runtime licence manifest exceeds the size limit" {
 		return "licence_pool_denied"
 	}
@@ -2812,7 +2947,8 @@ func (g *Gateway) acquire(n *Node, body Map) *NodeLease {
 	need := ModelVRAMGB(model, g.Cfg.ModelVRAMGB)
 	opts, _ := body["options"].(Map)
 	// SECURITY: the reservation includes the request's extra context memory (CWE-770).
-	l, ok := g.Reg.AcquireKV(n, model, need, g.Reg.KVExtraGB(need, contextTokens(opts)))
+	// GATEWAY_KV_EXACT=on uses the model's reported KV bytes per token, as planning did (runtime_routing.go).
+	l, ok := g.Reg.AcquireKV(n, model, need, g.Reg.KVExtraGBFor(model, need, contextTokens(opts)))
 	if !ok {
 		return nil
 	}
@@ -2963,7 +3099,9 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 		}
 		g.Reg.Release(l, genStats(out))
 		g.observeNodeStats(n, out)
+		g.notePrefix(ctx, n) // ADR-050 prefix affinity, opt-in
 		g.served(j, l)
+		g.noteNexus(j, n, body, out)                                             // ADR-061 NI1: the answer's NEXUS receipt
 		noteRunNode(ctx, n, out)                                                 // agent-run node affinity (run_affinity.go, P11-2)
 		g.afterPublicAnswer(ctx, n, body, out)                                   // canary and duplicate checks (rank 9b)
 		g.creditServed(n, body, out, ctx.Value(noChecksKey{}) != nil)            // contributor credits (rank 9c)
@@ -3072,6 +3210,8 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 			o.StartSeconds = firstChunk // measured here, so the scheduler can rank nodes by how soon they start
 			g.Reg.Release(l, o)
 			g.observeNodeStats(n, final)
+			g.notePrefix(ctx, n)                                            // ADR-050 prefix affinity, opt-in
+			g.noteNexus(j, n, body, final)                                  // ADR-061 NI1: the answer's NEXUS receipt
 			g.afterPublicAnswer(ctx, n, body, nil)                          // canary check (rank 9b); streams are not duplicated
 			g.creditServed(n, body, final, ctx.Value(noChecksKey{}) != nil) // contributor credits (rank 9c)
 			return nil
@@ -3117,6 +3257,7 @@ func (g *Gateway) setJobState(j *job, state string) {
 	snap, node := *j, j.node
 	g.mu.Unlock()
 	g.saveJob(j)
+	g.extJobDone(snap) // ADR-051 RS-1 read-only hooks (ext_routes.go); a no-op in the public build
 	if state == "done" && g.feedback != nil {
 		g.feedback.noteJob(&snap, node) // the owner may rate this answer for 7 days (feedback.go)
 	}
@@ -3367,7 +3508,12 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		// The reason never contains prompt text or node names (internal/licence.go Decision.Reason).
 		// D31: licence_pool_denied means the model was acceptable but a required runtime
 		// manifest unit (dataset/index/component/pool member) was not (page 12 §2.5).
-		e := newErr(503, "no model in this request's licence set can run on this network: "+c.LicenceOutcome, licenceErrorCode(c.LicenceOutcome))
+		code := licenceErrorCode(c.LicenceOutcome)
+		if code == "licence_conflict" {
+			// ADR-056 L0: this model can never be served here, so it is a refusal, not a capacity answer.
+			return newErr(403, "this model's licence forbids serving it on a shared network", code)
+		}
+		e := newErr(503, "no model in this request's licence set can run on this network: "+c.LicenceOutcome, code)
 		e.retry = 0
 		return e
 	}
@@ -3396,7 +3542,8 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 			c.onUsage(pt, ct) // ADR-039 M9 combo token budget (routing_combos.go)
 		}
 	}()
-	ctx := r.Context() // cancelled when the client disconnects
+	ctx := r.Context()       // cancelled when the client disconnects
+	ctx = withPrefix(ctx, c) // ADR-050: the answering node is recorded for this prefix (runtime_routing.go)
 	fail := func(e *apiErr) *apiErr { g.setJobState(j, "failed"); return e }
 
 	notes := ""
@@ -3459,6 +3606,7 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	body := c.nodeBody(msgs, c.Stream, c.Tools, c.Options)
 	w.Header().Set("X-P2P-Workspace-Id", c.WorkspaceID)
 	w.Header().Set("X-P2P-Job-Id", j.ID)
+	g.setLicenceReceipt(w.Header(), c.Model) // ADR-056 D59 receipts (licence_facts.go)
 	g.metrics.observeLatency(latDispatch, "", time.Since(accepted).Seconds())
 
 	if !c.Stream {
@@ -3481,7 +3629,7 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		}
 		pt, ct = pt+p, ct+k
 		g.setJobState(j, "done")
-		g.formatFull(w, c, txt, calls, res, pt, ct)
+		g.formatFull(w, c, txt, calls, res, pt, ct, g.jobEngine(j))
 		return nil
 	}
 
@@ -3526,9 +3674,14 @@ func thinkingOf(r Map) string {
 	return th
 }
 
-func (g *Gateway) formatFull(w http.ResponseWriter, c *Canon, text string, calls []Map, r Map, tp, tc int) {
+// engine is the served engine kind (served_engine.go), added as "served_model_engine" when not empty.
+func (g *Gateway) formatFull(w http.ResponseWriter, c *Canon, text string, calls []Map, r Map, tp, tc int, engine string) {
 	if c.API == "completions" { // legacy OpenAI text completion (api_completions.go)
-		send(w, 200, completionBody(c, "cmpl-"+randHex(8), time.Now().Unix(), text, finishReason(r), tp, tc), nil)
+		body := completionBody(c, "cmpl-"+randHex(8), time.Now().Unix(), text, finishReason(r), tp, tc)
+		if engine != "" {
+			body["served_model_engine"] = engine
+		}
+		send(w, 200, body, nil)
 		return
 	}
 	if c.API == "openai" {
@@ -3548,9 +3701,13 @@ func (g *Gateway) formatFull(w http.ResponseWriter, c *Canon, text string, calls
 			msg["tool_calls"] = toOpenAICalls(calls)
 			fr = "tool_calls"
 		}
-		send(w, 200, Map{"id": "chatcmpl-" + randHex(8), "object": "chat.completion", "created": time.Now().Unix(), "model": c.Model,
+		body := Map{"id": "chatcmpl-" + randHex(8), "object": "chat.completion", "created": time.Now().Unix(), "model": c.Model,
 			"choices": []Map{{"index": 0, "message": msg, "finish_reason": fr}},
-			"usage":   Map{"prompt_tokens": tp, "completion_tokens": tc, "total_tokens": tp + tc}}, nil)
+			"usage":   Map{"prompt_tokens": tp, "completion_tokens": tc, "total_tokens": tp + tc}}
+		if engine != "" {
+			body["served_model_engine"] = engine // engine kind only, never a node (CWE-200)
+		}
+		send(w, 200, body, nil)
 		return
 	}
 	dr := "stop"
@@ -3558,6 +3715,9 @@ func (g *Gateway) formatFull(w http.ResponseWriter, c *Canon, text string, calls
 		dr = s
 	}
 	base := Map{"model": c.Model, "created_at": time.Now().UTC().Format(time.RFC3339Nano), "done": true, "done_reason": dr, "prompt_eval_count": tp, "eval_count": tc}
+	if engine != "" {
+		base["served_model_engine"] = engine
+	}
 	if c.API == "generate" {
 		base["response"] = text
 	} else {
@@ -3629,7 +3789,11 @@ func (s *streamOut) oai(delta Map, fr any) string {
 
 func (s *streamOut) status() string {
 	s.g.mu.Lock()
-	b, _ := json.Marshal(Map{"job": s.j.ID, "stage": s.j.Stage, "progress": math.Round(s.j.Progress*1000) / 1000, "eta_s": math.Round(s.j.EtaS*100) / 100})
+	st := Map{"job": s.j.ID, "stage": s.j.Stage, "progress": math.Round(s.j.Progress*1000) / 1000, "eta_s": math.Round(s.j.EtaS*100) / 100}
+	if s.j.Nexus != nil {
+		st["nexus"] = copyNexusMap(s.j.Nexus) // ADR-061 NI1; the stream belongs to the job's own key
+	}
+	b, _ := json.Marshal(st)
 	s.g.mu.Unlock()
 	return ": p2p " + string(b) + "\n\n"
 }
@@ -3749,7 +3913,7 @@ func (s *streamOut) finish() (int, int) {
 		k = EstimateTokens(txt)
 	}
 	if s.c.API == "completions" {
-		s.write(s.cmplChunk("", finishReason(s.final)))
+		s.write(s.withEngine(s.cmplChunk("", finishReason(s.final))))
 		if s.c.IncludeUsage {
 			b, _ := json.Marshal(Map{"id": s.oid, "object": "text_completion", "created": s.created, "model": s.c.Model, "choices": []Map{},
 				"usage": Map{"prompt_tokens": p, "completion_tokens": k, "total_tokens": p + k}})
@@ -3767,7 +3931,7 @@ func (s *streamOut) finish() (int, int) {
 			s.write(s.oai(Map{"tool_calls": toOpenAICalls(s.calls)}, nil))
 			fr = "tool_calls"
 		}
-		s.write(s.oai(Map{}, fr))
+		s.write(s.withEngine(s.oai(Map{}, fr))) // the last chunk carries served_model_engine (served_engine.go)
 		if s.c.IncludeUsage {
 			b, _ := json.Marshal(Map{"id": s.oid, "object": "chat.completion.chunk", "created": s.created, "model": s.c.Model, "choices": []Map{},
 				"usage": Map{"prompt_tokens": p, "completion_tokens": k, "total_tokens": p + k}})
@@ -3782,6 +3946,9 @@ func (s *streamOut) finish() (int, int) {
 		dr = d
 	}
 	last := Map{"model": s.c.Model, "created_at": time.Now().UTC().Format(time.RFC3339Nano), "done": true, "done_reason": dr, "prompt_eval_count": p, "eval_count": k}
+	if e := s.g.jobEngine(s.j); e != "" {
+		last["served_model_engine"] = e
+	}
 	if s.c.API == "generate" {
 		last["response"] = ""
 	} else {

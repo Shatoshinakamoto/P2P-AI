@@ -49,6 +49,9 @@ type sizeCache struct {
 	failed   map[string]time.Time // digest -> last failed lookup
 	inFlight bool                 // one background lookup at a time
 	class    string               // last class logged ("" = none yet)
+	// kv holds each digest's KV-cache bytes per token of context (ADR-048 D2, runtime_hints.go kvBytesPerToken),
+	// read from the same /api/show answer as the size; a digest with no usable figure is not in the map.
+	kv map[string]int64
 }
 
 var modelSizes = &sizeCache{sizes: map[string]float64{}, failed: map[string]time.Time{}}
@@ -124,6 +127,13 @@ func (c *sizeCache) lookup(o *Ollama, m Running) float64 {
 	}
 	c.sizes[m.Digest] = b
 	delete(c.failed, m.Digest)
+	// ADR-048 D2: the KV bytes per token come from the same allow-listed record; bounded like sizes (CWE-770).
+	if kv := kvBytesPerToken(reduceModelInfo(raw)); kv > 0 {
+		if c.kv == nil || len(c.kv) >= classCacheMax {
+			c.kv = map[string]int64{}
+		}
+		c.kv[m.Digest] = kv
+	}
 	return b
 }
 
@@ -164,12 +174,21 @@ func (n *Node) sizesOf(l []Running, wait bool) map[string]float64 {
 	return out
 }
 
-// loadedWireSized is loadedWire with each model's params_b when it is known.
+// loadedWireSized is loadedWire with each model's params_b when it is known, and (ADR-048 D2 / D32) its KV bytes per
+// token and loaded context size when known. Older gateways ignore the extra keys.
 func loadedWireSized(l []Running, sizes map[string]float64) []map[string]any {
 	out := loadedWire(l)
+	modelSizes.mu.Lock()
+	defer modelSizes.mu.Unlock()
 	for i, m := range l {
 		if b, ok := sizes[m.Digest]; ok {
 			out[i]["params_b"] = b
+		}
+		if kv, ok := modelSizes.kv[m.Digest]; ok {
+			out[i]["kv_bytes_per_token"] = kv
+		}
+		if m.CtxTokens > 0 {
+			out[i]["context_tokens"] = m.CtxTokens
 		}
 	}
 	return out

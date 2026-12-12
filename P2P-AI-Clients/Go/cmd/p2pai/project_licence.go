@@ -72,6 +72,7 @@ var licenceFingerprints = []struct {
 	{"stabilityai-ai-community", []string{"stability ai community license agreement"}},
 	{"deepseek", []string{"deepseek license agreement"}},
 	{"mrl", []string{"mistral ai research license"}},
+	{"mnpl-0.1", []string{"mistral ai non-production license"}},
 	{"gemma", []string{"gemma terms of use"}},
 	{"flux-1-dev-non-commercial-license", []string{"flux.1 [dev] non-commercial license"}},
 }

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4586a19d2da812ccb1b1780d13265aeb7506745dfde9e86c7549308cc5c56ed2",
+   "size": 1560
+  },
+  "command.txt": {
+   "sha256": "6a2373a3796b292fafdd2932555809253b72836794902c796dd49773b74a2d26",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "7b490405f7c44b6d3d376111cbe7217b972e91677902f4f7c0b3fd24b206bedf",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "77af514ac74be4fdc363fca85072d451b9cd9154a7e1234159eb4ce71bc89b9f",
+   "size": 1103
+  },
+  "results/summary.txt": {
+   "sha256": "5b4ea7f6b2c67379421cb0646d60c87c00c4fd03fce40a32d32d5b679ef9cee7",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2748cd4130174920e432f3a847cefd31dc039b872e05f430bdcadf7a7fd3d160",
+  "run_id": "2026-12-08_030207Z_scripts_8fcbc6c"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8fcbc6cc05c16d67c4d6ba7d588565aaf17c4b7a",
+  "count_unit": "packages",
+  "date_utc": "2026-12-08T03:02:11Z",
+  "dirty": false,
+  "duration_s": 159.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_030211Z_gateway_8fcbc6c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway: ADR-049 bandwidth score + explain on demand, ADR-052 climb-best, ADR-051 Rank1024 + ratchet, tool score gate",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -36,6 +36,14 @@
 //	P2P_SANDBOX_READ_ROOTS           linux-native: ':'-separated read-only roots (default: system folders)
 //	P2P_SANDBOX_PACKS_DIR            linux-native: folder of toolchain packs (NB5); `--install-packs [--packs a,b]` fills it
 //	P2P_SANDBOX_MAX_JOB_MEMORY_MB    linux-native: address space per job process in MB, 0-1048576 (default 4096)
+//	P2P_SANDBOX_OFFLINE_LAB          off (default) | on  -- offline security lab runner (ADR-063): lab jobs only,
+//	                                 container backend only, egress canaries before/after every lab, signed attestation
+//	P2P_SANDBOX_LAB_KEY_FILE         lab: file with the runner's Ed25519 lab key seed, 64 hex, mode 0600 (required with on;
+//	                                 create it with `p2psandbox --lab-keygen FILE`)
+//	P2P_SANDBOX_LAB_ENGINES          lab: engines this image carries, ',' list of native|artex (default native)
+//	P2P_SANDBOX_LAB_INFER_SOCKET     lab: absolute path of the node's chat-only model broker socket inside this container
+//	                                 (default none: engines run without a model)
+//	P2P_SANDBOX_LAB_CANARY_PORTS     lab: host-loopback ports that must be closed, ',' list (default 11434,8080,8000,7400,3000)
 //
 // Exit codes: 0 clean stop or --check ok, 1 runtime failure, 2 invalid configuration or an
 // unsafe environment (root, network, not PID 1), 3 the sandbox detected tampering and stopped.
@@ -47,6 +55,7 @@
 package main
 
 import (
+	"crypto/ed25519"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -143,11 +152,22 @@ func run() int {
 	ver := fs.Bool("version", false, "print the version")
 	install := fs.Bool("install-packs", false, "download and verify the pinned toolchain packs into P2P_SANDBOX_PACKS_DIR, then exit")
 	packList := fs.String("packs", "", "with --install-packs: pack names separated by ',' (default: all for this computer)")
+	labKeygen := fs.String("lab-keygen", "", "write a new offline-lab signing key to this file (mode 0600, must not exist), print its public key, exit")
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		return 2
 	}
 	if *ver {
 		fmt.Println("p2psandbox " + sandbox.Version)
+		return 0
+	}
+	if *labKeygen != "" {
+		// SECURITY: a new random key; an existing file is never overwritten (O_EXCL, CWE-732).
+		pub, err := sandbox.LabKeygen(*labKeygen)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "p2psandbox: --lab-keygen:", err)
+			return 1
+		}
+		fmt.Println(pub)
 		return 0
 	}
 	if *install {
@@ -296,6 +316,9 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 		}
 		srv.Isolation, srv.Backend, srv.Backends = "host-os", backend, []string{backend}
 	}
+	if srv.Lab, err = setupLab(native, allowNet, kind, runner); err != nil {
+		return die(2, err)
+	}
 	if checkOnly {
 		out, _ := json.MarshalIndent(srv.Info(), "", "  ")
 		fmt.Println(string(out))
@@ -350,6 +373,94 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 		os.Exit(3)
 	}
 	return srv, ln, -1
+}
+
+// setupLab turns on offline-lab mode (ADR-063) when P2P_SANDBOX_OFFLINE_LAB=on, or returns nil.
+//
+// SECURITY: a lab runner must be the container backend with no network (no host backends, no
+// P2P_SANDBOX_ALLOW_NETWORK, not the universal container), keeps no process sessions, has its own
+// signing key, and passes the egress canaries before it serves at all (fail closed, NIST SC-7, SC-24).
+func setupLab(native, allowNet bool, kind string, runner *sandbox.Runner) (*sandbox.Lab, error) {
+	switch v := os.Getenv("P2P_SANDBOX_OFFLINE_LAB"); v {
+	case "", "off":
+		return nil, nil
+	case "on":
+	default:
+		return nil, cfgError{"P2P_SANDBOX_OFFLINE_LAB must be on or off"}
+	}
+	if native || allowNet || kind != "" {
+		return nil, cfgError{"P2P_SANDBOX_OFFLINE_LAB=on needs the container backend with no network (no host backend, no P2P_SANDBOX_ALLOW_NETWORK, no copy kind)"}
+	}
+	if runner.Confinement() != "landlock" {
+		return nil, cfgError{"P2P_SANDBOX_OFFLINE_LAB=on needs job confinement (Landlock); do not set P2P_SANDBOX_CONFINE=off"}
+	}
+	// SECURITY: the lab signing key must never be readable by the node (CWE-250, key separation): the node and
+	// the runner share a group, so a key file delivered on a shared volume or a world-readable Compose secret
+	// would let the node read it. Two safe sources: a 0600 file the runner alone can read
+	// (P2P_SANDBOX_LAB_KEY_FILE, enforced by LabKeyFromFile), or — the default for the volunteer stack — an
+	// ephemeral key generated here and kept only in this process's memory, never on disk and never on a shared
+	// volume. The gateway pins the matching public key from the runner's capability record each time it attaches
+	// (runs.go labCaps.Pubkey), so a key that changes on every restart needs no persistence (NIST SC-12).
+	var key ed25519.PrivateKey
+	if kf := os.Getenv("P2P_SANDBOX_LAB_KEY_FILE"); kf != "" {
+		k, err := sandbox.LabKeyFromFile(kf)
+		if err != nil {
+			return nil, cfgError{err.Error()}
+		}
+		key = k
+	} else {
+		_, k, err := ed25519.GenerateKey(nil)
+		if err != nil {
+			return nil, cfgError{"could not generate the ephemeral lab signing key: " + err.Error()}
+		}
+		key = k
+		log.Printf("p2psandbox: offline lab using an ephemeral in-process signing key (set P2P_SANDBOX_LAB_KEY_FILE for a fixed one)")
+	}
+	engines := []string{"native"}
+	if v := os.Getenv("P2P_SANDBOX_LAB_ENGINES"); v != "" {
+		engines = nil
+		for _, e := range strings.Split(v, ",") {
+			ok := false
+			for _, a := range sandbox.LabEngines {
+				ok = ok || strings.TrimSpace(e) == a
+			}
+			if !ok {
+				return nil, cfgError{"P2P_SANDBOX_LAB_ENGINES must list native and/or artex"}
+			}
+			engines = append(engines, strings.TrimSpace(e))
+		}
+	}
+	infer := os.Getenv("P2P_SANDBOX_LAB_INFER_SOCKET")
+	if infer != "" && (!strings.HasPrefix(infer, "/") || len(infer) > 100) {
+		return nil, cfgError{"P2P_SANDBOX_LAB_INFER_SOCKET must be an absolute path of at most 100 bytes"}
+	}
+	portsEnv, set := os.LookupEnv("P2P_SANDBOX_LAB_CANARY_PORTS")
+	if !set {
+		portsEnv = "11434,8080,8000,7400,3000"
+	}
+	ports, err := sandbox.ParseCanaryPorts(portsEnv)
+	if err != nil {
+		return nil, cfgError{"P2P_SANDBOX_LAB_CANARY_PORTS: " + err.Error()}
+	}
+	// SECURITY: labs run the fixed driver as one job; no interactive sessions on a lab runner.
+	runner.Limits.MaxSessionS = 0
+	digest := os.Getenv("P2P_SANDBOX_IMAGE_DIGEST")
+	if !imageDigestRe.MatchString(digest) {
+		digest = ""
+	}
+	l := &sandbox.Lab{Key: key, Engines: engines, InferSocket: infer, CanaryPorts: ports, ImageDigest: digest,
+		Profile: sandbox.LabProfile(map[string]any{"backend": "container", "network": "none", "confinement": runner.Confinement(),
+			"landlock_abi": runner.ConfineABI, "sessions": false, "max_wall_s": runner.Limits.MaxWallS, "infer": infer != ""})}
+	if r := l.Check(); !r.OK {
+		for _, c := range r.Canary {
+			if !c.OK {
+				log.Printf("p2psandbox: lab canary %s failed (%s)", c.Name, c.Detail)
+			}
+		}
+		return nil, errors.New("an egress canary failed at start; this container is not offline (use network_mode: none, cap_drop: ALL)")
+	}
+	log.Printf("p2psandbox: offline lab mode on (engines %s, model broker %v)", strings.Join(engines, ","), infer != "")
+	return l, nil
 }
 
 // nativePlatform is the capability record v1 of a linux-native runner (docs/features/peer-capabilities.md):

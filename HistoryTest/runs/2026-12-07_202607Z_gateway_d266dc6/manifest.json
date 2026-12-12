@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c3fdeef9650e20598b48fae73b2a6960dd68d44fae710ba343c9ae37af7fff28",
+   "size": 1550
+  },
+  "command.txt": {
+   "sha256": "8d08fda79c587ac07025cdfd91ca33343c33c96489004f104f91a381604d0b40",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "0572ecf33aec3aa7afc93e12f3e89f08a561057a154d47c6c9d1e6cd7c8a23e5",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "50f571af9f9067729a1eedc37679bc39cfdf619ec02fb0e5d70bd0c01562085c",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "f63ad07eac8ab23935cf9a977217ec20093e02d7ce2a86d0a55dd37b373dbc64",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "76d66cf6da2692bf11e63b79f050fd247e2e2338231a4dfa5c5ed2589ade3a82",
+  "run_id": "2026-12-07_200413Z_gateway_1c5b78e"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-s9djwn",
+  "collected_utc": "",
+  "commit": "d266dc6ce8d3b007703c9f285c304d04b7b6a414",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T20:26:07Z",
+  "dirty": true,
+  "duration_s": 146.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_202607Z_gateway_d266dc6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway opt-in runtime routing (ADR-048/049/050)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

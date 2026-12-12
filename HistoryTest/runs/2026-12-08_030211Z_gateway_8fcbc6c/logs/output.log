@@ -1,0 +1,18 @@
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/engine-replay	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.065s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/p2p-accounts	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	0.990s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.205s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	0.018s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	145.006s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	0.004s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	0.928s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.120s
+goos: linux
+goarch: amd64
+pkg: github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway
+cpu: Intel(R) Xeon(R) Processor @ 2.10GHz
+BenchmarkRank1024-4   	     200	   2046804 ns/op	  639624 B/op	    2075 allocs/op
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.490s

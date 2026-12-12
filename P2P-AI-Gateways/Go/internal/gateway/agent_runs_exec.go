@@ -275,6 +275,12 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 			}
 		}
 		for _, t := range in.tools {
+			if t.Kind == toolKindPeer {
+				note += agentPeerNote
+				break
+			}
+		}
+		for _, t := range in.tools {
 			if t.Name == "environments" {
 				note += agentEnvironmentsNote
 				break
@@ -529,6 +535,12 @@ func (g *Gateway) agentBudgetedCall(ctx context.Context, run *agentRun, step, n 
 	if !ok || c.args == nil {
 		return g.agentToolCall(ctx, run, step, n, c, allowed) // the policy checks there refuse it
 	}
+	// SECURITY: the operator's guardrail (opt-in, agent_guardrail.go) decides before cache, budget or execution:
+	// a refused call never reaches a node, and an approval it asks for goes through the gates below (AC-3, AU-10).
+	ctx, refusedText, pass := g.guardCheck(ctx, run, step, n, t, c)
+	if !pass {
+		return refusedText, nil
+	}
 	if t.Kind == toolKindSpawn {
 		// spawn_agent (run_tree.go): the helper gets what this run has left and its use is charged back here.
 		b := spawnBudget{steps: run.MaxSteps - step - g.agents.childSteps(run.ID)}
@@ -548,7 +560,7 @@ func (g *Gateway) agentBudgetedCall(ctx context.Context, run *agentRun, step, n 
 		return content, stop
 	}
 	// Connector calls are never cached: the remote service's data changes outside this run (ADR-058 CN2).
-	mutating := t.Write || t.Exec || t.Kind == toolKindSandbox || t.Kind == toolKindConnector || toolNeedsApproval(t)
+	mutating := t.Write || t.Exec || t.Kind == toolKindSandbox || t.Kind == toolKindConnector || t.Kind == toolKindPeer || toolNeedsApproval(t)
 	key := ""
 	if !mutating {
 		if b, err := json.Marshal(Map{"t": c.name, "a": c.args}); err == nil { // map keys marshal sorted
@@ -997,6 +1009,8 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 		}
 	} else if enabled && t.Kind == toolKindConnector {
 		proposed["access"], proposed["connector"] = "connector", t.Conn
+	} else if enabled && t.Kind == toolKindPeer {
+		proposed["access"], proposed["share"], proposed["peer_level"] = "peer", t.Peer, t.PeerLevel
 	}
 	g.agents.emit(run.ID, "tool.proposed", "", ev(proposed), nil)
 	refuse := func(code, msg string) (string, *apiErr) {
@@ -1022,6 +1036,10 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 		// A connector tool is a remote service's tool, not a workspace tool: its own checks, approvals and trust
 		// floor (connector_tools.go, ADR-058 CN2).
 		return g.agentConnectorCall(ctx, run, step, n, c, t, ev, refuse)
+	}
+	if t.Kind == toolKindPeer {
+		// A shared tool runs on another member's computer through the tool share connector (tool_share.go, N6).
+		return g.agentPeerCall(ctx, run, step, n, c, t, ev, refuse)
 	}
 	// Repair slips with one reading ("5" for 5, "src/" for "src"), then check the call against the tool's schema
 	// so a wrong call is answered with the field at fault and the signature (agent_args.go).
@@ -1097,6 +1115,8 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 	// SECURITY: a dry run of apply_patch reads files and writes nothing, so it waits for no approval; the handler
 	// uses the same test (patchDryRun) and stops before its first write (patch_tools.go).
 	needsApproval := toolNeedsApproval(t) && !patchDryRun(t, args)
+	// SECURITY: the guardrail's approval threshold (GATEWAY_AGENT_GUARDRAIL_APPROVAL_AT) adds a wait, never removes one.
+	needsApproval = needsApproval || guardWantsApproval(ctx)
 	// SECURITY (the exfiltration rule, docs/features/node-net-compose-desktop-design.md A.6): a model that read
 	// project files can be told by a page to send them out inside an address. So the first request of a run to a
 	// host the operator did not list (GATEWAY_NET_ALLOWED_HOSTS) waits for the owner, who sees the full address;

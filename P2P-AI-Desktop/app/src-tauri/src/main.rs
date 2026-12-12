@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these seventy-two commands exist (five set up the bundled files and the Windows VM help; ten are the Account page's, src/account_cmds.rs; three are the split model's); no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these ninety commands exist (five set up the bundled files and the Windows VM help; fourteen are the Account page's, four of them the gateway operator sign-in (NR-18), src/account_cmds.rs; three are the split model's); no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -474,6 +474,28 @@ async fn slot_board(dir: String) -> Result<p2p_desktop_core::orch::SlotBoard, St
     })
     .await
     .map_err(|_| "the slot board stopped unexpectedly".to_string())?
+}
+
+/// Reads the operator statistics of the relay and rendezvous this setup's gateway runs for others (ADR-026 5b;
+/// Connectivity page).
+///
+/// Security: as [`slot_board`]: the admin key and CA are read in Rust, the call goes to 127.0.0.1 over TLS to the
+/// stack's own CA only, and the webview gets bounded, typed counts, never the key (CWE-522, NIST SC-8, CWE-400).
+#[tauri::command]
+async fn reach_op_stats(dir: String) -> Result<p2p_desktop_core::reach_ops::ReachOpStats, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| a.reach_stats())
+            .map_err(|e| match e {
+                p2p_desktop_core::admin::AdminError::Status(404) => {
+                    "this gateway is older and has no operator statistics; update it".to_string()
+                }
+                e => e.to_string(),
+            })
+    })
+    .await
+    .map_err(|_| "the statistics read stopped unexpectedly".to_string())?
 }
 
 /// Lifts a key's block or frees a slot node's place on a Dev-Orchestrator (ADR-039 follow-up; Gateway view).
@@ -2593,6 +2615,7 @@ fn main() {
             issue_join,
             nodes,
             slot_board,
+            reach_op_stats,
             slot_action,
             fabric_boards,
             set_approval,
@@ -2651,6 +2674,10 @@ fn main() {
             account_cmds::account_change_password,
             account_cmds::account_gateway_value,
             account_cmds::account_check_gateway,
+            account_cmds::account_operator_status,
+            account_cmds::account_operator_begin,
+            account_cmds::account_operator_wait,
+            account_cmds::account_operator_sign_out,
             split_status,
             split_start,
             split_stop,

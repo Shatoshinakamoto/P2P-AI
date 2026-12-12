@@ -1276,6 +1276,7 @@ CM-7). This record does not by itself make anything compliant with these standar
 ## ADR-048 — Node Streaming and Context Hygiene: Adaptive Event Batching, Context Buckets, Cancel Reaches Prefill (Proposed)
 
 * **Status:** Proposed 2026-12-03 (brainstorm Pass 6). Nothing is built. Evidence: [brainstorm/15-source-audit-hot-path.md](brainstorm/15-source-audit-hot-path.md) A1, A2, A6, A9; numbers in [brainstorm/calculations.md](brainstorm/calculations.md) §13 and §16.
+* **Status update 2026-12-07:** Built: points 1 (sender goroutine) and 3 (cancel reaches prefill) are on by default; points 2 (Go node `ctx_buckets`, gateway `GATEWAY_CTX_AFFINITY`) and 4 (node `result_copy: on_request`) plus A7 (`concurrency_from_ollama`) and D2 (`kv_bytes_per_token`, gateway `GATEWAY_KV_EXACT`) are opt-in switches, off by default ([features/runtime-routing.md](features/runtime-routing.md)). The status stays Proposed until the PC measurements decide the defaults.
 
 ### Context
 
@@ -1305,6 +1306,8 @@ CM-7). This record does not by itself make anything compliant with these standar
 ## ADR-049 — Bandwidth-Normalised Speed Score and Opt-In Tier Spill (Proposed)
 
 * **Status:** Proposed 2026-12-03 (Pass 6). Nothing is built. Evidence: [brainstorm/15-source-audit-hot-path.md](brainstorm/15-source-audit-hot-path.md) A3, A4, A5.
+* **Status update 2026-12-07:** Point 2 (tier spill) is built as `GATEWAY_TIER_SPILL_SEC`, default 0 = off ([features/runtime-routing.md](features/runtime-routing.md)). Points 1 and 3 are not built.
+* **Status update 2026-12-08:** Point 1 is built opt-in as `GATEWAY_SPEED_SCORE=bandwidth` (default `tps`), with B_eff = tokens/s x the GB the gateway placed for the model. Point 3 is built (always on, same order): the request path builds no explain maps; `BenchmarkRank1024` went from 4.73 ms / 24,603 allocations to 1.92 ms / 2,075 per rank of 1,024 nodes. `maxTPS` was already computed once per pass.
 
 ### Decision (proposed)
 
@@ -1324,6 +1327,7 @@ p95 wait, and it stays off until a trace replay shows the gain.
 ## ADR-050 — Prefix-Affinity Routing (Proposed)
 
 * **Status:** Proposed 2026-12-03 (Pass 6). Nothing is built. Design: [brainstorm/15-source-audit-hot-path.md](brainstorm/15-source-audit-hot-path.md) §6 and [brainstorm/16-quantum-gates-tensor-networks-and-evolution.md](brainstorm/16-quantum-gates-tensor-networks-and-evolution.md) QG-5.
+* **Status update 2026-12-07:** Built as the opt-in `GATEWAY_PREFIX_AFFINITY` (off by default; [features/runtime-routing.md](features/runtime-routing.md)). Stays Proposed until a trace replay measures the gain.
 
 ### Decision (proposed)
 
@@ -1342,6 +1346,8 @@ when a node is busy.
 ## ADR-051 — Registry Facade, Copy-on-Write Routing Snapshot and Gateway Package Seams (Proposed)
 
 * **Status:** Proposed 2026-12-03 (Pass 6). Nothing is built. Design: [brainstorm/17-restructure-registry-snapshot-and-packages.md](brainstorm/17-restructure-registry-snapshot-and-packages.md).
+* **Status update 2026-12-08:** D38 groundwork built: `BenchmarkRank1024` and the R-1 guard as a ratchet test.
+* **Status update 2026-12-08 (later, owner choice "Registry restructure (ADR-051)"):** R-1 built (41 direct sites -> 0, `Reg.View`, hard grep guard); R-2 built opt-in (`GATEWAY_ROUTE_SNAPSHOT=on`, `route_snapshot.go`; the lease "CAS" is `AcquireKV`'s live re-check); RS-1 built (public `ext` + `gatewayrun` packages); RS-2 built in P2P-AI-Private (PR 32, `master/gateway` pins this repository's gateway). R-3 and R-4 are not built ([features/gateway-extensions.md](features/gateway-extensions.md)).
 
 ### Context
 
@@ -1392,9 +1398,15 @@ Expected cost falls by 15–48 % against the yo-yo default at V ≤ 8 on the mod
 illustrative p values. Experiment queue row 21 (Brainstormed.md) replays measured `route` records before this
 becomes Accepted.
 
-## ADR-053 — Bounded Security State Evicts or Refuses, Never Clears (Proposed for Go; Built in TypeScript)
+**Status update 2026-12-08:** built opt-in for agent runs as `X-P2P-Route: climb-best[:tiers]` with
+`X-P2P-Task-Class` (`climb_best.go`, [features/runtime-routing.md](features/runtime-routing.md) section 2.3). The
+posteriors come from the gateway's own validated test results per (class, tier), with the pass-11 priors worth two
+observations, not yet from experience-store `route` records (those name a model, not a rung). The default stays
+unchanged (no route = no ladder). Point 2 and the studio column (point 4) are not built.
 
-* **Status:** Proposed 2026-12-03 (Pass 7) as a codebase rule. Built in `decentralized/directory` and the private master registry (findings P7-S1, P7-S2, P7-S3). The Go gateway is not audited yet. Design: [brainstorm/12](brainstorm/18-private-master-audit-and-routing-studio.md) §2.
+## ADR-053 — Bounded Security State Evicts or Refuses, Never Clears (Built in TypeScript and Go)
+
+* **Status:** Proposed 2026-12-03 (Pass 7) as a codebase rule. Built in `decentralized/directory` and the private master registry (findings P7-S1, P7-S2, P7-S3). Go gateway audited and built 2026-12-07 (step 4, [features/bounded-security-state.md](features/bounded-security-state.md)): rate limiter, auth-failure lockouts, rendezvous budget (gateway and p2preach), licence-attestation pacing, account limiter. Design: [brainstorm/12](brainstorm/18-private-master-audit-and-routing-studio.md) §2.
 
 ### Context
 
@@ -1532,9 +1544,17 @@ An audit of both repositories (nexus-engine `a8fd0d7`) found that the integratio
 * Open: the live PC → VPS run, and the Python, TypeScript, Rust and C++ ports (D52).
 
 
-## ADR-056 — License-Aware Routing: Digest-Pinned License Facts, Narrow-Only Request Policy, Receipts (Proposed; reference rules Built)
+## ADR-056 — License-Aware Routing: Digest-Pinned License Facts, Narrow-Only Request Policy, Receipts (Accepted; L0, facts and receipts Built)
 
-* **Status:** Proposed 2026-12-04 (Pass 10). The reference rules, golden tables and project license detection are
+* **Status:** Accepted 2026-12-08 (Pheonix: "Extend the existing registry"): ADR-056 is built on the ADR-046/047
+  licence registry, not as a separate bit set. Built 2026-12-08: registry flags `no-host`, `host-is-distribution`,
+  `distill-derivative`, `output-naming` and the id `mnpl-0.1`; rule L0 (`GATEWAY_LICENCE_SHARED_NETWORK`, default on);
+  the facts file `deploy/model-licenses.json` (`GATEWAY_MODEL_LICENCES_FILE`,
+  [configuration/model-licenses.md](configuration/model-licenses.md)); receipts `X-P2P-Model-License` /
+  `X-P2P-License-Obligations` (`GATEWAY_LICENCE_RECEIPTS`); L-F1 (`licence` on the Qwen 3B candidates,
+  `ollama_models.py --commercial-only`). The request side is the existing `licence` body object (LIC plan), not new
+  headers; P3/P4 are not built.
+* **Earlier status:** Proposed 2026-12-04 (Pass 10). The reference rules, golden tables and project license detection are
   built as `scripts/license_policy.py` (25 tests), with the generated tables in
   [brainstorm/license-matrix.md](brainstorm/license-matrix.md). The gateway, API and UI phases P1–P4 are proposed
   ([brainstorm/14](brainstorm/20-license-aware-routing.md)). Not legal advice.
@@ -1787,6 +1807,9 @@ NEXUS answers carry `x-nexus-*` receipts, but only three token counts reach the 
 
 * People see per-answer savings and receipts without node identities leaking.
 * Docs: [features/chat-nexus-inspector-design.md](features/chat-nexus-inspector-design.md).
+* Built 2026-12-07: NI1 (node receipt allow-list, job `nexus` field, stream comment, monthly savings), the C1 B admin
+  receipts list (`GATEWAY_NEXUS_RECEIPTS_ADMIN`) and the C3 B sealed memory store (`GATEWAY_CHAT_MEMORY`):
+  [features/nexus-receipts-chat-memory.md](features/nexus-receipts-chat-memory.md).
 
 ## ADR-062 — Media Generation Jobs on NEXUS Nodes with Gateway Safeguards (Accepted)
 
@@ -1811,3 +1834,49 @@ media path.
 
 * People can create images and speech from the chat with marked, checked outputs.
 * Docs: [features/chat-media-jobs-design.md](features/chat-media-jobs-design.md).
+* **Built 2026-12-07 (MJ1 + MJ2):** gateway routes, gate, mark checks and artifacts; Go node `media_job` and the
+  `media` capability ([features/media-jobs.md](features/media-jobs.md)). Deviations from the design: the node owner
+  lists the kinds (`media_kinds`, NEXUS has no route reporting installed backends); the signing key is pinned through
+  the authenticated capabilities report rather than the signed advert; video is refused in config; D4 passes a
+  consent id only (no reference uploads). MJ3 (chat Create mode) is in P2P-AI-Private.
+
+## ADR-063 — Offline Security Lab: Sandbox-Only Pentests of Your Own Code, No Network At All (Accepted)
+
+* **Status:** Accepted 2026-12-08 21:08Z. The maintainer answered L1–L7 with "all three capabilities while retaining
+  safety guards": every option is a setting, recommended options are defaults, no option lifts the lab envelope
+  (design section 10.1). Nothing built.
+* **Deciders:** the maintainer; thread "Plan sandbox-only local pentest runs".
+* **Sources:** nexus-engine `docs/roadmap/ARTEX-INTEGRATION-PLAN.md` (ARTEX: AGPL-3.0 autonomous pentesting console;
+  the 2026-12-08 owner decision kept it out of P2P-AI), `mcp_nx::engagement`, ADR-035, ADR-036, ADR-057,
+  [features/agent-guardrail.md](features/agent-guardrail.md), [features/tool-score-gate.md](features/tool-score-gate.md).
+
+### Context
+
+The maintainer wants security test runs and pentests (with ARTEX or an engine like it) of a person's own code and apps
+as a network addition, but only inside sandboxes with no network access at all, so the network can never attack
+anyone else. Today's sandboxes already have no network, but `linux-native` and `codex-elevated` also block loopback,
+so a target server and its tester cannot meet; there is no per-job egress proof, no attestation, no provably local
+target intake and no way for an LLM-driven engine to reach a model offline.
+
+### Decision
+
+1. A new job kind `lab`: target and engine share one fresh network namespace whose only interface is `lo`; container
+   backend first. Lab mode only tightens the sandbox (mandatory netns, no capabilities, stricter seccomp).
+2. Targets only by upload (`file_id`) or stored project version/draft. No URL, host, IP or registry field exists in
+   the API; the gateway never fetches for a lab.
+3. Egress canaries before and after every lab and a runner-signed attestation; the gateway publishes no report
+   without a verified one.
+4. Fixed in-lab tool set; every tool that touches the target runs inside the lab; no internet tools, connectors or
+   tool shares. Model calls for engines that need them go through a chat-only Unix-socket broker.
+5. Engines are pluggable images; native engine first; ARTEX only arm's-length as an image inside a lab if L1 allows.
+6. Off by default on the gateway (`GATEWAY_OFFLINE_LAB`), the runner (`P2P_SANDBOX_OFFLINE_LAB`) and in the desktop
+   app ("Offline security lab (experimental)").
+7. All L1–L7 options are supported as settings (ARTEX opt-in, placement own/own-only/any-attested, intake
+   prebuilt/prepare, single-netns/internal lab network, approvals switch/every/auto, payloads keep/describe), each
+   behind the same envelope.
+
+### Consequences
+
+* People can pentest their own code with real tools and an agent, and the worst a lab can attack is itself.
+* Residual risks: host-kernel escape from a container, dishonest third-party runners, authorization is an attestation.
+* Docs: [features/offline-security-lab-design.md](features/offline-security-lab-design.md).

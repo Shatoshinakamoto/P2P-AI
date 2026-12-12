@@ -114,6 +114,15 @@ type Config struct {
 	MaxConcurrentJobs    int     `json:"max_concurrent_jobs"`
 	CompressMinBytes     int     `json:"compress_min_bytes"`
 	CompressResults      bool    `json:"compress_results"`
+	// ResultCopy (ADR-048 A6): "always" (default) sends the gzip copy of every answer of at least compress_min_bytes;
+	// "on_request" only when the gateway's command sets result_copy true (it does for non-streamed jobs).
+	ResultCopy string `json:"result_copy"`
+	// CtxBuckets (ADR-048 D32, opt-in, default false): round a job's context up to 2048..131072 buckets (capped by
+	// max_context_tokens) and reuse a loaded runner whose context is at least the request (runtime_hints.go).
+	CtxBuckets bool `json:"ctx_buckets"`
+	// ConcurrencyFromOllama (ADR-048 A7, opt-in, default false): take max_concurrent_jobs from the OLLAMA_NUM_PARALLEL
+	// environment variable (1..64) when it is set, so the node takes as many jobs as its backend runs at once.
+	ConcurrencyFromOllama bool `json:"concurrency_from_ollama"`
 	MaxDecompressedBytes int     `json:"max_decompressed_bytes"`
 	MaxPromptBytes       int     `json:"max_prompt_bytes"`
 	MaxOutputTokens      int     `json:"max_output_tokens"` // NODE-SPEC 7 output cap, 1..MaxOutputTokensCap, default 4096
@@ -121,6 +130,11 @@ type Config struct {
 	// SandboxSocket is the Unix socket of a p2psandbox runner (docs/features/sandbox-runner.md).
 	// Empty (default) = run_job is refused: the node never runs code itself.
 	SandboxSocket string `json:"sandbox_socket"`
+	// LabInferSocket is the Unix socket of the offline-lab model broker (ADR-063, lab_broker.go), shared with a
+	// lab runner only. Empty (default) = no broker: lab engines then run without a model.
+	LabInferSocket string `json:"lab_infer_socket"`
+	// LabInferModel is the local model the broker answers with (required with lab_infer_socket).
+	LabInferModel string `json:"lab_infer_model"`
 	// SandboxAddr is the loopback TCP address of a p2psandbox runner on the same computer, for a node
 	// that runs natively on Windows next to a Windows runner (ADR-036: the Windows runner listens on
 	// TCP, default 127.0.0.1:7400). Only 127.0.0.1:<1024-65535>; cannot be combined with
@@ -175,9 +189,15 @@ type Config struct {
 	// NexusSwarmGrants (default false) lets the gateway place grant-covered NEXUS swarm work on this node (ADR-038
 	// E10 / E9d, nexus_swarm.go): the node reports the runtime's swarm record and relays signed grants to it. Needs
 	// nexus_runtime_url; the runtime's owner must also pin the gateway key in NEXUS (swarm grants add / on).
-	NexusSwarmGrants bool           `json:"nexus_swarm_grants"`
-	StatusListen     string         `json:"status_listen"`
-	Hardware         HardwareConfig `json:"hardware"`
+	NexusSwarmGrants bool `json:"nexus_swarm_grants"`
+	// MediaKinds (ADR-062 MJ1, media_job.go; default empty = off) lists the media kinds this node's local NEXUS
+	// runtime makes for the network: "image", "speech", "music". NEXUS has no route that says which media backends
+	// are installed, so the owner lists them. Needs nexus_runtime_url. Every output must carry NEXUS's signed mark.
+	MediaKinds []string `json:"media_kinds"`
+	// MediaVoice is the NEXUS voice used for speech jobs (default "default"; 1-64 of A-Z a-z 0-9 . _ -).
+	MediaVoice   string         `json:"media_voice"`
+	StatusListen string         `json:"status_listen"`
+	Hardware     HardwareConfig `json:"hardware"`
 	// MCPHost configures the workspace tool host (toolhost.go). Go node extension.
 	MCPHost MCPHostConfig `json:"mcp_host"`
 	// ServePublicNetwork (default false) lets this node run requests that came from the public network
@@ -193,6 +213,10 @@ type Config struct {
 	// commands: model calls go through the gateway, file tools run on the grant's project copy (foreman.go). With
 	// false every run_grant is refused with foreman_disabled.
 	Foreman bool `json:"foreman"`
+	// ForemanGuardrail (optional, default off) bounds foreman loops with the shared agent guardrail: turn, token and
+	// side-effect budgets, an approval threshold (refused: nobody approves an unattended loop) and a hash-chained
+	// decision log (foreman_guard.go, internal/guardrail).
+	ForemanGuardrail *ForemanGuardrailConfig `json:"foreman_guardrail"`
 	// Role (ADR-037 P3) says which work this node takes: "models" (inference only; no runner, web or compose
 	// records are reported and their commands are refused), "tools" (sandbox, project copies, web and compose; no
 	// models are reported or loaded and Ollama is never asked) or "both" (default, as before P3). Reported to the
@@ -260,6 +284,13 @@ type Config struct {
 	// machine's name and id, the same for every node on the machine) or 16-64 lower-case hex chosen by the owner.
 	// It lets the gateway count jobs of all nodes on this machine against one memory bus. Only a hash is sent.
 	FitHost string `json:"fit_host"`
+	// FitSignedCards (NR-15 / RTM-19, fit_signed.go, default none): served model tag -> signed measured fit card file
+	// (`nexus-fit --card measured --sign`). Sent as capabilities `fit_signed`; the gateway trusts a card only if
+	// its signer is pinned there (GATEWAY_FIT_CARD_KEYS). At most 8 files, 64 KiB each; a bad file stops the start.
+	FitSignedCards map[string]string `json:"fit_signed_cards"`
+	// NxmSlices (NR-21, nxm_slices.go, default none): NEXUS model slices this machine's stage worker serves, sent as
+	// capabilities `nxm_slices` so a gateway can build signed layer-split plans (POST /v1/admin/plans/auto).
+	NxmSlices []NxmSlice `json:"nxm_slices"`
 	// P11-7 / P11-5 (phase_hints.go, owner-declared, default off): PowerMode "eco" says the owner capped this GPU's
 	// power outside P2P-AI; DraftlessSpec lists exact model-free decode speed-ups the owner turned on and measured
 	// (ngram, prompt_lookup, mtp, grammar_jump). Sent as capabilities; a gateway only reorders inside a tier on them.
@@ -277,7 +308,7 @@ func Defaults() Config {
 		IdentityKeyFile: "node.key", OllamaURL: "http://127.0.0.1:11434", ModelEngine: ModelEngineAuto, NexusURL: "http://127.0.0.1:11435",
 		NexusMaxTokens: NexusDefaultMaxTokens, NexusMaxBodyBytes: NexusDefaultMaxBodyBytes, NexusMaxConcurrent: NexusDefaultMaxConcurrent, Mode: "PUBLIC", MaxLoadedModels: 2,
 		AllowedModels: []string{}, MaxContextTokens: 8192, MaxGPUUtilPct: 95, MaxCPUUtilPct: 95, MaxTempC: 85, MaxRAMUtilPct: 95,
-		HeartbeatIntervalS: 5, RateLimitPerMin: 60, MaxConcurrentJobs: 2, CompressMinBytes: 1024, CompressResults: true,
+		HeartbeatIntervalS: 5, RateLimitPerMin: 60, MaxConcurrentJobs: 2, CompressMinBytes: 1024, CompressResults: true, ResultCopy: ResultCopyAlways,
 		MaxDecompressedBytes: 16 * 1024 * 1024, MaxPromptBytes: 1024 * 1024, MaxOutputTokens: 4096, WorkspaceRoot: os.TempDir() + string(os.PathSeparator) + "p2pnode-workspaces", StatusListen: "127.0.0.1:8081",
 		ServeMaster: false, Discovery: "off", DiscoveryProbes: 5, SelfTraining: defaultSelfTraining(),
 		UpstreamMode: UpstreamMainFirst, MaxUpstreams: 4, QueueDepth: 2, QueueWaitS: 20, MainIdleS: 30, ReserveForMain: 1, MainWeight: 1, HelpDevOrchestrators: HelpDevOff, MCPHost: MCPHostConfig{CallTimeoutS: 30, MaxConcurrent: 4, MaxOutputBytes: 1 << 20, NetworkIsolation: "auto"},
@@ -343,6 +374,9 @@ func parsePins(raw string) ([]string, error) {
 }
 
 // ParseConfig decodes and validates a JSON config. Unknown keys are ignored.
+// labModelRe is the allow-list for lab_infer_model (ADR-063). RE2, anchored (CWE-1333).
+var labModelRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$`)
+
 func ParseConfig(data []byte) (Config, error) {
 	c := Defaults()
 	if err := json.Unmarshal(data, &c); err != nil {
@@ -412,7 +446,15 @@ func ParseConfig(data []byte) (Config, error) {
 	if err := validateNativeLane(c); err != nil {
 		return c, err
 	}
+	if err := validateMediaConfig(&c); err != nil { // ADR-062 MJ1 (media_job.go)
+		return c, err
+	}
 	if err := validateSlotSplit(c.SlotSplit); err != nil {
+		return c, err
+	}
+	// ADR-048 A6 / A7 (runtime_hints.go): result_copy is one of two words; concurrency_from_ollama may set
+	// max_concurrent_jobs before the range checks below run on it.
+	if err := validateRuntimeHints(&c); err != nil {
 		return c, err
 	}
 	if err := validateUpstreamPolicy(c); err != nil {
@@ -463,6 +505,10 @@ func ParseConfig(data []byte) (Config, error) {
 	default:
 		return c, cfgErr("role must be models, tools or both")
 	}
+	// SECURITY: foreman guardrail numbers and level checked at load (CWE-20, foreman_guard.go).
+	if _, err := c.ForemanGuardrail.profile(); err != nil {
+		return c, err
+	}
 	if c.MaxOutputTokens < 1 || c.MaxOutputTokens > MaxOutputTokensCap {
 		return c, cfgErr("max_output_tokens must be a whole number from 1 to %d", MaxOutputTokensCap)
 	}
@@ -484,6 +530,15 @@ func ParseConfig(data []byte) (Config, error) {
 		}
 		if p, _ := strconv.Atoi(c.SandboxAddr[len("127.0.0.1:"):]); p < 1024 || p > 65535 {
 			return c, cfgErr("sandbox_addr must be 127.0.0.1:<port> with a port from 1024 to 65535")
+		}
+	}
+	if c.LabInferSocket != "" {
+		// SECURITY: an absolute path the operator chose, and a plain model name (CWE-20).
+		if !strings.HasPrefix(c.LabInferSocket, "/") || len(c.LabInferSocket) > 100 {
+			return c, cfgErr("lab_infer_socket must be an absolute path of at most 100 bytes")
+		}
+		if !labModelRe.MatchString(c.LabInferModel) || strings.Contains(c.LabInferModel, "//") {
+			return c, cfgErr("lab_infer_model must be a model name (letters, digits, . _ : / -, at most 128)")
 		}
 	}
 	if c.SandboxSocket != "" {
@@ -511,6 +566,9 @@ func ParseConfig(data []byte) (Config, error) {
 		c.ComposeSocket = filepath.Clean(c.ComposeSocket)
 	}
 	if err := validateMCPHost(c.MCPHost); err != nil {
+		return c, err
+	}
+	if err := checkNxmSlices(c.NxmSlices); err != nil { // NR-21: fail closed on a bad slice (CM-6)
 		return c, err
 	}
 	if err := validateDiscoveryConfig(c); err != nil {
@@ -633,6 +691,11 @@ func LoadConfig(file string) (Config, error) {
 	}
 	if c.FitReport != "" && !filepath.IsAbs(c.FitReport) {
 		c.FitReport = filepath.Join(baseDir, c.FitReport) // NR-15 fit_card.go
+	}
+	for tag, p := range c.FitSignedCards {
+		if p != "" && !filepath.IsAbs(p) {
+			c.FitSignedCards[tag] = filepath.Join(baseDir, p) // NR-15 fit_signed.go
+		}
 	}
 	if c.NexusRuntimeTokenFile != "" && !filepath.IsAbs(c.NexusRuntimeTokenFile) {
 		c.NexusRuntimeTokenFile = filepath.Join(baseDir, c.NexusRuntimeTokenFile) // NR-8 native_lane.go

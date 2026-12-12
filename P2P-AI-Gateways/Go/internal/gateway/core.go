@@ -118,7 +118,9 @@ func (r *RateLimiter) Allow(key string, rate, burst float64) (bool, float64) {
 				}
 			}
 			if len(r.buckets) >= r.maxKeys {
-				r.buckets = map[string]*TokenBucket{}
+				// SECURITY (ADR-053, CWE-770, NIST SC-5): evict the least recently used buckets, never clear them
+				// all; a clear let one client spraying fresh keys reset every other client's limit at once.
+				evictOldest(r.buckets, func(b *TokenBucket) float64 { return b.last })
 			}
 		}
 		if rate <= 0 {
@@ -147,7 +149,13 @@ func NewAuthFailTracker(limit int, window, lockout float64, clock Clock) *AuthFa
 	return &AuthFailTracker{limit: limit, window: window, lockout: lockout, clock: clock, fails: map[string][]float64{}, locked: map[string]float64{}}
 }
 
+// maxAuthFailKeys bounds each AuthFailTracker map (failure windows and lockouts) (CWE-770).
+const maxAuthFailKeys = 50000
+
+// LockedFor returns the seconds ip is still locked out, or 0.
+// ip: a client address; it is counted by rateKey (an IPv6 /64 is one source, ADR-053 rule 2).
 func (a *AuthFailTracker) LockedFor(ip string) float64 {
+	ip = rateKey(ip) // SECURITY: one /64 cannot dodge a lockout by changing its low 64 bits (NIST AC-7)
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	now := a.clock()
@@ -160,12 +168,30 @@ func (a *AuthFailTracker) LockedFor(ip string) float64 {
 	return 0
 }
 
+// Failure counts one failed authentication from ip and locks it out after limit failures inside window.
+// ip: a client address, counted by rateKey.
+// Security: CWE-307 / NIST AC-7 lockout. Both maps are bounded (CWE-770) by evicting stale entries first and then
+// the least recently used ones (ADR-053); they are never cleared, so a flood of fresh addresses cannot wipe the
+// failure counts or lockouts of an address that is guessing keys.
 func (a *AuthFailTracker) Failure(ip string) {
+	ip = rateKey(ip)
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	now := a.clock()
-	if len(a.fails) > 50000 {
-		a.fails = map[string][]float64{}
+	if _, known := a.fails[ip]; !known && len(a.fails) >= maxAuthFailKeys {
+		for k, ts := range a.fails { // windows that ended no longer matter
+			if len(ts) == 0 || now-ts[len(ts)-1] >= a.window {
+				delete(a.fails, k)
+			}
+		}
+		if len(a.fails) >= maxAuthFailKeys {
+			evictOldest(a.fails, func(ts []float64) float64 {
+				if len(ts) == 0 {
+					return math.Inf(-1)
+				}
+				return ts[len(ts)-1]
+			})
+		}
 	}
 	var keep []float64
 	for _, t := range a.fails[ip] {
@@ -176,12 +202,29 @@ func (a *AuthFailTracker) Failure(ip string) {
 	keep = append(keep, now)
 	a.fails[ip] = keep
 	if len(keep) >= a.limit {
+		if _, known := a.locked[ip]; !known && len(a.locked) >= maxAuthFailKeys {
+			for k, until := range a.locked { // expired lockouts first
+				if until <= now {
+					delete(a.locked, k)
+				}
+			}
+			if len(a.locked) >= maxAuthFailKeys {
+				// SECURITY (ADR-053): the lockouts that end soonest go first; the rest stay in force.
+				evictOldest(a.locked, func(until float64) float64 { return until })
+			}
+		}
 		a.locked[ip] = now + a.lockout
 		delete(a.fails, ip)
 	}
 }
 
-func (a *AuthFailTracker) Success(ip string) { a.mu.Lock(); delete(a.fails, ip); a.mu.Unlock() }
+// Success forgets ip's failure count after a good authentication (counted by rateKey). Lockouts stay.
+func (a *AuthFailTracker) Success(ip string) {
+	ip = rateKey(ip)
+	a.mu.Lock()
+	delete(a.fails, ip)
+	a.mu.Unlock()
+}
 
 // ---- keys & metering
 
@@ -1100,6 +1143,11 @@ type Node struct {
 	// NexusFeatures are the profile features of a nexus-proxy node's validated `nexus` record (node_model_engine.go,
 	// ADR-054 C3). Requests with tools skip a nexus-proxy node without "tool-calls-out" (toolSafeNode).
 	NexusFeatures []string
+	// MediaKinds and MediaKey are an attached node's media offer (capabilities `media`, ADR-062 MJ1, media_caps.go):
+	// the kinds its local NEXUS runtime makes and the Ed25519 key that signs their provenance marks. Both come from
+	// the node's authenticated capabilities report; the key decides which marks media_mark.go accepts (CWE-347).
+	MediaKinds []string
+	MediaKey   []byte
 	// Attached marks a node connected to this replica's node attachment listener
 	// (node_attach.go). Such nodes are replica-local (never written to Redis) and are called
 	// in-process through attachPeer instead of over HTTP at Endpoint.
@@ -1207,8 +1255,12 @@ type Registry struct {
 	admin map[string]string
 	// rep holds the reputation records of public nodes by node name, repCfg its knobs, repQuarantines how many
 	// nodes it quarantined (reputation.go, rank 9a). Guarded by mu.
-	rep            map[string]*repEntry
-	repCfg         ReputationConfig
+	rep    map[string]*repEntry
+	repCfg ReputationConfig
+	// rt holds the opt-in runtime routing switches and prefix the prefix-affinity index (runtime_routing.go);
+	// prefix is nil unless GATEWAY_PREFIX_AFFINITY=on.
+	rt             RuntimeRouting
+	prefix         *prefixIndex
 	repQuarantines int
 	// onStrike, when set, is called with a node's name on every strike and reputation quarantine (credits.go
 	// voids its pending credits). Called with mu held: it must not take mu.
@@ -1235,6 +1287,11 @@ type Registry struct {
 	sharedWarnAt                    float64
 	// shards is the automatic-cluster book (autocluster.go); nil = GATEWAY_AUTO_CLUSTERS off. Guarded by mu.
 	shards *shardBook
+	// ADR-051 R-2 (route_snapshot.go, GATEWAY_ROUTE_SNAPSHOT=on): the published routing snapshot, the lock that keeps
+	// to one rebuilder, and frozen = this Registry IS a snapshot copy (read-only: no lazy writes while ranking).
+	snap   atomic.Pointer[routeSnapshot]
+	snapMu sync.Mutex
+	frozen bool
 }
 
 func NewRegistry(cl []Cluster, timeout float64, clock Clock) *Registry {

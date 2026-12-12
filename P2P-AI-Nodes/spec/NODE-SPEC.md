@@ -197,6 +197,8 @@ inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_
 `embed{request_id, model_digest, input[], truncate?, dimensions?, options?{context_tokens}, origin?}` (all five
 nodes; below).
 `model_info{request_id, model_digest, origin?}` (all five nodes, since 2026-11-12; below).
+`media_job{job_id, kind, prompt, width?, height?, steps?, seed?, speed?, duration_s?, consent_id?, origin?}` (Go node
+only, since 2026-12-07, ADR-062; below).
 `session_open{session_id, wall_s?, idle_s?, files?, inputs?, input_grant?, env?, workspace?, origin?}` and
 `session_op{session_id, op, proc_id?, argv?, cwd?, timeout_s?, data?, close_stdin?, offset?, max_bytes?, wait_ms?, origin?}`
 (process sessions; Go and Python nodes; below).
@@ -232,6 +234,26 @@ one vector per input, equal lengths 1-65536 and finite values that fit a float32
 `command_result{ok:true, embed:{dims, vectors_b64[], prompt_eval_count}}`: one standard base64 string of `dims`
 little-endian float32 values per input, in input order. Error messages are fixed and never echo the text or the
 backend's error (CWE-209, CWE-532).
+
+Media jobs (`media_job`; Go node only, added 2026-12-07, ADR-062 MJ1): a picture, speech or music file made by the
+node's local NEXUS runtime (native lane). Off unless node.json lists `media_kinds`; the node then sends capabilities
+`media{v:1, kinds[], signing_key{alg:"ed25519", key_id, public_key}}` while the native lane is up and the runtime's
+`GET /v1/nexus/production/signing-key` answer is valid (`key_id` = first 16 hex of SHA-256 of the 32-byte key). Bounds,
+the same as the gateway's: `job_id` `^mj_[0-9a-f]{16}$`; `kind` one of the listed kinds (else `failed_precondition` /
+`media_kind_off`); `prompt` 1-4096 characters after trimming, no control characters except newline and tab; image
+`width`/`height` multiples of 64 from 64 to 768 (default 512), `steps` 1-8 (default 1); speech `speed` 0.5-2; music
+`duration_s` 1-30 (default 10); `seed` 0..2^53; `consent_id` `^consent-[0-9a-f]{32}$`. The node runs the locked
+child-safety prompt rule itself (`invalid_argument` / `ms-child-safety-block`, no runtime call), counts the job against
+`max_concurrent_jobs` and the rate limit, stops it on `cancel_job{job_id}` or shutdown (`cancelled` / `unavailable`)
+and after 5 minutes. It calls `POST /v1/nexus/image/generate` (task `text-to-image`), `POST /v1/audio/speech` (WAV,
+voice `media_voice`) or `POST /v1/nexus/audio/generate` (task `text-to-audio`), reads at most 24 MiB, and accepts only
+a PNG (at most 8 MiB, the asked size) or WAV (at most 16 MiB) carrying a `nexus-synthetic-mark/1` mark whose payload
+digest matches and whose Ed25519 signature verifies with the reported key (`internal` / `output_refused` otherwise).
+Runtime answers map to fixed words: 400/413/422 or `ok:false` -> `invalid_argument` / `nexus_refused`, 401/403/451 ->
+`permission_denied` / `nexus_refused`, 404/501/503 -> `failed_precondition` / `media_backend_missing`, 429 ->
+`resource_exhausted` / `nexus_busy`, others -> `unavailable`. The answer is
+`command_result{ok:true, media:{format: "png"|"wav", data_b64, sha256}}`. Role: a model command (a tools node refuses
+it). Guide: `docs/features/media-jobs.md`.
 
 Model metadata (`model_info`; all five nodes, listed as `model_info_v1` in capabilities `features`): a small record of
 a loaded model's metadata for the gateway's `POST /api/show`, so clients can read the family, size, quantization,
@@ -400,11 +422,17 @@ bad value refuses the grant). The node may then send `POST /v1/node/foreman_test
 the grant's copy and answers `{object:"foreman.test_run", grant_id, result}` (untrusted evidence), or 400, 403
 `test_runs_not_granted`, 404, 409 `copy_changed`, 410 `grant_ended`, 429 `budget_exhausted` / `concurrency_limit`.
 The Go node offers the model `run_tests` only for such grants, forwards only `framework` and `cwd`, and counts runs.
+Foreman guardrail (Go node, added 2026-12-08, optional): config `foreman_guardrail {enabled, max_turns, max_tokens,
+max_side_effects, approval_at}` (defaults off / 100 / 1,000,000 / 20 / `destructive`; `max_side_effects` -1 = none, i.e.
+read-only loops; bad values refuse the config) checks every model tool call with the shared guardrail before it runs
+(`write_file`, `run_tests` are `write`, the rest `readonly`). A call that needs approval is refused (`guard_approval_required`,
+nobody approves an unattended loop); refusals come back to the model as `{"error":"guard_<code>"}`; each decision is
+logged with its sequence number, verdict and chain hash ([agent guardrail](../../docs/features/agent-guardrail.md)).
 
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, reasoning?, result_gzip_b64?, result_sha256?,
 tokens?, token_events?, load_duration?, prompt_eval_duration?, eval_duration?, prompt_eval_count?,
-nexus_tokens?{original, packed, saved},
+nexus_tokens?{original, packed, saved}, nexus_receipt?{execution_mode?, runtime_mode?, quality_tier?, prefix_hash?, elapsed_ms?, images_deduped?},
 error?{code,message}}`. Error codes = proto
 `ErrorCode` names (lower-case). Messages never leak internals.
 
@@ -451,7 +479,18 @@ was served by a NEXUS Engine proxy, `nexus_tokens{original, packed, saved}` hold
 the proxy's context packing, read from its `x-nexus-original-tokens`, `x-nexus-packed-tokens` and
 `x-nexus-tokens-saved` headers. A node sends it only when all three are whole numbers in [0, 10^9] with saved ≤ original,
 and removes any field of that name from backend chunks first, so a backend body cannot forge it. The gateway checks the
-values again and uses them only for its metrics; they are not passed on to clients (CWE-20).
+values again and uses them for its metrics and, since ADR-061 NI1, on the job record of a `nexus-proxy` node's
+answer for the job's own key (`GET /v1/jobs/{id}` field `nexus`, and `/v1/usage` monthly savings); they are never part
+of an answer body (CWE-20).
+
+**NEXUS answer receipt** (optional, `completed` only; Go node only, added 2026-12-07, ADR-061 NI1). `nexus_receipt`
+holds what the NEXUS proxy or native runtime said about the answer in an allow-list of response headers:
+`execution_mode` (`x-nexus-execution-mode`), `runtime_mode` (`x-nexus-runtime-mode`), `quality_tier`
+(`x-nexus-quality-tier`), each a lower-case word of 1-24 characters matching `^[a-z][a-z0-9_-]{0,23}$`;
+`prefix_hash` (`x-nexus-prefix-hash`, 64 lower-case hex); `elapsed_ms` (`x-nexus-elapsed-ms`, whole number up to one
+day) and `images_deduped` (`x-nexus-vision-images-deduped`, whole number up to 100000). Invalid fields are dropped;
+no valid field means no receipt. Like `nexus_tokens`, the node removes the field from every backend chunk first, and
+the gateway checks it again. It never holds node identity.
 
 ### 3.4 Node workspace extension (optional; Go node, and the Python node in part)
 Not part of the closed set above and not in `spec/vectors.json`: a node that does not implement it never advertises
@@ -636,7 +675,7 @@ shows > cap models, unload the surplus.
 Codec `gzip` (mandatory baseline, available in every language's stdlib/crate), base64 in JSON. Prompts/files ≥
 `compress_min_bytes` (default 1024) may arrive as `*_gzip_b64`; node decompresses with a **hard output cap**
 (`max_decompressed_bytes`, default 16 MiB) — exceeding ⇒ `invalid_argument` (decompression-bomb defence, CWE-409).
-Completed events carry `result_gzip_b64`+`result_sha256` when `compress_results` and size ≥ threshold. File `sha256`
+Completed events carry `result_gzip_b64`+`result_sha256` when `compress_results` and size ≥ threshold. With `result_copy: on_request` (ADR-048 A6) the `result_gzip_b64` copy is sent only when the signed `run_inference` sets `result_copy: true` (gateways do for non-streamed jobs). Each `loaded` entry may carry `context_tokens` (the backend's loaded context, /api/ps `context_length`) and `kv_bytes_per_token` (f16 KV cache bytes per token from /api/show); both are whole numbers and only order or size routing. File `sha256`
 is verified after inflate.
 
 ## 7. Resource and rate limits
@@ -762,6 +801,7 @@ and `tool_changes` (path states before and after a write tool and the entries it
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
+result_copy (always|on_request, ADR-048 A6), ctx_buckets (bool, ADR-048 D32), concurrency_from_ollama (bool, ADR-048 A7),
 max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256,pin_only},
 status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go node only: sandbox_addr (loopback `127.0.0.1:<port>` of a Windows runner on the same computer, instead of sandbox_socket; ADR-036). Go and Python nodes: workspace_root (section 3.4). Python node only: gateway_dial, workspace_max_bytes. Python and Go nodes (Go since 2026-12-07): reach{relays,ca_file,allow_private_relay,punch,rendezvous,stun}. Go node only: web_socket, web_allow_unconfined (NB7), compose_socket, gateway_proxy,
 mcp_host{enabled,node_path,read_only,call_timeout_s,max_concurrent,max_output_bytes,network_isolation} (section 3.4,
@@ -793,12 +833,17 @@ model_info, load_model and unload_model refuse native models. Any node: an
 Ollama model named `nexus/...` must not be advertised or served. A gateway routes a `nexus/` model only when its own
 pass list confirms it. Guide: `docs/features/nexus-native-lane.md`.
 All nodes, optional (NR-15, added 2026-12-07): capabilities may carry `fit_card` = `{models: [{model, decode_tps, prefill_tps?}]}`, at most 64 models, model names up to 200 bytes, decode_tps in (0, 100000], prefill_tps in (0, 10000000]; no other keys. A malformed card is ignored as a whole. It is a claim: the gateway measures every (node, model) pair itself and discounts a claim its measurements undercut by more than 20 %. Guide: `docs/features/fit-card-routing.md`.
+All nodes, optional (NR-15 signed cards, added 2026-12-07): capabilities may carry `fit_signed` = `[{model, card}]`, at most 8, where `card` is the text of a signed `nexus-fit-card-v1` measured card (at most 64 KiB) and `model` a tag the node reports in `models`. The gateway uses a card only when its signer is pinned in `GATEWAY_FIT_CARD_KEYS`; anything else is ignored entry by entry.
+Go node only (ADR-062 MJ1, added 2026-12-07): media_kinds (list of `image`, `speech`, `music`, no repeats; default
+empty = media off; needs nexus_runtime_url) and media_voice (NEXUS voice for speech, `^[A-Za-z0-9._-]{1,64}$`, default
+`default`). Anything else is a start error. See `media_job` in section 3.2.
 Go node only (NR-15, added 2026-12-07): fit_report (path, default empty = no card): a `nexus-fit --eta X --json` report,
 at most 1 MiB and 256 rows; fit_models (object, 1-64 entries, required with fit_report): report model name (GGUF base
 name, `^[A-Za-z0-9][A-Za-z0-9._+-]{0,199}$`) to the served model tag. The node then sends `fit_card` with
 `decode_tps` = `predicted_tok_s` for the mapped models it may serve and has installed, skipping `does-not-fit` rows. A
 bad file, a mapped name missing from the report, a mapped row without `predicted_tok_s`, a tag mapped twice or a
 speed outside (0, 100000] is a start error. Read once at start.
+Go node only (NR-15 signed cards, added 2026-12-07): fit_signed_cards (object, at most 8 entries, default empty): served model tag to a signed measured fit card file (`nexus-fit --card measured --sign`, at most 64 KiB, relative paths from the config folder). The node sends `fit_signed` for tags it reports. A missing, oversized, unsigned or non-measured card is a start error. Read once at start.
 Go node only (P11-5/P11-7, added 2026-12-07): power_mode (`""` default | `eco`) and draftless_spec (list of at most 4
 from `ngram`, `prompt_lookup`, `mtp`, `grammar_jump`, no repeats; sorted at start). Anything else is a start error. The
 node then sends capabilities `power_mode: "eco"` and `draftless_spec[]` only when set. They are routing hints only:

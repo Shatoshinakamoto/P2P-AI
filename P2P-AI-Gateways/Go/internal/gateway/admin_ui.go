@@ -485,6 +485,12 @@ var configSchema = []configSetting{
 	{"RUN_MAX_REQUEST_BYTES", "agents", "integer", "12582912", fp(65536), fp(33554432), nil, "Largest POST /v1/runs body."},
 	{"RUN_MAX_RESULT_BYTES", "agents", "integer", "25165824", fp(1048576), fp(67108864), nil, "Largest result a peer may return for a run it was sent."},
 	{"RUN_MAX_CONCURRENT", "agents", "integer", "4", fp(1), fp(64), nil, "Runs in flight gateway-wide."},
+	// ADR-063 offline security labs (labs.go): sandbox-only pentests of the caller's own code, no network.
+	{"OFFLINE_LAB", "agents", "enum", "off", nil, nil, []string{"off", "on"}, "POST /v1/labs: sandbox-only pentests of your own code in a no-network lab runner. Needs EXEC on."},
+	{"OFFLINE_LAB_ENGINES", "agents", "list", "native", nil, nil, nil, "Lab engines allowed: native and/or artex (comma-separated)."},
+	{"OFFLINE_LAB_PUBLIC", "agents", "bool", "false", nil, nil, nil, "Allow labs on or for public-network peers (still container-only)."},
+	{"OFFLINE_LAB_MAX_WALL_S", "agents", "integer", "1800", fp(60), fp(3600), nil, "Longest a lab may run."},
+	{"OFFLINE_LAB_PER_KEY_DAY", "agents", "integer", "10", fp(1), fp(1000), nil, "Labs per key per day."},
 	// SECURITY: internet tools read pages through volunteers' web runners; off by default, page text is untrusted
 	// data (docs/features/web-fetch.md).
 	{"NET_TOOLS", "agents", "enum", "off", nil, nil, []string{"off", "admin", "all"}, "Internet tools (web_fetch, web_browse): an approved node's web runner fetches one public page as text, or opens it in a headless browser. off = not offered, admin = admin keys only, all = any key. Needs NODE_LISTEN and WORKSPACE_TOOLS."},
@@ -510,6 +516,16 @@ var configSchema = []configSetting{
 	{"APPROVAL_WINDOW_ANY_COMMAND", "agents", "bool", "false", nil, nil, nil, "Also offer windows that approve any command in the sandbox, not only the project's checks. Not recommended: model-chosen commands then run unreviewed. Needs APPROVAL_WINDOW."},
 	{"APPROVAL_WINDOW_LONG", "agents", "bool", "false", nil, nil, nil, "Also offer 2 and 4 hour approval windows. Needs APPROVAL_WINDOW."},
 	{"SPAWN_AGENT", "agents", "bool", "false", nil, nil, nil, "Offer the spawn_agent tool: a run may start up to 4 helper runs for sub-tasks, one level deep, sharing its steps, tool calls and time. Needs AGENT_RUNS."},
+	{"NEXUS_RECEIPTS_ADMIN", "agents", "bool", "false", nil, nil, nil, "List recent NEXUS answer receipts (tokens saved, execution mode, prefix hash) to admin keys at /v1/admin/nexus/receipts. Never prompt or answer text or which key asked. Off: each key sees only its own receipts."},
+	{"CHAT_MEMORY", "agents", "bool", "false", nil, nil, nil, "Keep each key's chat-app memories on the gateway, sealed with CHAT_MEMORY_KEY_FILE, so they follow the person to other browsers. Off: memories stay in the browser's encrypted vault only. Needs CHAT_MEMORY_KEY_FILE; not with REDIS_URL yet."},
+	{"CHAT_MEMORY_KEY_FILE", "agents", "string", "", nil, nil, nil, "Path of the 32-byte key that seals stored chat memories (AES-256-GCM). Its own key: not the schedule, connector or node key. Keep it owner-only and back it up separately from the data."},
+	{"MEDIA", "agents", "bool", "false", nil, nil, nil, "Media generation jobs (pictures, speech, music) on nodes whose local NEXUS runtime makes them. Every output must carry a NEXUS provenance mark signed with the node's reported key; it is stored as the key's artifact for 30 days."},
+	{"MEDIA_KINDS", "agents", "list", "image,speech", nil, nil, nil, "Media kinds offered: image, speech, music (clips of at most 30 s). Video is not available yet."},
+	{"MEDIA_PUBLIC", "agents", "bool", "false", nil, nil, nil, "Let a request choose trust any, so media jobs may run on public volunteer nodes. The gateway prompt check, the signed mark and the file checks always apply there; the app shows a warning first."},
+	{"MEDIA_GATE", "agents", "enum", "gateway", nil, nil, []string{"gateway", "node"}, "gateway = the gateway checks every prompt before routing and the node's NEXUS gate checks again; node = skip the gateway check for trusted and private nodes only (public nodes are always checked). The mark and file checks never stop."},
+	{"MEDIA_LIKENESS", "agents", "enum", "off", nil, nil, []string{"off", "own"}, "off = voice and likeness jobs are not offered; own = a request with trust own may carry a NEXUS consent id, which the operator's private node's NEXUS install must hold and confirm."},
+	{"MEDIA_PER_DAY", "agents", "integer", "50", fp(1), fp(10000), nil, "Media jobs one key may start per UTC day. One job runs at a time per key."},
+	{"MEDIA_INTIMATE_RULE", "agents", "enum", "on", nil, nil, []string{"on", "off"}, "on = also refuse intimate-content prompts for pictures. The child-safety rule is always on and has no switch."},
 	{"NET_DOCS_URL", "agents", "string", "", nil, nil, nil, "docs_lookup service: https address with {library} and optional {topic}, e.g. https://context7.com/api/v1/{library}?type=txt&topic={topic}. Empty = docs_lookup off. The library and topic leave for that host."},
 	{"COMPOSE_TESTS", "agents", "bool", "false", nil, nil, nil, "Offer the compose-test toolkit (compose_up_test): a project's compose file, made safe like compose_check, runs on an approved node's own Docker engine behind its compose broker with no network, one check runs, and everything is removed. An exec tool: EXEC decides which keys may call it and every call in an agent run waits for the owner. Needs NODE_LISTEN, WORKSPACE_TOOLS and EXEC (admin or all); the volunteer runs setup.sh --docker-tests."},
 	// Federation member (federation_member.go, docs/features/federation-member.md). SECURITY: off by

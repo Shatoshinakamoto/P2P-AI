@@ -1,0 +1,19 @@
+== license_policy tests
+Ran 26 tests in 0.014s
+
+OK
+== ollama_models tests
+Ran 11 tests in 0.101s
+
+OK
+== mirror sync check (with nexus-engine sibling)
+licence_mirror_sync_check: OK -- 26 ids match across 3 mirror(s)
+== CLI go vet + test
+ok  	github.com/shatoshinakamoto/p2p-ai-clients/go/cmd/p2pai	0.029s
+ok  	github.com/shatoshinakamoto/p2p-ai-clients/go/p2pai	0.552s
+== desktop node --test + tsc
+# pass 46
+# fail 0
+== web vitest + tsc
+ Test Files  17 passed (17)
+      Tests  182 passed (182)

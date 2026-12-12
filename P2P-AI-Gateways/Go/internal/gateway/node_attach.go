@@ -275,6 +275,7 @@ type attachedPeer struct {
 	embeds    int           // embed commands sent and not yet answered (node_embed.go)
 	compose   *composeCaps  // validated compose broker record (compose_test_tools.go), nil when the node runs no tests
 	composes  int           // compose_up_test commands sent and not yet answered (one at a time per node)
+	medias    int           // media_job commands sent and not yet answered (media_jobs.go, ADR-062)
 	nodeName  string
 	addr      string             // client address at sign-in (clientIP); used only to bind the NR-15 host id (fit_host.go)
 	role      string             // "models", "tools" or "both" (tool_host.go), from the last capabilities
@@ -282,7 +283,9 @@ type attachedPeer struct {
 	loaded    map[string]string  // model name -> digest, as the node last reported
 	native    map[string]string  // NR-8: `nexus/` models the gateway's pass list confirms (native_lane.go)
 	loadedGB  map[string]float64 // model name -> reported VRAM in GB (scheduler accounting)
-	queue     []Map              // signed envelopes waiting for the next heartbeat
+	// loadedRT is each loaded model's reported context and KV bytes per token (runtime_routing.go; clamped).
+	loadedRT map[string]loadedRuntime
+	queue    []Map // signed envelopes waiting for the next heartbeat
 	// wake gets a signal (buffer 1, never blocks) whenever a command is queued, so a heartbeat
 	// the gateway holds open (wait_ms) returns at once with it (instant pickup, NODE-SPEC 4).
 	wake chan struct{}
@@ -434,7 +437,7 @@ func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		sendErr(w, r, e)
 		return
 	}
-	limit, key := a.g.ipLimit, ip
+	limit, key := a.g.ipLimit, rateKey(ip) // SECURITY: an IPv6 /64 is one source (ADR-053)
 	if peer := a.livePeer(r); peer != "" {
 		limit, key = a.peerLimit, peer
 	}
@@ -719,6 +722,7 @@ func setLoaded(p *attachedPeer, v any) {
 	}
 	m := map[string]string{}
 	gb := map[string]float64{}
+	rt := map[string]loadedRuntime{}
 	for _, x := range l {
 		e, _ := x.(Map)
 		name, _ := e["name"].(string)
@@ -730,16 +734,20 @@ func setLoaded(p *attachedPeer, v any) {
 			m[name] = strings.ToLower(digest)
 			// SECURITY: clamped node-reported size, used only for accounting (CWE-20).
 			gb[name] = clampNum(e["vram_bytes"], 1<<50) / (1 << 30)
+			// ADR-048 D2 / D32: SECURITY: whole numbers in range or 0 (CWE-20); used only to order and size, never
+			// to admit a node (runtime_routing.go).
+			rt[name] = loadedRuntime{ctx: int(wholeUpTo(e["context_tokens"], maxNumCtx)), kv: int64(wholeUpTo(e["kv_bytes_per_token"], maxKVBytesPerToken))}
 		}
 	}
-	p.loaded, p.loadedGB = m, gb
+	p.loaded, p.loadedGB, p.loadedRT = m, gb, rt
 }
 
 // loadedList is p's loaded models in the scheduler's form. Caller holds a.mu.
 func loadedList(p *attachedPeer) []LoadedModel {
 	out := make([]LoadedModel, 0, len(p.loaded))
 	for name, d := range p.loaded {
-		out = append(out, LoadedModel{Name: name, Digest: d, GB: p.loadedGB[name]})
+		r := p.loadedRT[name]
+		out = append(out, LoadedModel{Name: name, Digest: d, GB: p.loadedGB[name], Ctx: r.ctx, KVBPT: r.kv})
 	}
 	return out
 }
@@ -1056,6 +1064,11 @@ func (a *nodeAttach) commandResult(w http.ResponseWriter, r *http.Request, ip st
 	if p.composes > 0 && composeMaxResultBytes > limit {
 		limit = composeMaxResultBytes
 	}
+	// SECURITY: a media file (base64, at most 16 MiB decoded) gets its bound only while this peer has a media job
+	// outstanding (ADR-062, CWE-770).
+	if p.medias > 0 && mediaMaxResult > limit {
+		limit = mediaMaxResult
+	}
 	a.mu.Unlock()
 	b, e := a.g.readBodyLimit(w, r, limit)
 	if e != nil {
@@ -1126,6 +1139,21 @@ func jobLimitsOf(v any) (int, float64) {
 	return int(whole("max_concurrent_jobs", 1024)), whole("rate_limit_per_min", 100000)
 }
 
+// loadedRuntime is a loaded model's reported context and KV bytes per token (0 = not reported).
+type loadedRuntime struct {
+	ctx int
+	kv  int64
+}
+
+// wholeUpTo is v when it is a whole number in [1, max], else 0 (CWE-20).
+func wholeUpTo(v any, max float64) float64 {
+	f, _ := v.(float64)
+	if math.IsNaN(f) || f < 1 || f > max || f != math.Trunc(f) {
+		return 0
+	}
+	return f
+}
+
 func clampNum(v any, max float64) float64 {
 	f, _ := v.(float64)
 	if math.IsNaN(f) || f < 0 {
@@ -1172,9 +1200,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 		return nil
 	}
 	if cur != nil && !full {
-		a.g.Reg.mu.Lock()
-		present := a.g.Reg.Nodes[cur.ID] == cur
-		a.g.Reg.mu.Unlock()
+		present := a.g.Reg.Present(cur)
 		if present {
 			if err := a.g.Reg.Heartbeat(cur, models); err != nil {
 				return err
@@ -1223,8 +1249,17 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	// NX-1 engine lanes and the ADR-037 role: bounded node claims used only to order/narrow eligible nodes and to
 	// pick the automatic-cluster pool (engine_lanes.go; NIST AC-6: they grant nothing).
 	n.Lanes, n.Role = engineLanesOf(caps, n.ModelEngine), nodeRole(caps)
-	n.NexusFeatures = nexusFeaturesOf(caps) // ADR-054 C3: allow-listed; narrows tool routing only
-	n.Fit = parseFitCard(caps["fit_card"])  // NR-15: bounded claim; reorders inside a tier only (fit_routing.go)
+	n.NexusFeatures = nexusFeaturesOf(caps)               // ADR-054 C3: allow-listed; narrows tool routing only
+	n.MediaKinds, n.MediaKey = mediaCapsOf(caps["media"]) // ADR-062 MJ1: allow-listed kinds + checked signing key
+	n.Fit = parseFitCard(caps["fit_card"])                // NR-15: bounded claim; reorders inside a tier only (fit_routing.go)
+	// NR-15 / RTM-19: signed measured cards from pinned keys replace the node's own claim (fit_signed.go).
+	if keys, _ := parseFitCardKeys(a.g.Cfg.Fabric.FitCardKeys); keys != nil { // validated at start
+		digests := make(map[string]string, len(loaded))
+		for _, l := range loaded {
+			digests[l.Name] = l.Digest
+		}
+		n.Fit = applyFitSigned(n.Fit, caps["fit_signed"], keys, digests, a.g.Cfg.Fabric.fitCardMatchMode())
+	}
 	if fc, ok := caps["fit_card"].(map[string]any); ok && n.Fit != nil {
 		n.FitHost = fitHostKey(fitHostID(fc), p.addr) // NR-15 host budget (fit_host.go): id bound to the sign-in address
 	}
@@ -1279,6 +1314,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	}
 	if cur == nil {
 		log.Printf("node attach: peer %s routed as %s (cluster %s)", peerID, n.Name, n.Cluster)
+		a.g.extNodeAttached(n) // ADR-051 RS-1 read-only hook (ext_routes.go); no-op in the public build
 	}
 	return nil
 }
@@ -1457,6 +1493,11 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 		runOrigin = origin
 	}
 	run := Map{"job_id": jobID, "model_digest": digest, "messages": msgs, "origin": runOrigin, "options": runOpts}
+	if !stream {
+		// ADR-048 A6: a non-streamed answer can be rebuilt from the node's gzip copy (collect), so ask for it; a node
+		// with result_copy "on_request" then sends it only here. Older nodes ignore the key and keep sending it.
+		run["result_copy"] = true
+	}
 	// NODE-SPEC 12: the gateway's own request id (logging.go), so the node's job log lines can be tied to this
 	// request's access log line. SECURITY: gateway-generated ("req-" + 16 hex), never the client's X-Request-Id, and
 	// inside the signed command, so a node can trust it is the gateway's (CWE-113, CWE-117; NIST AU-3).
@@ -1701,6 +1742,9 @@ func chatChunk(model, text string, calls []any, thinking string, done bool, fina
 			}
 			if t := nexusTokensOf(final[nexusTokensField]); t != nil {
 				o[nexusTokensField] = t // ADR-054 C2, for observeNodeStats only; never sent to clients
+			}
+			if rec := nexusReceiptOf(final[nexusReceiptField]); rec != nil {
+				o[nexusReceiptField] = rec // ADR-061 NI1, for the job record (noteNexus); never sent in the answer body
 			}
 		}
 	}

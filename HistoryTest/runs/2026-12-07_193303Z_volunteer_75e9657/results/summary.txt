@@ -1,0 +1,11 @@
+id: 2026-12-07_193303Z_volunteer_75e9657
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 15
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 2.9
+commit: 75e9657a6ce516b980c94f18a762cad88a1e864b
+machine: cloud

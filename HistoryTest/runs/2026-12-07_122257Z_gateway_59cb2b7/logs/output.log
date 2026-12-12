@@ -1,0 +1,17 @@
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/engine-replay	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.083s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/p2p-accounts	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	0.935s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.268s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	0.038s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	144.272s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	0.004s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	0.793s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.114s
+gateway-go: 200 routes, 0 missing  (docs/api/gateway.md, docs/api/node-port.md)
+web: 64 routes, 0 missing  (docs/api/web.md)
+decentralized: 117 routes, 0 missing  (docs/api/decentralized.md, docs/api/node-port.md, docs/api/gateway.md)
+node-local: 43 routes, 0 missing  (docs/api/node-local.md, docs/api/node-port.md)
+deploy-services: 8 routes, 0 missing  (docs/api/node-local.md)
+total: 432 routes, 0 missing

@@ -99,6 +99,17 @@ export interface SlotBoard {
 }
 /** Reads the slot board of this setup's Dev-Orchestrator. A plain gateway answers with an error. */
 export const slotBoard = (dir: string) => call<SlotBoard>("slot_board", { dir });
+
+/** One gateway a connectivity service carried (relay) or introduced (rendezvous). Counts only, never addresses. */
+export interface ServiceGateway { gateway: string; ok: number; refused: number; failed: number; bytes_up: number; bytes_down: number; last: string }
+/** One service's counters since the gateway started (GET /v1/admin/reach/stats, ADR-026 5b). */
+export interface ServiceStats {
+  url: string; registered: number; max_gateways: number; events: Record<string, number>; quota_hits: number;
+  bytes_up: number; bytes_down: number; gateways_seen: number; gateways: ServiceGateway[];
+}
+/** Operator statistics; a service is null when the gateway does not run it. */
+export interface ReachOpStats { since: string; relay_offer: ServiceStats | null; rendezvous: ServiceStats | null }
+export const reachOpStats = (dir: string) => call<ReachOpStats>("reach_op_stats", { dir });
 /** Lift a key's block or free a slot node's place (the peer id is checked again in Rust; admin key stays there). */
 export const slotAction = (dir: string, peerId: string, action: "unblock" | "release") =>
   call<null>("slot_action", { dir, peerId, action });
@@ -183,6 +194,8 @@ export interface RelayOfferStatus {
   lines: number; url: string; gateways: number; registered: number; register_refused: number;
   dials_ok: number; dials_refused: number; dials_failed: number; bytes_up: number; bytes_down: number;
   punches_ok: number; punches_failed: number; last_problem: ReachEvent | null;
+  /** ADR-026 5b: requests refused at a limit, and the busiest gateways by bytes (at most 20). */
+  quota_hits: number; top: { gateway: string; dials_ok: number; bytes_up: number; bytes_down: number }[];
 }
 export interface ReachStatus { setup: ReachSetup; stun: string[]; gateway: AgentStatus | null; node: AgentStatus | null; relay_offer: RelayOfferStatus | null }
 export interface NatFamily { nat: string; mapped: string; servers: { server: string; answered: boolean; rtt_ms: number; error: string }[]; meaning: string }
@@ -503,6 +516,21 @@ export const accountChangePassword = (current: string, next: string) => call<nul
 /** The value for Setup's "Account sign-in (universal P2P-AI accounts)" option. */
 export const accountGatewayValue = () => call<string>("account_gateway_value", {});
 export const accountCheckGateway = (dir: string) => call<GatewayCheck>("account_check_gateway", { dir });
+
+// NR-18 "Sign this gateway in": the operator sign-in goes from Rust straight to this computer's gateway; no token here.
+export interface OperatorSetup { issuer: string; audience: string }
+export interface OperatorStatus {
+  /** GATEWAY_DISCOVERY_OPERATOR=on in this setup's .env. */
+  configured: boolean; setup: OperatorSetup | null;
+  /** The gateway's last publish problem (fixed text, never a token); "" after a success. */
+  last_error: string;
+  /** False when the gateway did not answer (not started). */
+  reachable: boolean;
+}
+export const accountOperatorStatus = (dir: string) => call<OperatorStatus>("account_operator_status", { dir });
+export const accountOperatorBegin = (dir: string) => call<{ url: string; opened: boolean }>("account_operator_begin", { dir });
+export const accountOperatorWait = (dir: string) => call<OperatorStatus>("account_operator_wait", { dir });
+export const accountOperatorSignOut = (dir: string) => call<OperatorStatus>("account_operator_sign_out", { dir });
 
 /** The split model of this setup (setup.sh --split-model) and whether this app runs its helper now. */
 export interface SplitStatus {

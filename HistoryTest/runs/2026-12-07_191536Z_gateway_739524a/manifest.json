@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a4e99d21672e8d5bbde865f77b3a2c8d735f7bf6a47fcadc768535e3e05cc1d5",
+   "size": 1569
+  },
+  "command.txt": {
+   "sha256": "680341a7fbb413a314257dd1b85785aef47bc4b00a5030aebfd194746ffb681f",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "7a073bfc105d8acd20d4c3fb5f03266f8685fe04c197fc3f2baf8b0a8067438c",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "560db8aef9a98c49961af4234af568d82f1ae348ee297dac8768a70f4a00f297",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "94a9c4423d858c7c733bf107d71d2244b1f636117b021e67a70c750f4fdd8c34",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d1c1b79af6977a66d4befca95557d89bab404a5f186397ce0e3927ac62f69dde",
+  "run_id": "2026-12-07_131154Z_docs_e71e673"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "739524abf0ec3ec4e0c390eefb3bbbabc91f02cb",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T19:15:36Z",
+  "dirty": false,
+  "duration_s": 167.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_191536Z_gateway_739524a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-053 step 4: Go gateway + accounts bounded security state (full suites)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

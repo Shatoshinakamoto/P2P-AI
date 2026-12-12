@@ -48,6 +48,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/guardrail"
 )
 
 // Run states. queued and running are active; the other three are terminal.
@@ -107,6 +109,8 @@ var agentEventTypes = map[string]bool{
 	"tool.auto_test": true,
 	// NR-5 until-solved / ladder-bounce (run_route.go): the run moved to another tier rung after a test result.
 	"route.climbed": true,
+	// Agent guardrail (agent_guardrail.go, GATEWAY_AGENT_GUARDRAIL=on): one hash-chained decision per call.
+	"tool.guard": true,
 }
 
 // agentRun is a run's record. The JSON form is the file on disk; view builds the API answer.
@@ -116,6 +120,8 @@ type agentRun struct {
 	ProjectID string   `json:"project_id"`
 	Model     string   `json:"model"`
 	Tools     []string `json:"tools"`
+	// Guard is the guardrail summary (agent_guardrail.go): counts and the audit chain head; nil when off.
+	Guard *agentGuardSummary `json:"guardrail,omitempty"`
 	// Bundle is the tool bundle the run named (tool_bundles.go), with the tools it left out; nil without one.
 	Bundle *agentRunBundle `json:"bundle,omitempty"`
 	// OS is the operating system the run asked for ("linux", "windows" or "macos", runOSFromBody); "" when it named
@@ -187,7 +193,10 @@ type agentRun struct {
 	MaxConnectorCalls  int                  `json:"max_connector_calls,omitempty"`
 	ConnectorCalls     int                  `json:"connector_calls,omitempty"`
 	ConnectorReads     []string             `json:"connector_reads,omitempty"`
-	ConnectorData      bool                 `json:"connector_data,omitempty"`
+	// ToolShares are the N6 tool shares the run named and PeerTools the tools it got from them (tool_share.go).
+	ToolShares    []string        `json:"tool_shares,omitempty"`
+	PeerTools     []agentPeerTool `json:"peer_tools,omitempty"`
+	ConnectorData bool            `json:"connector_data,omitempty"`
 	// Run tree (ADR-060 BW2, run_tree.go). Parent is the mission or run this run belongs to (nil for a run a person
 	// started without parent_run). Children counts the helpers spawn_agent started; ChildSteps and ChildTokens are
 	// what they used: the steps count against this run's max_steps (shared limits, B4).
@@ -257,6 +266,9 @@ func (r *agentRun) view(withResult bool) Map {
 	if r.Bundle != nil {
 		m["bundle"] = r.Bundle.view()
 	}
+	if r.Guard != nil {
+		m["guardrail"] = r.Guard.view()
+	}
 	if r.OS != "" {
 		m["os"] = r.OS
 		// A macOS run says that it was tested on Linux, not on macOS, so no reader takes it for a macOS result.
@@ -299,6 +311,9 @@ func (r *agentRun) view(withResult bool) Map {
 	if r.Children > 0 {
 		m["children"], m["child_steps"], m["child_tokens"] = r.Children, r.ChildSteps, r.ChildTokens
 	}
+	if len(r.ToolShares) > 0 {
+		m["tool_shares"] = append([]string{}, r.ToolShares...)
+	}
 	if len(r.Connectors) > 0 {
 		m["connectors"] = append([]string{}, r.Connectors...)
 		m["connector_trust"], m["connector_approvals"] = r.ConnectorTrust, r.ConnectorApprovals
@@ -328,6 +343,8 @@ type agentLive struct {
 	events *os.File // the event log, open for appending
 	// approval is the write call waiting for a decision (agent_runs_approvals.go), or nil.
 	approval *agentApproval
+	// guard is the run's guardrail (agent_guardrail.go), made at its first call when GATEWAY_AGENT_GUARDRAIL=on.
+	guard *guardrail.Run
 }
 
 // agentStore holds every stored run of this gateway.

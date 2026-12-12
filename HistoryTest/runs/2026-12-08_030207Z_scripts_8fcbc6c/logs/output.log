@@ -1,0 +1,17 @@
+test_alternative_tool_is_accepted (__main__.ScorecardTest.test_alternative_tool_is_accepted) ... ok
+test_assist_mode_offers_a_shortlist_with_examples (__main__.ScorecardTest.test_assist_mode_offers_a_shortlist_with_examples) ... ok
+test_bad_input_is_exit_2_and_nothing_is_sent (__main__.ScorecardTest.test_bad_input_is_exit_2_and_nothing_is_sent) ... ok
+test_helpers (__main__.ScorecardTest.test_helpers) ... ok
+test_model_that_always_calls_a_tool_fails_decline_and_min_score (__main__.ScorecardTest.test_model_that_always_calls_a_tool_fails_decline_and_min_score) ... ok
+test_perfect_model_scores_100 (__main__.ScorecardTest.test_perfect_model_scores_100) ... ok
+test_redirect_is_not_followed (__main__.ScorecardTest.test_redirect_is_not_followed) ... ok
+test_save_score_refuses_bad_files (__main__.ScorecardTest.test_save_score_refuses_bad_files) ... ok
+test_save_score_writes_gate_file (__main__.ScorecardTest.test_save_score_writes_gate_file) ... ok
+test_shortlist_keeps_the_expected_tool_for_every_task (__main__.ScorecardTest.test_shortlist_keeps_the_expected_tool_for_every_task) ... ok
+test_task_file (__main__.ScorecardTest.test_task_file) ... ok
+test_text_and_string_arguments_count (__main__.ScorecardTest.test_text_and_string_arguments_count) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.814s
+
+OK

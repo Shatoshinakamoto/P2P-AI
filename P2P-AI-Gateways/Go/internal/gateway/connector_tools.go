@@ -244,7 +244,7 @@ func (g *Gateway) agentConnectorCall(ctx context.Context, run *agentRun, step, n
 	}
 	// SECURITY: writes always wait for the owner; reads wait unless the owner already approved a read of this
 	// connector in this run and the run chose reads_once (ADR-058 C3; OWASP LLM06).
-	needsApproval := !t.ConnRead || run.ConnectorApprovals == connectorApprovalsEvery || !readsOK
+	needsApproval := !t.ConnRead || run.ConnectorApprovals == connectorApprovalsEvery || !readsOK || guardWantsApproval(ctx)
 	started := Map{}
 	if needsApproval {
 		switch g.awaitApproval(ctx, run, step, n, t, c.args) {

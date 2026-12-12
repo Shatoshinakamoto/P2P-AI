@@ -131,7 +131,9 @@ is available. It fills in up to four of the listed servers, which then go throug
 See [p2p-ai-stuns.md](p2p-ai-stuns.md) and the core's `master_list` in [desktop-app-core.md](desktop-app-core.md).
 
 **Connectivity page (2026-11-17, ADR-026 phase 5, [nat-traversal-design.md](nat-traversal-design.md#49-what-users-and-operators-see-desktop-app)).**
-Read-only, in every role:
+Read-only, in every role (2026-12-07: in Gateway and Both, **Services this gateway runs for others** reads the
+gateway's relay and rendezvous counters on a click, through the admin API in Rust, `reach_op_stats`, core
+`reach_ops.rs`):
 
 * **Can others reach me?**: **Check now** runs the reach image's NAT self-test (`p2preach natcheck --json`) in a
   locked-down throw-away container on this computer's Docker network, against this setup's relays (each relay is also a

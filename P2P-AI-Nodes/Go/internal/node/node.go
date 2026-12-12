@@ -106,6 +106,8 @@ type Node struct {
 	fit *FitCard
 	// fitHost is the NR-15 machine id hash sent with the fit card ("" = not sent).
 	fitHost string
+	// fitSigned are the signed measured fit cards from fit_signed_cards (fit_signed.go), or nil.
+	fitSigned *FitSignedCards
 	// slots is the NR-7 slot split between Ollama and the native lane, and its enforcement (slot_split.go).
 	slots slotGate
 }
@@ -155,7 +157,8 @@ func NewNode(cfg Config) (*Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		lane.swarmOn = cfg.NexusSwarmGrants // ADR-038 E10 / E9d (nexus_swarm.go)
+		lane.swarmOn = cfg.NexusSwarmGrants                        // ADR-038 E10 / E9d (nexus_swarm.go)
+		lane.mediaKinds = append([]string(nil), cfg.MediaKinds...) // ADR-062 MJ1 (media_job.go)
 		ol.SetNative(lane)
 		if n.parity == nil || n.parity.Len() == 0 {
 			// Say once why the lane serves nothing, instead of failing silently (ADR-038 X1).
@@ -167,6 +170,9 @@ func NewNode(cfg Config) (*Node, error) {
 		return nil, err
 	}
 	if n.fit, err = LoadFitCard(cfg.FitReport, cfg.FitModels); err != nil {
+		return nil, err
+	}
+	if n.fitSigned, err = LoadFitSignedCards(cfg.FitSignedCards); err != nil { // fail closed (CM-6)
 		return nil, err
 	}
 	// One executor (and scheduler) for the main session and every extra upstream: max_concurrent_jobs is the cap for
@@ -450,6 +456,9 @@ func (n *Node) Capabilities() map[string]any {
 				nn["swarm"] = sw.wire() // ADR-038 E10 / E9d: only with nexus_swarm_grants and grants on in NEXUS
 			}
 			caps["nexus_native"] = nn
+			if mw := n.Ol.mediaWire(); mw != nil {
+				caps["media"] = mw // ADR-062 MJ1: kinds + the runtime's signing key (media_job.go)
+			}
 		}
 		// NR-15: expected decode speeds for served models (fit_card.go); a claim the gateway checks by measuring.
 		if fc := n.fit.wire(modelNames); fc != nil {
@@ -457,6 +466,14 @@ func (n *Node) Capabilities() map[string]any {
 				fc["host"] = n.fitHost // NR-15 host budget: an opaque machine hash, never a name (fit_card.go)
 			}
 			caps["fit_card"] = fc
+		}
+		// NR-15 / RTM-19: signed measured cards; the gateway decides whether it trusts the signer (fit_signed.go).
+		if fs := n.fitSigned.wire(modelNames); fs != nil {
+			caps["fit_signed"] = fs
+		}
+		// NR-21: declared NEXUS model slices for gateway-built layer-split plans (nxm_slices.go).
+		if sl := nxmSlicesWire(n.Cfg.NxmSlices); sl != nil {
+			caps["nxm_slices"] = sl
 		}
 		phaseHintsWire(&n.Cfg, caps) // P11-5 / P11-7 owner-declared decode hints (phase_hints.go)
 		if info != nil {
@@ -688,6 +705,10 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 		// ADR-038 E10 / E9d (nexus_swarm.go): relayed to the local NEXUS runtime, which verifies the grant itself.
 		go n.handleNexusSwarm(str(cmd, "command_id"), str(cmd, "type"), sub(cmd, str(cmd, "type")))
 		return
+	case "media_job":
+		// ADR-062 MJ1 (media_job.go): admitted here, made by the local NEXUS runtime in a goroutine.
+		n.handleMediaJob(str(cmd, "command_id"), sub(cmd, "media_job"))
+		return
 	case "run_grant", "run_grant_revoke":
 		// NR-10 (foreman.go): an agent loop under the gateway's grant; opt-in with "foreman": true.
 		n.handleForeman(str(cmd, "command_id"), str(cmd, "type"), sub(cmd, str(cmd, "type")))
@@ -812,6 +833,12 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 		// SECURITY: the key carries this session's upstream, so one upstream can never cancel another's job (AC-4).
 		if key, ok := execKey(n.Upstream(), str(body, "job_id")); ok {
 			n.Exec.Cancel(key)
+		}
+		if id := str(body, "job_id"); mediaJobIDRe.MatchString(id) {
+			// ADR-062 MJ1: a media job's executor key has its own prefix (media_job.go).
+			if key, ok := execKey(n.Upstream(), mediaJobPrefix+id); ok {
+				n.Exec.Cancel(key)
+			}
 		}
 		n.result(cid, true, "", "", nil)
 	case "load_model":
@@ -1226,6 +1253,11 @@ var nodeSleep = func(n *Node, s float64) bool {
 
 // Run loops until Shutdown. With once it returns 0 on a successful cycle, 1 otherwise.
 func (n *Node) Run(once bool) int {
+	if err := n.startLabBroker(); err != nil {
+		// ADR-063: a configured lab model broker that cannot start is a configuration error (fail closed).
+		fmt.Fprintln(os.Stderr, "lab broker:", err)
+		return 1
+	}
 	if n.Cfg.StatusListen != "" {
 		if err := n.startStatus(); err != nil {
 			return 1

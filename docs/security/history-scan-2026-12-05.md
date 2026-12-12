@@ -27,6 +27,21 @@ written here or in the archived run. Evidence: [`HistoryTest/runs/2026-12-05_152
 - [x] HS-01 Dev `.env` keys of 2026-11-03 rotated (2026-11-17)
 - [x] HS-04 / HS-05 / HS-06 triaged as false positives
 
+## Refresh 2026-12-07 (adds nexus-engine)
+
+Same method (gitleaks 8.30.1, `git` mode, `--log-opts=--all`, `--redact`, full clones), run again after two days of
+work and extended to **nexus-engine**, which is also public. Evidence:
+[`HistoryTest/runs/2026-12-07_231552Z_security-scan_b361c21`](../../HistoryTest/runs/2026-12-07_231552Z_security-scan_b361c21/RUN.md) (per-file counts only, no values).
+
+| Id | Repo | Commits | Findings | Result |
+|---|---|---:|---:|---|
+| HS-07 | P2P-AI | 2,444 | 96 (23 new since 2026-12-05) | New ones are test vectors (`operator-vector.json`, master-grant/owner vectors, fit-card sample), fixed test keys in `*_test.go`, and the `123456789012345678` Discord id placeholder: false positives |
+| HS-08 | nexus-engine | 1,780 | 66 (first scan) | Test tokens in `packages/mcp-gateway/tests`, redaction test strings, parity fixtures, SHA-256 hashes in HistoryTest artifacts and `UPSTREAM.json`, fake PEM blocks in tests, and the throwaway P2PG test PKI (`crates/nexus-runtime/tests/fixtures/p2pg/*.key`, loopback-only, protects nothing; removed from the tree in `72650827`, keys now made at test time): no real secret |
+| HS-09 | P2P-AI-IDE | 161 | 9 | Same as HS-06: false positives |
+
+No rotation is needed and no history rewrite is recommended. P2P-AI-Private and arena-nexus-engine are private and
+were not part of this scan.
+
 ## Recommendations
 
 - Keep `gitleaks protect --staged` as a pre-commit hook (CLAUDE.md section 3) so new secrets never reach history.
@@ -36,6 +51,6 @@ written here or in the archived run. Evidence: [`HistoryTest/runs/2026-12-05_152
 ## Verify with
 
 ```sh
-git clone https://github.com/Shatoshinakamoto/P2P-AI.git && cd P2P-AI
+git clone https://github.com/Shatoshinakamoto/nexus-p2p-network.git && cd nexus-p2p-network
 gitleaks git --config .gitleaks.toml --redact .
 ```

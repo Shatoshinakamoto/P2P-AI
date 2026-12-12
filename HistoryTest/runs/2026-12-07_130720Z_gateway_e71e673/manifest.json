@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8cd3dfcd875174d7feb373f15ab0ea1146d5d0f6b6ca6ce6dff3fd34a157f15a",
+   "size": 1561
+  },
+  "command.txt": {
+   "sha256": "6458b084fd4c758e96aab140a6d1a5d35d7f284cc1422d7dd4d6ae91b8a2e694",
+   "size": 125
+  },
+  "environment.md": {
+   "sha256": "638441ed9c89d2451cac5c5da209b745351e4fb3e2f3bc06029e9904d1eac224",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "516a18722933739f61233dfc80ce2b1036083dd3ad487c903225a091a8365219",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "eec4f44fbfecf6b9c2c172e1826b107014493eaaa21a19fea2129525b45d5f98",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "55727b4ef9166ef86d78f22db1b1849542ea3ccef77d41b29c2a97213e793ea3",
+  "run_id": "2026-12-07_122819Z_gateway_c96b101"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-3srx2a",
+  "collected_utc": "",
+  "commit": "e71e6730767a8c681f14778c0328f304bf708215",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T13:07:20Z",
+  "dirty": true,
+  "duration_s": 149.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_130720Z_gateway_e71e673",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude-thread",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway suite with ADR-062 media jobs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

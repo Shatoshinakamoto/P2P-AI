@@ -70,6 +70,8 @@ type Server struct {
 	AfterJob func() error
 	Fatal    func(error)
 	Now      func() time.Time
+	// Lab is set on an offline-lab runner (ADR-063, lab.go): it then takes lab jobs only.
+	Lab *Lab
 }
 
 // maxRequestBytes bounds a run request: the envelope's payload is base64 JSON carrying gzip+
@@ -120,6 +122,10 @@ func (s *Server) Info() map[string]any {
 	}
 	if s.CopyKind != "" {
 		info["copy_kind"] = s.CopyKind
+	}
+	if s.Lab != nil {
+		// The gateway pins lab.pubkey and verifies every lab attestation against it (labs.go).
+		info["lab"] = s.Lab.Info()
 	}
 	return info
 }
@@ -277,6 +283,11 @@ func (s *Server) afterCheck() {
 // SECURITY: the same envelope, content and size checks as a run_job (CWE-345, CWE-770); one
 // session or job at a time (429 when busy), so no two runs share the runner (NIST SC-4).
 func (s *Server) sessionOpen(w http.ResponseWriter, r *http.Request) {
+	if s.Lab != nil {
+		// SECURITY: a lab runner keeps no process sessions; labs run the fixed driver only (ADR-063).
+		fail(w, 400, "failed_precondition", "this runner runs offline labs only")
+		return
+	}
 	cmd, req := s.verified(w, r, s.maxRequestBytes(), "session_open")
 	if cmd == nil {
 		return
@@ -374,6 +385,11 @@ func (s *Server) run(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "invalid_argument", err.Error())
 		return
 	}
+	// SECURITY: lab runners take lab jobs only, ordinary runners never (lab.go, NIST CM-7).
+	if code, msg := s.checkLabJob(job); code != "" {
+		fail(w, 400, code, msg)
+		return
+	}
 	if !s.Runner.TryAcquire() {
 		fail(w, 429, "resource_exhausted", "sandbox busy")
 		return
@@ -381,12 +397,23 @@ func (s *Server) run(w http.ResponseWriter, r *http.Request) {
 	defer s.Runner.Release()
 	// The job is not tied to the node's connection: if the node goes away, the job still ends
 	// within its own wall clock and is cleaned up the same way.
-	ev, err := s.Runner.Run(context.Background(), job)
+	var ev *Evidence
+	var att map[string]any
+	labCode := ""
+	if s.Lab != nil {
+		ev, att, labCode, err = s.runLab(job, func() (*Evidence, error) { return s.Runner.Run(context.Background(), job) })
+	} else {
+		ev, err = s.Runner.Run(context.Background(), job)
+	}
 	var after error
 	if s.AfterJob != nil {
 		after = s.AfterJob()
 	}
-	if err != nil {
+	if labCode != "" {
+		// SECURITY: an egress canary failed: no evidence and no output leave the lab (NIST IR-4).
+		log.Printf("sandbox: lab %s stopped: %s; lab service is off until the runner restarts", job.JobID, labCode)
+		fail(w, 409, labCode, "an egress canary failed; the lab output was withheld")
+	} else if err != nil {
 		code, msg := "internal", "job could not run"
 		if errors.Is(err, ErrInvalid) {
 			code, msg = "invalid_argument", err.Error()
@@ -399,6 +426,9 @@ func (s *Server) run(w http.ResponseWriter, r *http.Request) {
 			// zip_b64 travels next to the evidence, not inside it, so the gateway can store the
 			// archive and hand the client the rest.
 			out["artifact_zip_b64"] = base64.StdEncoding.EncodeToString(ev.Artifact.Zip)
+		}
+		if att != nil {
+			out["lab_attestation"] = att
 		}
 		log.Printf("sandbox: job %s %s in %d ms (%d steps)", job.JobID, ev.Status, ev.DurationMS, len(ev.Steps))
 		writeJSON(w, 200, out)

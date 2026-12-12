@@ -30,6 +30,7 @@ Every node (Python, Go, Rust, TypeScript, C++) can serve a small read-only statu
 | Method | Path | Auth | What it does |
 |---|---|---|---|
 | `GET` | `/healthz` | none (loopback only) | `{"ok": true}` |
+| `POST` | `/v1/lab/chat` | none (Unix socket only, offline-lab runner via the shared socket) | Offline-lab model broker (ADR-063): the no-network lab runner asks the node's local model to triage findings. Chat only — body allow-list `{messages, max_tokens?}`, roles `system`/`user`/`assistant`, no tools/URLs/file refs; rate-limited, one at a time. [offline-security-lab.md](../features/offline-security-lab.md) |
 | `GET` | `/status` | none (loopback only) | `peer_id`, `mode`, `registered`, `version`, loaded models, hardware (`cpu_cores`, `ram_gb`, `gpus`), counters, active jobs |
 | `GET` | `/activity?limit=N` | none (loopback only) | All five nodes (Go 2026-11-17; Python, TypeScript, Rust and C++ 2026-11-21): the last commands from the gateway, newest first, metadata only (type, workspace tool and path, model name, outcome, error code, ms). N is 1 to 500, default 100. Older node builds answer 404. Writes answer 405. NODE-SPEC 9.1 |
 | `GET` | `/changes` | none (loopback only) | Go (2026-11-17) and Python (2026-11-21) nodes, the two that hold project copies: the copies with a file history, `[{workspace, last_time, bytes}]`, most recently changed first. The other nodes answer 404. NODE-SPEC 9.2 |
@@ -150,6 +151,12 @@ A Go node with the native NEXUS lane calls `POST /v1/embeddings` (OpenAI form) o
 signed `embed` command whose model is a `nexus/` model (ADR-038 E9b, `P2P-AI-Nodes/Go/internal/node/native_lane.go`):
 the `nexus/` prefix is removed, the profile's input limits apply and every returned index is checked. It never goes to
 plain Ollama ([features/nexus-native-lane.md](../features/nexus-native-lane.md)).
+
+A Go node with `media_kinds` set (ADR-062 MJ1, `P2P-AI-Nodes/Go/internal/node/media_job.go`) calls its local
+`nexus-runtime` for a signed `media_job`: `GET /v1/nexus/production/signing-key` after each good handshake (the key
+it reports in capabilities `media`), and `POST /v1/nexus/image/generate`, `POST /v1/audio/speech` or
+`POST /v1/nexus/audio/generate` per job. Answers are read through 24 MiB and the file must carry a NEXUS mark signed
+by that key ([features/media-jobs.md](../features/media-jobs.md)).
 
 All five nodes call `/api/embed` (for `embed`, since 2026-11-12). The
 Ollama guard also allows `/api/embeddings` and `/api/show` for other clients of the host Ollama.

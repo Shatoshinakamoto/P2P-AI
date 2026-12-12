@@ -1,0 +1,11 @@
+id: 2026-12-08_030207Z_scripts_8fcbc6c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 12
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.0
+commit: 8fcbc6cc05c16d67c4d6ba7d588565aaf17c4b7a
+machine: cloud

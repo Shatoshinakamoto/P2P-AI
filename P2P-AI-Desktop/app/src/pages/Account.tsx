@@ -4,6 +4,8 @@
  * Purpose: the person signs in at their account service in the system browser, then sees their profile, where the
  * account is signed in (with End), can pick their own password, and, where this computer runs a gateway, can fill in
  * Setup's "Account sign-in" option for that account service and check that the gateway accepts the account.
+ * "Sign this gateway in" (NR-18, OperatorPanel below) signs the person in once more with scope operate, for the
+ * gateway's public adverts; that sign-in is handed to the gateway by Rust and never kept by this app.
  * Trust boundary: everything shown (name, e-mail, devices) comes from the account service through Rust and is
  * rendered as React text only (CWE-79). The home address and passwords typed here are checked in Rust and by the home.
  * Security: no token ever reaches this page (the refresh token stays in Rust and the OS keychain, CWE-522); password
@@ -121,6 +123,7 @@ export function AccountPage({ go }: { go: (p: PageId) => void }) {
 
   if (!view.signed_in) {
     return (
+      <div className="space-y-4">
       <Panel title="Sign in with a P2P-AI account" note="One account for the website, the IDE, TandemForge and this app. Your password is typed only at your account service, in your browser.">
         {waiting ? (
           <div className="space-y-3 text-sm">
@@ -137,6 +140,8 @@ export function AccountPage({ go }: { go: (p: PageId) => void }) {
           </div>
         )}
       </Panel>
+      {app.role !== "node" && <OperatorPanel dir={dir} go={go} />}
+      </div>
     );
   }
 
@@ -204,6 +209,76 @@ export function AccountPage({ go }: { go: (p: PageId) => void }) {
           )}
         </Panel>
       )}
+      {app.role !== "node" && <OperatorPanel dir={dir} go={go} />}
     </div>
+  );
+}
+
+/**
+ * NR-18 "Sign this gateway in": for a gateway that publishes adverts (Setup: Let nodes from the public network join)
+ * with the operator sign-in options set. The person signs in at the gateway's account service with a passkey or an
+ * authenticator code; Rust hands that sign-in to the gateway, which names its operator on every advert.
+ * Security: nothing secret is shown or kept here; texts from the gateway are React text (CWE-79); signing out asks
+ * first (NIST AC-2).
+ */
+function OperatorPanel({ dir, go }: { dir: string; go: (p: PageId) => void }) {
+  const app = useApp();
+  const ask = useConfirm();
+  const [st, setSt] = useState<ipc.OperatorStatus | null>(null);
+  const [waiting, setWaiting] = useState<{ url: string; opened: boolean } | null>(null);
+
+  const load = async () => {
+    if (!dir) return setSt(null);
+    const got = await ipc.accountOperatorStatus(dir);
+    if (got.ok) setSt(got.value);
+  };
+  useEffect(() => { void load(); }, [dir]);
+
+  const signIn = async () => {
+    const b = await ipc.accountOperatorBegin(dir);
+    if (!b.ok) return app.fail(b.error);
+    setWaiting(b.value);
+    const got = await ipc.accountOperatorWait(dir);
+    setWaiting(null);
+    if (!got.ok) return app.fail(got.error);
+    setSt(got.value);
+    app.say("Your gateway is signed in. Its next adverts name you as its operator.");
+  };
+  const signOut = async () => {
+    if (!(await ask({ title: "Sign the gateway out?", body: "Its adverts stop naming you. Directories that require an operator stop listing it until you sign it in again.", yes: "Sign out" }))) return;
+    const got = await ipc.accountOperatorSignOut(dir);
+    if (!got.ok) return app.fail(got.error);
+    setSt(got.value);
+  };
+
+  return (
+    <Panel title="Sign this gateway in"
+      note="Name yourself as the operator on your gateway's public adverts, so directories can count your gateways. Needs a passkey or an authenticator code on your account.">
+      {!st || !st.configured ? (
+        <div className="space-y-2 text-sm">
+          <p>Your gateway does not name its operator yet. In Setup, turn on Let nodes from the public network join and fill in the operator sign-in options, then Set up and Start.</p>
+          <Button onClick={() => go("setup")}>Open Setup</Button>
+        </div>
+      ) : waiting ? (
+        <div className="space-y-3 text-sm">
+          <p>{waiting.opened ? "Your browser opened the sign-in page. Finish there with your passkey or authenticator code; this page waits up to 5 minutes." : "Open this address in your browser and sign in there; this page waits up to 5 minutes:"}</p>
+          <p className="break-all font-mono text-xs select-all">{waiting.url}</p>
+          <Button onClick={() => void ipc.accountCancel()}>Cancel</Button>
+        </div>
+      ) : (
+        <div className="space-y-3 text-sm">
+          <dl className="grid grid-cols-[10rem_1fr] gap-y-1">
+            <dt>Account service</dt><dd className="break-all">{st.setup?.issuer}</dd>
+            <dt>Directory audience</dt><dd className="font-mono text-xs">{st.setup?.audience}</dd>
+            <dt>Gateway</dt><dd>{!st.reachable ? <Badge tone="warn">not answering</Badge> : st.last_error ? <><Badge tone="warn">needs attention</Badge> {st.last_error}</> : <Badge tone="ok">publishing</Badge>}</dd>
+          </dl>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" disabled={!st.reachable} onClick={() => void signIn()}>Sign this gateway in</Button>
+            <Button disabled={!st.reachable} onClick={() => void signOut()}>Sign the gateway out</Button>
+            <Button onClick={() => void load()}>Refresh</Button>
+          </div>
+        </div>
+      )}
+    </Panel>
   );
 }

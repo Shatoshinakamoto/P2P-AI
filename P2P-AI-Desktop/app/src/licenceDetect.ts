@@ -49,6 +49,7 @@ export const LICENCE_FINGERPRINTS: readonly { id: string; phrases: readonly stri
   { id: "stabilityai-ai-community", phrases: ["stability ai community license agreement"] },
   { id: "deepseek", phrases: ["deepseek license agreement"] },
   { id: "mrl", phrases: ["mistral ai research license"] },
+  { id: "mnpl-0.1", phrases: ["mistral ai non-production license"] },
   { id: "gemma", phrases: ["gemma terms of use"] },
   { id: "flux-1-dev-non-commercial-license", phrases: ["flux.1 [dev] non-commercial license"] },
 ];

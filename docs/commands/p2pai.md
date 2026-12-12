@@ -52,6 +52,11 @@ and stays in shell history (CWE-214).
 | `projects get` | `ID` | The project record (JSON). |
 | `projects delete` | `ID` | Delete the project (owner only). |
 | `run` | `-f request.json`, or `[--wall S] -- argv...` (`--wall` 1-3600, default 60) | A sandbox run on a peer (`POST /v1/runs`, the gateway needs `GATEWAY_EXEC`). Prints the evidence; exits 1 when the status is not `succeeded`. The request file is a [run request](../features/sandbox-runner.md) and unknown fields are refused. |
+| `mission start` | `-p`/`--project ID`, `-m`/`--model MODEL`, `--goal TEXT` (all required), `--kind autopilot\|improve` (default `autopilot`), `--acceptance FILE.json` (autopilot only; a JSON array of checks or `{"acceptance":[...]}`, at most 64 KiB), `--max-cycles N`, `--max-hours N`, `--max-minutes N`, `--interval-s N` (0 or absent: the gateway default; negative refused), `--follow` | Start a mission (`POST /v1/missions`; needs the editor role, and for autopilot the gateway's `GATEWAY_EXEC` for the key and `AUTOPILOT` on). Prints the mission id; `--follow` then prints its events until it is stopped or completed. Added 2026-12-08 (G-19). |
+| `mission list` | | `id`, kind, state and goal of the key's missions (admin: all), tab-separated. |
+| `mission get` / `dossier` | `ID` | The mission record, or the Autopilot completion dossier (JSON; 404 until its checks pass). |
+| `mission events` | `ID [--after N] [--follow] [--follow-max DUR]` (`--follow-max` default 24h) | One event per line (`seq`, UTC time, type, text). `--follow` polls every 2 s until the mission is stopped or completed, Ctrl-C, or `--follow-max`; warns when the gateway says the event chain does not verify. |
+| `mission pause` / `resume` / `stop` | `ID` | Pause, resume or stop the mission; prints the new state. |
 | `version` | | The client version. |
 | `help` | | The usage text. |
 
@@ -103,6 +108,9 @@ p2pai --ca-file /etc/p2p/gateway-ca.pem --url https://gw.lan:8443 --json chat -m
 p2pai run --wall 30 -- python3 -c "print(sum(range(10)))"
 p2pai run -f run.json            # {"steps":[{"argv":["make","test"]}],"files":{"Makefile":"..."},"wall_s":300}
 p2pai --json embed -m nomic-embed-text "first text" "second text"
+p2pai mission start -p "$PROJECT" -m qwen2.5-coder:7b --goal "make the failing tests pass" \
+      --acceptance checks.json --max-cycles 5 --follow   # checks.json: [{"id":"t","kind":"tests","framework":"go"}]
+p2pai mission stop msn_0123456789abcdef
 ```
 
 ## Security

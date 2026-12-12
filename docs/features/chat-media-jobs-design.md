@@ -1,6 +1,7 @@
 # Media generation jobs and safeguards for the chat app (design, ADR-062)
 
-Status: **accepted** (2026-12-07; D1-D4 answered by the maintainer, section 9). Docs only; nothing here is built yet. It is the gateway and node part of the
+Status: **accepted** (2026-12-07; D1-D4 answered by the maintainer, section 9). MJ1 + MJ2 **built** 2026-12-07:
+see [media-jobs.md](media-jobs.md) for what was built and where it differs from this design. It is the gateway and node part of the
 P2P-AI-Private chat frontend phase PRV-23k (plan items V4 "image, audio and video generation as jobs with progress,
 cancel and a gallery" and V5 "media safeguards and consent records shown before generation"). The maintainer asked
 on 2026-12-07 to work on it after scheduled prompts (ADR-059). Building starts after the maintainer answers the
@@ -142,4 +143,4 @@ dependencies are installed by the node's owner and documented in nexus-engine `d
 
 ## 11. Test evidence
 
-None yet (docs only).
+Built code: gateway [HistoryTest/runs/2026-12-07_130720Z_gateway_e71e673/RUN.md](../../HistoryTest/runs/2026-12-07_130720Z_gateway_e71e673/RUN.md), node [HistoryTest/runs/2026-12-07_131014Z_node_e71e673/RUN.md](../../HistoryTest/runs/2026-12-07_131014Z_node_e71e673/RUN.md) (see [media-jobs.md](media-jobs.md)).

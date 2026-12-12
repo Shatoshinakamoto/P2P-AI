@@ -363,6 +363,20 @@ func (e *Executor) Shutdown() {
 	e.Sched.Close()
 }
 
+// SetStop attaches stop to admitted job id, so cancel_job and shutdown end its backend request (ADR-062 MJ1: media
+// jobs do not go through Run). It reports false, after calling stop, when the job was already stopped or is unknown.
+func (e *Executor) SetStop(id string, stop context.CancelFunc) bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	j := e.active[id]
+	if j == nil || j.cancelled {
+		stop()
+		return false
+	}
+	j.stop = stop
+	return true
+}
+
 // WaitIdle waits until no job is active, at most d. It reports whether the executor is idle.
 func (e *Executor) WaitIdle(d time.Duration) bool {
 	end := time.Now().Add(d)
@@ -430,6 +444,12 @@ func addBackendTimings(ev, final map[string]any) {
 			ev[nexusTokensKey] = map[string]any{"original": o, "packed": p, "saved": sv}
 		}
 	}
+	// ADR-061 NI1: the NEXUS answer receipt, set only by the node's Nexus paths and checked again here (CWE-20).
+	if r, ok := final[nexusReceiptKey].(map[string]any); ok {
+		if c := checkNexusReceipt(r); c != nil {
+			ev[nexusReceiptKey] = c
+		}
+	}
 }
 
 // Run executes an admitted job; it always releases the slot.
@@ -486,6 +506,11 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 	inject := wantsInject(body) && e.ol.Engine() == "nexus-proxy" && !IsNativeModel(model) // NR-8: proxy only
 	if inject {
 		defer injects.drop(id)
+	}
+	// ADR-048 D32 (opt-in ctx_buckets): round num_ctx up to a bucket, or keep the loaded runner's context, so
+	// near-equal values do not make the backend reload the model (runtime_hints.go).
+	if e.cfg.CtxBuckets && !IsNativeModel(model) {
+		applyCtxBucket(body, model, e.ol, e.cfg.MaxContextTokens)
 	}
 	err = e.ol.StreamCtx(ctx, model, body, limit, func(ch map[string]any) bool {
 		if c := e.stopCode(id); c != "" {
@@ -549,7 +574,9 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 	// (CWE-354, NIST SI-7).
 	ev := map[string]any{"type": "completed", "tokens": tokens, "result_sha256": SHA256Hex(raw), "token_events": sent}
 	addBackendTimings(ev, final)
-	if e.cfg.CompressResults && len(raw) >= e.cfg.CompressMinBytes {
+	// ADR-048 A6: with result_copy "on_request" the copy goes only to a gateway that asked for it (non-streamed jobs);
+	// a streamed answer is already out, so its copy was wasted upload.
+	if e.cfg.CompressResults && len(raw) >= e.cfg.CompressMinBytes && wantsResultCopy(e.cfg.ResultCopy, body) {
 		ev["result_gzip_b64"] = CompressB64(raw)
 	}
 	e.send(id, ev)

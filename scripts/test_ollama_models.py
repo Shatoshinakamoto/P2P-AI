@@ -133,6 +133,23 @@ class PlanTests(unittest.TestCase):
                              capture_output=True, text=True, check=True).stdout
         self.assertIn("qwen2.5:7b", json.loads(out)["serve_model"])
 
+    def test_commercial_only_skips_non_commercial(self):
+        # ADR-056 L-F1: the Qwen Research 3B models are annotated and --commercial-only leaves them out.
+        with open(os.path.join(os.path.dirname(HERE), "deploy", "ollama-models.json"), encoding="utf-8") as f:
+            local = json.load(f)["local"]
+        lic = {m["tag"]: m.get("licence") for m in local}
+        self.assertEqual(lic["qwen2.5:3b"], "qwen-research")
+        self.assertEqual(lic["qwen2.5-coder:3b"], "qwen-research")
+        kept, notes = om.commercial_ok(local)
+        tags = [m["tag"] for m in kept]
+        self.assertNotIn("qwen2.5:3b", tags)
+        self.assertIn("qwen2.5:7b", tags)
+        self.assertEqual(len(notes), 2)
+        out = subprocess.run([sys.executable, os.path.join(HERE, "ollama_models.py"), "--json", "--commercial-only",
+                              "--ram-gb", "8", "--vram-gb", "3", "--disk-gb", "200"],
+                             capture_output=True, text=True, check=True).stdout
+        self.assertNotIn("qwen2.5:3b", [m["tag"] for m in json.loads(out)["models"]])
+
 
 if __name__ == "__main__":
     unittest.main()

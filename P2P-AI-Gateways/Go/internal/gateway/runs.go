@@ -133,9 +133,31 @@ type sandboxCaps struct {
 	// CopyKind is "universal" for the universal sandbox container (ADR-035 U2; sandbox.copy_kind),
 	// "" for an OS runner. Universal copies go only to such runners and other copies never there.
 	CopyKind string
+	// Lab is the offline-lab record (ADR-063, lab.go) when this runner serves labs: its signing
+	// public key, the engines its image carries, and whether it is in lab service. nil otherwise.
+	// A lab runner takes lab jobs only, and no other runner takes a lab (labs.go).
+	Lab *labCaps
+}
+
+// labCaps is the validated "lab" record of a sandbox that serves offline security labs (ADR-063).
+type labCaps struct {
+	Pubkey  string
+	Engines []string
+	OK      bool
+	Profile string
 }
 
 // listHas reports whether v is a list of strings that contains want.
+// listHasStr reports whether a []string slice contains want.
+func listHasStr(l []string, want string) bool {
+	for _, s := range l {
+		if s == want {
+			return true
+		}
+	}
+	return false
+}
+
 func listHas(v any, want string) bool {
 	l, _ := v.([]any)
 	for _, x := range l {
@@ -260,6 +282,34 @@ func parseSandboxCaps(v any) (*sandboxCaps, error) {
 			return nil, errors.New("sandbox.copy_kind universal needs a Linux container runner")
 		}
 		s.CopyKind = syncOSUniversal
+	}
+	if lv, has := m["lab"]; has && lv != nil {
+		lm, ok := lv.(Map)
+		if !ok {
+			return nil, errors.New("sandbox.lab must be an object")
+		}
+		pub, _ := lm["pubkey"].(string)
+		if !hex64Re.MatchString(pub) {
+			return nil, errors.New("sandbox.lab.pubkey is invalid")
+		}
+		// SECURITY: a lab runner must be a no-network container runner; the claim must agree
+		// (CWE-20). A host or VM backend never serves labs (design section 4).
+		if s.Isolation != isoContainer || s.Backend != "" || s.CopyKind != "" {
+			return nil, errors.New("sandbox.lab needs a Linux container runner")
+		}
+		lc := &labCaps{Pubkey: pub, OK: lm["ok"] == true}
+		if prof, _ := lm["profile"].(string); prof != "" {
+			lc.Profile = prof
+		}
+		for _, e := range []string{"native", "artex"} {
+			if listHas(lm["engines"], e) {
+				lc.Engines = append(lc.Engines, e)
+			}
+		}
+		if len(lc.Engines) == 0 {
+			return nil, errors.New("sandbox.lab lists no known engine")
+		}
+		s.Lab = lc
 	}
 	return s, nil
 }
@@ -389,6 +439,11 @@ type runRequest struct {
 	// inputPaths the project path of each ref, in order, for the answer.
 	inputProject string
 	inputPaths   []string
+	// maxFindings is the lab engine's finding cap (labs.go); 0 for an ordinary run.
+	maxFindings int
+	// labEngine is set for an offline-lab run (ADR-063, labs.go): the run goes only to a lab runner
+	// that carries the engine, and an ordinary run never goes to a lab runner.
+	labEngine string
 }
 
 // runInput is one entry of a request's inputs: {name, file_id} (a record of the caller) or
@@ -715,6 +770,15 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string, need Trus
 			continue
 		}
 		if rr.wallS > p.sandbox.MaxWallS || rr.steps > p.sandbox.MaxSteps {
+			continue
+		}
+		// SECURITY: offline labs and ordinary runs never share a runner (ADR-063, NIST CM-7/AC-4):
+		// a lab run goes only to a lab runner in service that carries the engine; an ordinary run
+		// never goes to a lab runner.
+		if (p.sandbox.Lab != nil) != (rr.labEngine != "") {
+			continue
+		}
+		if rr.labEngine != "" && (!p.sandbox.Lab.OK || !listHasStr(p.sandbox.Lab.Engines, rr.labEngine)) {
 			continue
 		}
 		// Inputs by reference only to a peer whose node and runner both handle them, and within
@@ -1224,6 +1288,30 @@ func validRunConfig(c *Config) error {
 	}
 	if c.RunProbe != "on" && c.RunProbe != "off" {
 		return errors.New("GATEWAY_RUN_PROBE must be on or off")
+	}
+	switch c.OfflineLab {
+	case "", "off", "on":
+	default:
+		return errors.New("GATEWAY_OFFLINE_LAB must be off or on")
+	}
+	if c.OfflineLab == "on" {
+		if c.Exec == "" || c.Exec == "off" {
+			return errors.New("GATEWAY_OFFLINE_LAB=on needs GATEWAY_EXEC on")
+		}
+		for _, e := range c.OfflineLabEngines {
+			if e != "native" && e != "artex" {
+				return errors.New("GATEWAY_OFFLINE_LAB_ENGINES must list native and/or artex")
+			}
+		}
+		if len(c.OfflineLabEngines) == 0 {
+			return errors.New("GATEWAY_OFFLINE_LAB_ENGINES must list native and/or artex")
+		}
+		if c.OfflineLabMaxWallS < 60 || c.OfflineLabMaxWallS > 3600 {
+			return errors.New("GATEWAY_OFFLINE_LAB_MAX_WALL_S must be 60-3600")
+		}
+		if c.OfflineLabPerKeyDay < 1 || c.OfflineLabPerKeyDay > 1000 {
+			return errors.New("GATEWAY_OFFLINE_LAB_PER_KEY_DAY must be 1-1000")
+		}
 	}
 	return nil
 }
