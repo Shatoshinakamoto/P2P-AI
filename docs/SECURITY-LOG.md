@@ -1,3 +1,43 @@
+## 2026-12-12 — Coding agents page: gateway key and agent config files (B4)
+- **Type:** hardening (a new feature built with its controls)
+- **CVE / CWE / advisory:** none. Controls address CWE-20, CWE-73, CWE-78, CWE-88, CWE-79, CWE-287, CWE-295,
+  CWE-367, CWE-522, CWE-532.
+- **Severity:** not applicable (no vulnerability fixed); KEV listed: no.
+- **Affected:** `P2P-AI-Desktop/core/src/agents.rs` (new), `core/src/keys.rs` (`create_secret`, `secret_ok`),
+  `app/src-tauri/src/main.rs` (`agents_*` commands), `app/src/pages/CodingAgents.tsx` (new).
+- **What changed:** the desktop app writes Claude Code and Codex CLI config files and launchers that point at a
+  P2P-AI gateway, plus an owner-only key file.
+- **Why it is secure now:** the key is written once to `agents/network.key` (0600 in a 0700 folder), read by the
+  agents through `apiKeyHelper` / the Codex `auth` command, and never returned to the webview or written into a
+  config (CWE-522, CWE-532, NIST IA-5). Model ids, URLs (https; http only on loopback; no path, query or user info)
+  and file paths in commands are allow-listed, and TOML/JSON values are escaped, so no typed value becomes shell
+  syntax (CWE-78, CWE-88). The Codex profile must carry the app's marker line and be a plain file, or it is left alone
+  (CWE-73). Files are replaced atomically from `create_new` temp files (CWE-367). The setup's private CA is trusted
+  only for that setup's own gateway address, per agent, and TLS checks are never turned off (CWE-295). Save needs a
+  saved key, so an agent cannot fall back to the person's own vendor login (CWE-287). Remove and Forget ask first.
+- **Verification:** core `cargo test` (agents 11/11), app `npm test`, ui-smoke Coding agents check, and
+  `TestAgentCLIsThroughGateway` with the real CLIs (the key is checked to be absent from their output). Runs are in
+  `HistoryTest/runs/2026-12-12_*_desktop-core_*`, `*_desktop_*` and `*_gateway-agent-clis_*`.
+
+## 2026-12-12 — Usage summary and tokens-saved ledger (B4)
+- **Type:** hardening (a new admin read built with its controls)
+- **CVE / CWE / advisory:** none. Controls address CWE-20, CWE-200, CWE-359, CWE-400, CWE-532, CWE-639, CWE-770.
+- **Severity:** not applicable (no vulnerability fixed); KEV listed: no.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/usage_summary.go` (new), `admin_observe.go` (daily totals and
+  the history file's `days`), `admin_ui.go` (route), `admin_scopes.go` (observe allow-list), `nexus_receipts.go`,
+  `agent_runs_exec.go`; desktop `core/src/usage.rs`, `app/src/pages/Usage.tsx`.
+- **What changed:** a year of gateway-wide daily totals, a month sum over every key, and a per-key ledger of tokens
+  saved, readable by admin and observe keys; a key sees its own saved tool output on `/v1/usage`.
+- **Why it is secure now:** counts only, no prompt, answer, tool or model text (CWE-200, CWE-532). The daily totals
+  carry no key or model names, and the per-key ledger is this month's only (CWE-359). At most 366 days and ten keys
+  (CWE-400, CWE-770). Day rows in the history file are range-checked on load (CWE-20). The route is admin or observe
+  only (CWE-639, NIST AC-3). The desktop parser fails closed, bounds every list and string, and the page renders
+  text only with no inline style (CWE-79, ASVS V14.4).
+- **Verification:** gateway `TestUsageSummaryRoute`, `TestUsageDaysWindow`, `TestUsageDaysLoadRejectsOdd`,
+  `TestUsageDaysPersist`, `TestToolSavedLedger`, `TestSavedTopKeysBounded`, `TestAgentRunReducesToolOutput`; core
+  usage tests; app usage tests and the ui-smoke Usage check. Runs are in `HistoryTest/runs/2026-12-12_*_gateway_*`,
+  `*_desktop-core_*` and `*_desktop_*`.
+
 ## 2026-12-12 — Tool-output reducers for agent runs (opt-in)
 - **Type:** hardening (a new transformation of untrusted tool output, built with its controls)
 - **CVE / CWE / advisory:** none. Controls address CWE-345, CWE-400, CWE-532, CWE-693, CWE-1333; OWASP LLM01.

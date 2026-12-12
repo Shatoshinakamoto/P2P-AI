@@ -265,6 +265,12 @@ func TestAgentRunReducesToolOutput(t *testing.T) {
 	if done == nil || done["reduced_bytes"] != run["reduced_tool_bytes"] || done["reduce_fallback"] != nil {
 		t.Fatalf("tool.completed: %v", done)
 	}
+	// B4: the saving reaches the owner key's own ledger (GET /v1/usage) with its token estimate.
+	u := mustStatus(t, ae.call("GET", "/v1/usage", owner, nil), 200, "usage")
+	if u.json["tool_output_bytes_saved"] != run["reduced_tool_bytes"] ||
+		u.json["tool_output_tokens_saved_est"] != float64(toolSavedTokens(int64(run["reduced_tool_bytes"].(float64)))) {
+		t.Fatalf("usage ledger: %s", u.text)
+	}
 }
 
 // FuzzToolReducers: on any input, every reducer must not panic, must never grow the text, and must only drop lines:

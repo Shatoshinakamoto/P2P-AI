@@ -1,3 +1,33 @@
+## 2026-12-12 - Usage page, tokens-saved ledger and Coding agents page (B4)
+
+### Added
+- Go gateway: `GET /v1/admin/usage/summary[?days=1..366]` (admin and observe keys) returns this month's prompt and
+  completion tokens over every key, up to 366 UTC daily totals (kept with the hourly history and saved in
+  `GATEWAY_ADMIN_HISTORY_FILE` as `days`), and the tokens-saved ledger: tokens NEXUS nodes reported saving plus the
+  tool output the B3 reducers kept out of agent runs, with the top ten keys
+  ([features/usage-page.md](features/usage-page.md), [api/gateway.md](api/gateway.md)).
+- `GET /v1/usage` adds `tool_output_bytes_saved` and `tool_output_tokens_saved_est` for a key whose agent runs were
+  shortened this month.
+- Desktop app **Usage** page (gateway and both roles): KPI tiles, a year-long daily heatmap with a screen-reader
+  table, the week's top models and keys, and the tokens-saved panel. Counted in tokens, never money. Cached prompt
+  tokens show "not measured".
+- Desktop app **Coding agents** page (every role): points Claude Code (Anthropic Messages) and Codex CLI (OpenAI
+  Responses) on this computer at a P2P-AI gateway. It writes a Claude Code `--settings` file, a Codex profile file
+  and the launchers `p2p-claude` / `p2p-codex`, with the model, effort (off, low, medium, high) and context window.
+  It can make a "coding agents" key on this setup's gateway or take a pasted key. The person's own
+  `~/.claude/settings.json` and `~/.codex/config.toml` are untouched ([features/coding-agents.md](features/coding-agents.md)).
+- `TestAgentCLIsThroughGateway`: real Claude Code 2.1.346 and Codex CLI 0.177.3, configured by the desktop core, answer
+  through a test gateway (opt-in via `P2P_AGENT_CLI_BIN` and `P2P_AGENT_CONFIG_BIN`).
+
+### Changed
+- Desktop core `keys.rs`: key creation is shared with the Coding agents page (`create_secret`, `secret_ok`); the API
+  keys page behaves the same.
+
+### Security
+- The agents' key lives only in an owner-only key file; agent files hold its path; no command returns it. Every value
+  written into a command or config is allow-listed in Rust. The setup's private CA is trusted only for its own
+  gateway address. The app refuses to overwrite a Codex profile it did not write ([SECURITY-LOG](SECURITY-LOG.md)).
+
 ## 2026-12-12 - Tool-output reducers for agent runs (B3, opt-in)
 
 ### Added

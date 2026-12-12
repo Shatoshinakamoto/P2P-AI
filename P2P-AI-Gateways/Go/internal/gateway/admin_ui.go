@@ -6,6 +6,7 @@
 //	GET  /admin, /admin/app.js, /admin/app.css  the page (strict CSP, no inline code)
 //	GET  /v1/admin/jobs                         recent jobs (all replicas with shared state), newest first
 //	GET  /v1/admin/audit, /v1/admin/usage/history   audit trail and hourly usage (admin_observe.go)
+//	GET  /v1/admin/usage/summary   month totals, daily totals and the tokens-saved ledger (usage_summary.go)
 //	GET  /v1/admin/config/schema                every GATEWAY_* setting (type, range) + presets
 //	POST /v1/admin/config/validate              run the gateway's own config rules on a
 //	                                            proposed setting set; nothing is applied. With
@@ -166,6 +167,22 @@ func (g *Gateway) adminUIRoute(w http.ResponseWriter, r *http.Request, ip string
 			hours = n
 		}
 		return true, ok(w, g.usageHistoryView(hours))
+	case m == "GET" && p == "/v1/admin/usage/summary":
+		// B4 (usage_summary.go): month totals, a year of daily totals and the tokens-saved ledger for the desktop
+		// app's Usage page. SECURITY: admin or observe key (second check, defence in depth); counts only (CWE-200);
+		// days is an allow-listed range (CWE-20).
+		if _, e := g.auth(ip, r, true); e != nil {
+			return true, e
+		}
+		days := usageSummaryDays
+		if v := r.URL.Query().Get("days"); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 1 || n > usageDays {
+				return true, newErr(400, "days must be 1..366", "invalid_request")
+			}
+			days = n
+		}
+		return true, ok(w, g.usageSummary(days))
 	case m == "GET" && p == "/v1/admin/agents/runs":
 		// Every key's agent runs for the operator (desktop app G-5). The per-key route
 		// GET /v1/agents/runs lists only the caller's own runs, so an admin could not see them.

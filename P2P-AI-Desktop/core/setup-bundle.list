@@ -81,6 +81,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/advert_role_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/agent_args.go
 644 P2P-AI-Gateways/Go/internal/gateway/agent_args_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/agent_clis_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/agent_environment.go
 644 P2P-AI-Gateways/Go/internal/gateway/agent_environment_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/agent_examples.go
@@ -626,6 +627,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/upstream_load.go
 644 P2P-AI-Gateways/Go/internal/gateway/upstream_load_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/usage_models_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/usage_summary.go
+644 P2P-AI-Gateways/Go/internal/gateway/usage_summary_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/versions.go
 644 P2P-AI-Gateways/Go/internal/gateway/versions_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/windows_backends_test.go

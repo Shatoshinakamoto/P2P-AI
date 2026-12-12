@@ -1249,6 +1249,7 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 	if saved > 0 {
 		done["reduced_bytes"] = saved // bytes the reducers kept out of the conversation (numbers only, CWE-532)
 		g.agents.emit(run.ID, "", "", nil, func(r *agentRun) { r.ReducedBytes += saved })
+		g.noteToolSaved(run.KeyID, saved) // B4: the key's tokens-saved ledger (usage_summary.go)
 	}
 	if fellBack {
 		done["reduce_fallback"] = true // the fail-safe sent the original: a failure line would have been lost

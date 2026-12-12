@@ -65,7 +65,7 @@ both.
 |---|---|---|---|---|
 | `GET` | `/v1/jobs/{id}` | the job's key or admin | Job progress: state, stage, progress, ETA, tier, bytes; `nexus {original, packed, saved, receipt}` when a NEXUS node answered (ADR-061). Admins also see the scheduler's score breakdown | [nexus-receipts-chat-memory.md](../features/nexus-receipts-chat-memory.md) |
 | `GET` | `/v1/jobs/{id}/files` | the job's key | The caller's artifacts of one job | [artifacts-and-exports.md](../features/artifacts-and-exports.md) |
-| `GET` | `/v1/usage` | key | The key's own usage, cap and what is left this month; `nexus_tokens_saved` / `nexus_tokens_original` when NEXUS nodes answered this month | |
+| `GET` | `/v1/usage` | key | The key's own usage, cap and what is left this month; `nexus_tokens_saved` / `nexus_tokens_original` when NEXUS nodes answered this month; `tool_output_bytes_saved` / `tool_output_tokens_saved_est` (bytes / 4) when the tool-output reducers shortened this key's agent runs this month (B4, 2026-12-12) | [usage-page.md](../features/usage-page.md) |
 | `GET` | `/v1/memory` | key | This key's chat memories `{entries: [{id, text, created_at, updated_at}], max_entries, max_text_bytes}` | `CHAT_MEMORY`; [nexus-receipts-chat-memory.md](../features/nexus-receipts-chat-memory.md) |
 | `PUT` | `/v1/memory` | key | Replace this key's memories `{entries: [{id, text, created_at?, updated_at?}]}` (at most 200, text 1-1024 bytes), sealed at rest | `CHAT_MEMORY` |
 | `DELETE` | `/v1/memory` | key | Delete all of this key's memories | `CHAT_MEMORY` |
@@ -333,6 +333,7 @@ also limit them to listed networks. Every change is written to the audit log.
 | `POST` | `/v1/admin/projects/{id}/owner` | admin | Give a project to another user key `{owner_key_id}` | |
 | `GET` | `/v1/admin/usage` | admin | Usage per key | |
 | `GET` | `/v1/admin/usage/history` | admin | Hourly token and request buckets, top keys, and (Go gateway, 2026-11-17) `top_models`, `?hours=1..168` | [gateway-admin-gui.md](../features/gateway-admin-gui.md) |
+| `GET` | `/v1/admin/usage/summary` | admin (or observe key) | Go gateway (B4, 2026-12-12): this month's prompt and completion tokens over every key, daily totals `?days=1..366` (default 365, oldest first, empty days included; 400 outside the range), `days_replica_only`, `cached_prompt_tokens: null` (not measured), and the tokens-saved ledger `saved` (NEXUS-reported and tool-output reducer savings, top ten keys, `replica_only: true`). Counts only, no prices | [usage-page.md](../features/usage-page.md) |
 | `GET` | `/v1/admin/audit` | admin | Audit events, newest first: changes and denials with key id and IP, no bodies | |
 | `GET` | `/v1/admin/jobs` | admin | Newest 100 jobs across replicas | |
 | `GET` | `/v1/admin/nexus/receipts` | admin | Recent NEXUS answer receipts (job, model, tier, engine, time, receipt) and totals; never prompt or answer text or the owner key | `NEXUS_RECEIPTS_ADMIN`; [nexus-receipts-chat-memory.md](../features/nexus-receipts-chat-memory.md) |

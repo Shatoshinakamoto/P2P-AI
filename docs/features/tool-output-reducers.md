@@ -145,6 +145,10 @@ Settings table row: [configuration/gateway-compose.md](../configuration/gateway-
 To measure on your own output, add a fixture to `scripts/tool_reducer_bench.py`. Then capture it, run the corpus
 test, and count tokens ([commands/tool-reducer-bench.md](../commands/tool-reducer-bench.md)).
 
+Since B4 (2026-12-12) the bytes saved also go to a per-key, per-month ledger: the key sees them on `GET /v1/usage`
+(`tool_output_bytes_saved`, `tool_output_tokens_saved_est` = bytes / 4) and the operator on the desktop Usage page
+and `GET /v1/admin/usage/summary` ([usage-page.md](usage-page.md)). The ledger is in memory, per replica.
+
 ## 5. Dependencies
 
 | Dependency | Version | Purpose | CVE check |

@@ -291,6 +291,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/health-endpoints.md](features/health-endpoints.md) | Web app: `/api/health` liveness versus `/api/health/inference` readiness |
 | [features/gateway-api-dialects.md](features/gateway-api-dialects.md) | Go gateway: Anthropic Messages (`/v1/messages`) and OpenAI Responses (`/v1/responses`) on the chat path, for Claude Code, Codex CLI and the vendor SDKs (EXPERIMENTAL) |
 | [features/tool-output-reducers.md](features/tool-output-reducers.md) | Go gateway, agent runs: opt-in reducers that shorten exec tool output for the model (go test, pytest, git status, build logs, repeats) and keep every failure line |
+| [features/usage-page.md](features/usage-page.md) | Desktop app + Go gateway: the Usage page (month tokens over every key, a year heatmap, top models) and the tokens-saved ledger, `GET /v1/admin/usage/summary` (B4) |
+| [features/coding-agents.md](features/coding-agents.md) | Desktop app: the Coding agents page that points Claude Code and Codex CLI at a P2P-AI gateway with their own settings files and an owner-only key file (B4) |
 | [features/gateway-api-routes.md](features/gateway-api-routes.md) | Go gateway: live per-key model catalog and allow-lists, `/v1/completions`, embeddings, `/api/show`, `/api/ps`, admin `/api/pull` |
 | [features/gateway-admin-gui.md](features/gateway-admin-gui.md) | Go gateway: `/admin` operator GUI (cluster map, live jobs, node approvals, config wizard with presets) and its admin API |
 | [features/ci-security-scanning.md](features/ci-security-scanning.md) | CI gitleaks, trivy image and config scans, SHA-pinned Actions and scanners |
