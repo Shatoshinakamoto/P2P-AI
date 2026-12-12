@@ -160,11 +160,16 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-12-12 12:54:05 | node-rust | `0a7055b` | pass | [Rust node: full cargo test incl. logjson](runs/2026-12-12_125405Z_node-rust_0a7055b/RUN.md) |
 | 2026-12-12 12:54:00 | node-cpp | `0a7055b` | pass | [C++ node logjson tests (standalone g++ build, hardening flags)](runs/2026-12-12_125400Z_node-cpp_0a7055b/RUN.md) |
 | 2026-12-12 12:53:37 | node-cpp | `7cad817` | invalid | [INVALID (Ran on uncommitted working-tree changes, so the recorded commit 7cad817 does not contain the tested code; re-recorded at the commit that adds it.): C++ node logjson tests (standalone g++ buil](runs/2026-12-12_125337Z_node-cpp_7cad817/RUN.md) |
+| 2026-12-12 12:53:04 | gateway | `7de44d2` | pass | [Gateway + node Go after merging main into the Windows-fix branch](runs/2026-12-12_125304Z_gateway_7de44d2/RUN.md) |
+| 2026-12-12 12:50:28 | node-go | `0aac111` | pass | [Go node module + real codex-linux helper tests after the installed-CLI opt-in](runs/2026-12-12_125028Z_node-go_0aac111/RUN.md) |
+| 2026-12-12 12:50:15 | codexbox-linux | `0aac111` | pass | [Installed Codex CLI 0.177.3 as the codex-linux stage, non-root e2e](runs/2026-12-12_125015Z_codexbox-linux_0aac111/RUN.md) |
+| 2026-12-12 12:50:14 | codexbox-linux | `0aac111` | pass | [p2p-codexbox-linux unit tests + clippy with --codex-cli](runs/2026-12-12_125014Z_codexbox-linux_0aac111/RUN.md) |
 | 2026-12-12 12:45:08 | distributed-cpp | `b74b3d0` | pass | [C++ runtime ctest (rerun with lz4/sodium CMake config shims for Debian packages)](runs/2026-12-12_124508Z_distributed-cpp_b74b3d0/RUN.md) |
 | 2026-12-12 12:41:45 | scripts | `b74b3d0` | pass | [p2p runner + setup image presets](runs/2026-12-12_124145Z_scripts_b74b3d0/RUN.md) |
 | 2026-12-12 12:41:45 | distributed-cpp | `b74b3d0` | fail | [C++ runtime: verified_model TOCTOU, cluster_runtime, compression](runs/2026-12-12_124145Z_distributed-cpp_b74b3d0/RUN.md) |
 | 2026-12-12 12:38:59 | gateway | `b74b3d0` | pass | [Go gateway: trust-level stages, plan re-place, fuzz seeds, assist-by-score](runs/2026-12-12_123859Z_gateway_b74b3d0/RUN.md) |
 | 2026-12-12 12:38:00 | node-go | `b74b3d0` | pass | [Go node: fuzz seeds, JSON logs](runs/2026-12-12_123800Z_node-go_b74b3d0/RUN.md) |
+| 2026-12-12 12:36:35 | gateway | `1735f04` | pass | [Gateway Go package after Windows-only test fixes](runs/2026-12-12_123635Z_gateway_1735f04/RUN.md) |
 | 2026-12-12 12:07:17 | embodied-interop | `48189ae` | pass | [Rust nexus-embodb pack-verify accepts the Go commons' skills-only subset](runs/2026-12-12_120717Z_embodied-interop_48189ae/RUN.md) |
 | 2026-12-12 12:04:05 | gateway | `48189ae` | pass | [Embodied network: gateway full suite + node embodied packages](runs/2026-12-12_120405Z_gateway_48189ae/RUN.md) |
 | 2026-12-09 01:57:04 | gateway | `730613a` | pass | [Offline lab: gateway /v1/labs + config schema](runs/2026-12-09_015704Z_gateway_730613a/RUN.md) |
