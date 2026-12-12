@@ -1,3 +1,12 @@
+## 2026-12-12 — Embodied network: verified pack commons, deny-by-default remote-hands scopes, receipt log verifier
+- **Type:** hardening (new opt-in features, off by default)
+- **CVE / CWE / advisory:** none (controls for CWE-20, CWE-59, CWE-117, CWE-200, CWE-294, CWE-345, CWE-347, CWE-359, CWE-367, CWE-400, CWE-436, CWE-532, CWE-613, CWE-636, CWE-639, CWE-732, CWE-770; OWASP LLM06)
+- **Severity:** n/a (off by default)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{embodied_commons.go,nexus_fabric_config.go,server.go}`; `P2P-AI-Nodes/Go/{embodiedpack,embodiedscope,receiptlog}`
+- **What changed:** packs are verified (signature before parse, canonical head, Merkle root, segment digests, caps) before a gateway stores or serves them, and again on load; votes are one per key per pack and version with no self-votes and k-anonymous warnings; remote hands need an owner offer, a per-task signed scope, a live lease and per-step checks, and cannot express irreversible intents; tree heads and proofs of the master's receipt log are checked against pinned keys.
+- **Why it is secure now:** deny by default and least privilege for agents acting for others (NIST AC-3, AC-6, OWASP LLM06); integrity of shared skills and audit records (NIST SI-7, AU-9, AU-10); privacy by counts, hashes and handles (CWE-359).
+- **Verification:** [HistoryTest/runs/2026-12-12_120405Z_gateway_48189ae](../HistoryTest/runs/2026-12-12_120405Z_gateway_48189ae/RUN.md) pass; [HistoryTest/runs/2026-12-12_120717Z_embodied-interop_48189ae](../HistoryTest/runs/2026-12-12_120717Z_embodied-interop_48189ae/RUN.md) pass.
+
 ## 2026-12-09 — Offline security lab (ADR-063): no-network pentests of your own code
 - **Type:** hardening (new opt-in feature, off by default)
 - **CVE / CWE / advisory:** none (CWE-20, CWE-78/79/89/94/327/295/798, CWE-200, CWE-250, CWE-345, CWE-400,

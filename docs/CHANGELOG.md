@@ -1,3 +1,19 @@
+## 2026-12-12 - Embodied network: commons, remote-hands scopes, receipt log verifier (EXPERIMENTAL)
+
+### Added
+- Plan [roadmap/EMBODIED-NETWORK-PLAN.md](roadmap/EMBODIED-NETWORK-PLAN.md): nexus rows EMB-40..47 plus new ENW-1..16
+  (commons federation, body directory, consensus skills, split-knowledge errands, witnessed done, leases, accessibility
+  gap reports, exploration bounties, one-owner body, irreversible-never-remote, receipt-backed reputation).
+- `P2P-AI-Nodes/Go/embodiedpack`: Go reader of NEXUS `nexus-embodb-pack-v1` packs, checked against a pack the Rust
+  crate wrote; a Go subset is accepted by the Rust `pack-verify`.
+- Gateway [embodied commons](features/embodied-commons.md) (`GATEWAY_EMBODIED_COMMONS`, off by default): publish/list/
+  fetch packs, replay votes (Wilson score, no self-votes), app-update warnings at k reporters.
+- `P2P-AI-Nodes/Go/embodiedscope`: [remote-hands scope grammar](features/embodied-remote-hands-scope.md).
+- `P2P-AI-Nodes/Go/receiptlog`: [receipt log verifier](features/receipt-log-verifier.md) for the Private master's
+  EMB-46 log.
+- Runs: [gateway + node packages](../HistoryTest/runs/2026-12-12_120405Z_gateway_48189ae/RUN.md) pass,
+  [Rust/Go pack interop](../HistoryTest/runs/2026-12-12_120717Z_embodied-interop_48189ae/RUN.md) pass.
+
 ## 2026-12-09 - Offline security lab built (ADR-063, EXPERIMENTAL)
 
 ### Added
