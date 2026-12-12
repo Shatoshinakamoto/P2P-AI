@@ -856,8 +856,10 @@ func (m *fedMember) handle(raw []byte, hubID string) {
 		m.acceptExperience(cid, body)
 	case "fed_accounts":
 		m.acceptAccounts(cid, body)
+	case "fed_acct_sessions":
+		m.acceptAccountSessions(cid, body)
 	default:
-		m.refuse(cid, "", "unsupported_command", "this member runs only fed_infer, fed_cancel, fed_experience and fed_accounts")
+		m.refuse(cid, "", "unsupported_command", "this member runs only fed_infer, fed_cancel, fed_experience, fed_accounts and fed_acct_sessions")
 	}
 }
 
@@ -1533,5 +1535,52 @@ func (m *fedMember) acceptAccounts(cid string, body any) {
 	}
 	if len(ok) > 0 {
 		m.audit("accounts_revoked", cid, "", Map{"count": len(ok)})
+	}
+}
+
+// acceptAccountSessions takes a fed_acct_sessions command (PRC-B-39): session revocations for this gateway's subjects,
+// from the home the hub announced in fed_accounts.
+//
+// SECURITY: refused unless GATEWAY_ACCOUNTS_ACCEPT=on; the envelope is verified against the pinned hub key (CWE-345);
+// the body is exactly {issuer, revoked}, the issuer must be a home this gateway accepts (pinned or hub-announced),
+// at most 256 entries, each exactly a pairwise subject, a pairwise session id and a time (CWE-20, CWE-770).
+func (m *fedMember) acceptAccountSessions(cid string, body any) {
+	if m.g.Cfg.AccountsAccept != "on" {
+		m.refuse(cid, "", "accounts_off", "this member does not accept account sign-ins")
+		return
+	}
+	b, _ := body.(Map)
+	iss, _ := b["issuer"].(string)
+	revs, okR := b["revoked"].([]any)
+	known := false
+	for _, h := range m.g.accountHomes() {
+		known = known || h.issuer == iss
+	}
+	if len(b) != 2 || !okR || len(revs) > hubAcctPerCommand || !known {
+		m.refuse(cid, "", "invalid_request", "invalid fed_acct_sessions body")
+		return
+	}
+	type rv struct {
+		sub, sid string
+		at       int64
+	}
+	ok := make([]rv, 0, len(revs))
+	now := m.now()
+	for _, x := range revs {
+		r, _ := x.(Map)
+		sub, _ := r["sub"].(string)
+		sid, _ := r["sid"].(string)
+		at, okAt := r["at"].(float64)
+		if len(r) != 3 || !acctSubRe.MatchString(sub) || !acctSidRe.MatchString(sid) || !okAt || at != math.Trunc(at) || at < 0 || at > float64(now.Add(time.Minute).Unix()) {
+			m.refuse(cid, "", "invalid_request", "invalid revocation in fed_acct_sessions")
+			return
+		}
+		ok = append(ok, rv{sub, sid, int64(at)})
+	}
+	for _, r := range ok {
+		m.g.revokeSession(iss, r.sub, r.sid, r.at, now)
+	}
+	if len(ok) > 0 {
+		m.audit("account_sessions_revoked", cid, "", Map{"count": len(ok)})
 	}
 }

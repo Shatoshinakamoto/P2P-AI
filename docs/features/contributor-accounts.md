@@ -118,8 +118,9 @@ ledger, and writes back in MULTI/EXEC; a conflict retries up to 8 times.
 | Guessing proofs | a bad signature counts toward the per-IP lockout | CWE-307, NIST AC-7 |
 | Audit | bind/unbind log key id and peer id (allow-listed formats); the home audits `contribute_needs_mfa` | NIST AU-2, CWE-117 |
 
-These are implemented controls, not a compliance assessment. Email verification of the account is not checked by the
-gateway (the Go account service has no email verification step yet); MFA is.
+These are implemented controls, not a compliance assessment. Email verification is enforced by the account
+service, not the gateway: with `ACCOUNTS_EMAIL_VERIFY=require` the `contribute` scope is granted only to a confirmed
+address (account-service.md, "Email verification"); MFA is always required.
 
 ## 4. How to use it
 
@@ -174,7 +175,8 @@ no new CVE surface; `go.mod` is unchanged.
 ## 6. Limitations and known risks
 
 * The desktop app and p2pai CLI have no "contributor" screen yet: today the token is used with curl (follow-up).
-* Email verification is not part of the account service yet, so "verified email" from design 5 is not enforced; MFA is.
+* "Verified email" from design 5 is enforced only when the account service runs with `ACCOUNTS_EMAIL_VERIFY=require`
+  (off by default; it needs a mail relay or pickup folder). MFA is always enforced.
 * A session that was granted `contribute` keeps it until it ends, even if the person later removes their TOTP.
 * Only the Go node has `--contributor-proof`; Rust/Python/TypeScript/C++ nodes are deprecated (ADR-034) and lack it.
 * The combined score is a report; it does not change routing or caps.

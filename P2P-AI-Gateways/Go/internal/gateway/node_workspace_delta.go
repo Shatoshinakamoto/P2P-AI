@@ -741,8 +741,10 @@ func (g *Gateway) commitDelta(pid, keyID string, cp *projectSync, out *deltaOutc
 		if err != nil {
 			return err
 		}
+		before := p.Files
 		p.Files = files
 		p.Version++
+		p.recordVersion(VersionSourceNodeSync, keyID, before, now)
 		removed = gone
 		return nil
 	})

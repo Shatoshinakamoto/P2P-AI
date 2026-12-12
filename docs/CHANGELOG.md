@@ -6,6 +6,55 @@
 
 ### Changed
 - `nodeAttach.dispatchOrigin` split into `buildRun`, `promptTokensOf`, `awaitJob` and `answer` (shared with the home-less dispatch); `capabilities` split into `applyCaps` (replayed on takeover). No behaviour change with the switch off.
+## 2026-12-12 - Account service email verification (opt-in)
+
+### Added
+- `ACCOUNTS_EMAIL_VERIFY=off|on|require` (off by default) with `ACCOUNTS_MAIL_DIR` or `ACCOUNTS_SMTP_ADDR`
+  (+ `ACCOUNTS_SMTP_USER`, `ACCOUNTS_SMTP_PASSWORD_FILE`) and `ACCOUNTS_MAIL_FROM`; `POST /v1/me/email/verify`,
+  `GET|POST /verify-email`, `POST|DELETE /v1/admin/accounts/{id}/email-verified`; `email_verified` in account views and
+  `email_verify` in `/v1/config`. `require` grants `operate` and `contribute` only to confirmed addresses.
+- `scripts/account_service_smoke.py` checks email verification with the real binary.
+- Docs: [features/account-service.md](features/account-service.md) "Email verification", [commands/p2p-accounts.md](commands/p2p-accounts.md).
+
+## 2026-12-12 - Session-end revocation and a revocation feed for gateways without a hub (PRC-B-39)
+
+### Added
+- Account service: gateway tokens carry a pairwise session id `sid` (`s_` + 26 base32). Every session end (sign-out,
+  ending it on the account page, refresh reuse, session cap) records a session revocation. `GET /v1/revocations?since=`
+  with a per-gateway feed key (`ACCOUNTS_GATEWAY_FEED_KEYS_FILE`, SHA-256 digests, owner-only file).
+- Gateway: `GATEWAY_ACCOUNTS_FEED_KEY` (+ `_FILE`), `GATEWAY_ACCOUNTS_FEED_POLL_SEC` (30), `GATEWAY_ACCOUNTS_FEED_MAX_STALE_SEC`
+  (600, fail closed; 0 = off) poll pinned homes; `GET /v1/admin/accounts/feed`. Hubs carry session revocations in the
+  new hub-signed command `fed_acct_sessions`.
+- Docs: [features/gateway-universal-accounts.md](features/gateway-universal-accounts.md) section 10.
+
+### Changed
+- Gateway tokens now include `sid` (before: only account-API tokens). Verifiers that allow-list claims already allow it.
+
+## 2026-12-12 - A7 setup switch and second closure pass over MASTER-TODO, production-readiness and the architecture/security pages (PRC-F-00 to PRC-F-39)
+
+### Added
+- `P2P_NODE_CONCURRENCY_FROM_OLLAMA` (0|1, default 0, Go node only) in `deploy/node-native-entrypoint.sh`: writes `concurrency_from_ollama` so the node takes `max_concurrent_jobs` from `OLLAMA_NUM_PARALLEL`. `deploy/volunteer/compose.yml` passes it with `OLLAMA_NUM_PARALLEL`; `deploy/volunteer/setup.sh` writes it as 1 with the bundled Ollama and a hardware-profile value (ADR-048 A7). Docs: `commands/node-entrypoint.md`, `configuration/volunteer-compose.md`.
+- [roadmap page F](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md): tagged items PRC-F-00 to PRC-F-39.
+
+### Changed
+- `MASTER-TODO.md`: 9 `[~]` rows closed with remaining ids (3 stay `[~]`). `production-readiness.md`: API, Supply chain and Containers closed, Limits/Enrolment/Ops text updated, 8 rows stay 🟡. `features/tool-capability-plan.md` item 9 built. `universal-architecture.md` (3), `security-model.md` (3), `protocol-and-api.md` (2), `SECURITY.md` (1) partial rows closed with remaining ids.
+
+Test evidence (not archived in HistoryTest yet): `python3 -I scripts/test_node_entrypoint.py` 35 OK; `python3 -I scripts/test_volunteer_hardware.py` 13 OK; `go test -run TestPickAssistByScore ./internal/gateway` ok.
+
+## 2026-12-12 - Opt-in GPU backend for docker-p2p and closure of 14 partial rows (PRC-A-14, page E)
+
+### Added
+- `scripts/p2p.py docker-p2p --backend cpu|gpu` (default `cpu`) and `--gpu-count N` (1-8, default 1): `gpu` writes an
+  owner-only Compose override with `deploy.resources.reservations.devices` (`capabilities: [gpu]`) for `p2p-ollama`, sets
+  one-job-at-a-time and size/time bounds (Ollama and gateway settings), and prints a warning that the GPU may also draw
+  the display. Docs: [features/docker-gpu-backend.md](features/docker-gpu-backend.md),
+  [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md). No live GPU run yet (PRC-E-01).
+- [roadmap page E](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-E.md): 26 new tagged items (PRC-E-01 to PRC-E-26).
+
+### Changed
+- `NEXT_TODO.md`: 14 `[~]` rows closed with their remaining ids, 10 stay `[~]` with the reason. C++ `TODO.md` Cancellation stays `[~]`.
+
+Test evidence: [HistoryTest/runs/2026-12-12_134635Z_p2p-runner_64d722e](../HistoryTest/runs/2026-12-12_134635Z_p2p-runner_64d722e/RUN.md) (`scripts.test_p2p_runner`, docker faked: 62 passed, 0 failed).
 
 ## 2026-12-12 - Gateway replicas: shared upload storage, shared node sessions, shared attached-node VRAM, relayed trace join (PRC-A-02, PRC-A-06, PRC-B-01, PRC-B-09, PRC-B-16, PRC-B-41)
 
@@ -27,6 +76,15 @@
 ### Changed
 - Node session and workspace grant lookups go through `sessionDigest` / `grantDigest` (same digests as before).
 - Tests: [race run](../HistoryTest/runs/2026-12-12_132714Z_gateway_3ec0670/RUN.md) 81 passed / 0 failed; [whole Go module](../HistoryTest/runs/2026-12-12_132751Z_gateway_3ec0670/RUN.md) 10 of 10 packages.
+## 2026-12-12 - Project version history and node readings (PRC-B-36b)
+
+### Added
+- Go gateway: `GET /v1/projects/{id}/workspace/versions[?limit=N]` and `GET /v1/projects/{id}/workspace/versions/{n}` (viewer): each workspace version with key id, time, source (`editor`, `restore`, `draft_main`, `node_sync`) and counts of added, changed and deleted files; the detail adds changed paths. Bounded to 500 versions and 200 paths each; older versions are not listed (G5).
+- Go node: `GET /status` carries `readings` (`cpu_util_pct`, `gpu_util_pct`, `ram_util_pct`, `temp_c`, null when unknown, and the limits) (G3).
+
+### Notes
+- PRC-B-36 split into 36a to 36d in the [partial-row closure](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md); 36d (`setup.ps1` volunteer support) was already built 2026-11-15; 36c deferred (ADR-034).
+
 ## 2026-12-12 - Contributor accounts with MFA bound to node keys, combined score, shared credits ledger (PRC-B-31, PRC-B-32, PRC-B-33)
 
 ### Added

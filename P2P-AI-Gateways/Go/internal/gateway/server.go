@@ -92,6 +92,7 @@ func (j *job) pub() Map {
 type Gateway struct {
 	Cfg             Config
 	acctHomes       []acctHome       // trusted account services (accounts_accept.go); empty unless GATEWAY_ACCOUNTS_ACCEPT=on
+	acctFeed        *acctFeed        // PRC-B-39 revocation feed of pinned homes (accounts_feed.go); nil = off
 	acct            acctLive         // the hub-announced home and revocations (accounts_accept.go, phase A2b)
 	rv              *reachRendezvous // /v1/reach/* (reach_rendezvous.go); nil unless GATEWAY_REACH_RENDEZVOUS=on
 	commons         *embodiedCommons // /v1/embodied/* (embodied_commons.go); nil unless GATEWAY_EMBODIED_COMMONS=on
@@ -260,6 +261,9 @@ func New(cfg Config) *Gateway {
 			}()
 		} else {
 			g.acctHomes = homes
+			if cfg.AccountsFeedKey != "" {
+				g.acctFeed = newAcctFeed(homes) // PRC-B-39 (accounts_feed.go)
+			}
 		}
 	}
 	if store, err := NewAttachmentStore(cfg.AttachmentDir, 100000); err != nil {
@@ -824,6 +828,9 @@ func (g *Gateway) Serve(ln net.Listener) error {
 	g.srv = &http.Server{Handler: g.handler, ReadTimeout: 30 * time.Second, ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout: 60 * time.Second, MaxHeaderBytes: 64 << 10}
 	go g.maintainLoop()
+	if g.acctFeed != nil {
+		go g.acctFeedLoop() // PRC-B-39: revocations from pinned homes (accounts_feed.go)
+	}
 	if g.shared != nil {
 		go g.syncLoop()
 	}
@@ -1452,6 +1459,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleAgentRuns(w, r, ip)
 	case p == "/v1/admin/reach/stats":
 		return g.handleReachStats(w, r) // ADR-026 5b operator statistics (reach_stats.go); adminGuard checked the key
+	case p == "/v1/admin/accounts/feed":
+		return g.handleAcctFeedView(w, r) // PRC-B-39 (accounts_feed.go); adminGuard already checked the key
 	case p == "/v1/admin/fit":
 		return g.handleFitView(w, r) // NR-15 (fit_routing.go); adminGuard already checked the key
 	case p == masterGrantsRoute || p == masterGrantsRoute+"/revoke":

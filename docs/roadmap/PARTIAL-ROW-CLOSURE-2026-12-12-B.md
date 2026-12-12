@@ -140,7 +140,12 @@ No code was built in this pass and no tests were run; nothing here is new test e
 ### Volunteer setup and desktop app (MASTER-TODO line 287)
 
 - [ ] PRC-B-35 (PC) Admin GUI PC check list (`batch5`, never run).
-- [ ] PRC-B-36 (BUILD) Node parity runs, gateway project versions (G5) and current readings (G3), file history for TypeScript, Rust and C++ nodes, `setup.ps1` volunteer support.
+- [ ] PRC-B-36a (PC) node parity and per-language comparison runs
+- [x] PRC-B-36b (BUILD) gateway project versions (G5) and current readings (G3)
+  Built 2026-12-12: G5 in the Go gateway: `internal/gateway/versions.go` (+ `versions_test.go`), recorded at the four places a version is made (`projects_api.go` commit and restore, `drafts.go`, `node_workspace_delta.go`): `GET /v1/projects/{id}/workspace/versions[?limit=N]` and `.../versions/{n}` (key id, time, source, added/changed/deleted counts, changed paths; last 500 versions, 200 paths each; versions made before this build are not listed; a version-to-version diff is not built, the paths of each step are). G3 in the Go node (the readings come from the node, not the gateway): `internal/node/readings.go` (+ `readings_test.go`) adds `readings` (`cpu_util_pct`, `gpu_util_pct`, `ram_util_pct`, `temp_c`, null when unknown, and the four limits) to loopback `GET /status`. Not done: G3 in the other four nodes (they follow with PRC-B-36a). Commands: `go test ./...` in `P2P-AI-Gateways/Go` and in `P2P-AI-Nodes/Go`; result: all packages ok. Not archived in `HistoryTest/` yet (recorder run still to do). Details: [projects-and-workspaces.md](../features/projects-and-workspaces.md#workspace-version-history), [desktop-app.md](../features/desktop-app.md).
+- [-] PRC-B-36c (deferred) file history for TypeScript, Rust and C++ nodes: deferred because ADR-034 deprecates the non-Go nodes in setups (decided 2026-12-12 under the owner's auto-decide rule; reopen if they are un-deprecated)
+- [x] PRC-B-36d (BUILD) `setup.ps1` volunteer support
+  Closed 2026-12-12 as already built (the row text was stale): `deploy/volunteer/setup.ps1` is the Windows launcher for `deploy/volunteer/setup.sh` (2026-11-15, one implementation by design, [volunteer-setup-ps1.md](../commands/volunteer-setup-ps1.md), PC runs [2026-11-15_075800Z_volunteer_79cd927](../../HistoryTest/runs/2026-11-15_075800Z_volunteer_79cd927/RUN.md), [2026-11-15_142205Z_volunteer_12eb676](../../HistoryTest/runs/2026-11-15_142205Z_volunteer_12eb676/RUN.md)). `deploy/peer-node/setup.sh` has no volunteer mode to mirror and that stack is deprecated (ADR-025), so nothing was added to `deploy/peer-node/setup.ps1`. `scripts/test_volunteer_setup_ps1.py` skips off Windows (6 skipped here); no `pwsh` in this container.
 - [ ] PRC-B-37 (OWNER) Removal of the deprecated stacks after the next release.
 
 ### NAT traversal (MASTER-TODO line 288)
@@ -151,7 +156,7 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Universal accounts (MASTER-TODO line 291)
 
-- [ ] PRC-B-39 (BUILD) A3 IDE and TandemForge sign-in; one session's end revoking its tokens; push revocation for pinned-home gateways outside a hub. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+- [x] PRC-B-39 (BUILD) A3 IDE and TandemForge sign-in; one session's end revoking its tokens; push revocation for pinned-home gateways outside a hub. (Owner 2026-12-12: separate thread "contributor accounts with MFA".) Done 2026-12-12: IDE sign-in was already built (P2P-AI-IDE `docs/features/account-sign-in.md`, 2026-11-23) and TandemForge sign-in too (TandemForge `docs/p2p-ai-account-sign-in.md`, commit ad791d8); session-end revocation and the pinned-home revocation feed built ([gateway-universal-accounts.md](../features/gateway-universal-accounts.md) section 10; evidence `HistoryTest/runs/2026-12-12_134201Z_gateway_7497182`).
 
 ### Master gateway (MASTER-TODO line 293)
 
@@ -204,7 +209,7 @@ All 11 checklist rows stay 🟡: each row is a requirement before public launch 
 
 - [ ] PRC-B-49 (OWNER) Build: Clean independent CI machine: turn Actions back on (see PRC-B-02); until then builds are checked by hand.
 - [ ] PRC-B-50 (PC) Tests: Full 24 h soak on a stable host; any test across two machines or a WAN.
-- [ ] PRC-B-51 (BUILD) AuthN/Z: Apps signing in through universal accounts (A3 remainder, see PRC-B-39). (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+- [x] PRC-B-51 (BUILD) AuthN/Z: Apps signing in through universal accounts (A3 remainder, see PRC-B-39). (Owner 2026-12-12: separate thread "contributor accounts with MFA".) Done 2026-12-12: every app signs in through universal accounts (website, desktop, IDE, TandemForge; see PRC-B-39); nothing left to build.
 - [x] PRC-B-52 (BUILD) Limits: Gateway does not yet know a node's own job and rate limits.
   Built 2026-12-12: attached nodes already sent `limits` in capabilities; added the HTTP register/heartbeat fields. Files: gateway `internal/gateway/node_enrol.go`, `node_enrol_test.go`, small edits in `server.go`; NODE-SPEC 7.1. `go test -run "NegotiateNode|RegisterNegotiates|EffectiveCap|JobLimit|Attach" ./internal/gateway` PASS. Not carried across Redis replicas for HTTP-registered nodes.
 - [ ] PRC-B-53 (PC) Transport: Run with real certificates over a WAN (two-host stages 2 and 3); C++ node on Windows has no native TLS (sidecar only).
