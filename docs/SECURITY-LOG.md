@@ -1,3 +1,24 @@
+## 2026-12-12 — Gateway replica scaling: shared upload indexes, shared node sessions, shared attached-node VRAM, relayed trace join
+- **Type:** hardening (new opt-in features; defaults unchanged)
+- **CVE / CWE / advisory:** none; CWE-362, CWE-367, CWE-256, CWE-522, CWE-345, CWE-294, CWE-113, CWE-770, CWE-636, CWE-532
+- **Severity:** n/a (no vulnerability fixed); no new dependency (go-redis already pinned)
+- **Affected:** P2P-AI-Gateways/Go `internal/gateway` (shared_files.go, shared_node_sessions.go, attachments.go, node_attach.go,
+  node_workspace*.go, scheduler.go, shared_relay.go, tracing.go, config.go, admin_ui.go), `internal/uploads/manager.go`,
+  new `internal/sharedindex`
+- **What changed:** (1) `GATEWAY_UPLOAD_SHARED`: index writes under a Redis lock with a check right before the rename and a
+  version bump after it; writer/completion leases make sessions busy on other replicas; a failed write reloads the stored
+  index; no lock, no write. (2) `GATEWAY_NODE_SESSIONS=shared`: node calls forwarded to the session's replica, HMAC-signed
+  with the relay key (purpose "ncall", destination), run once (SET NX) and only within 30 s; session and grant tokens
+  cross as SHA-256 digests only; path/method/IP/header allow-lists checked again on the holder; response headers a fixed
+  allow-list without CR/LF; a stopped holder is not forwarded to (node gets 401 and signs in again). (3)
+  `GATEWAY_RELAY_SHARED_VRAM`: deployment-wide GPU memory reservations for attached nodes. (4) `GATEWAY_RELAY_TRACE_JOIN`:
+  trace parent only from the HMAC-checked forward request, never from a client header.
+- **Why it is secure now:** NIST SC-5 / CWE-770 (shared reservations, caps), NIST SC-8 / CWE-345 (signed forwards),
+  CWE-256 (digests only in Redis), CWE-636 (fail closed on Redis loss for writes and forwards), ASVS V1.14.
+- **Verification:** `go vet ./...`; `go test -race` of the shared/relay/upload tests: 81 passed, 0 failed
+  ([run](../HistoryTest/runs/2026-12-12_132714Z_gateway_3ec0670/RUN.md)); whole module 10 of 10 packages ([run](../HistoryTest/runs/2026-12-12_132751Z_gateway_3ec0670/RUN.md)). Not yet run: real Redis 7
+  over TLS, a real NFS volume and two hosts behind a real load balancer (PC-RS-1..3, PC pass).
+
 ## 2026-12-12 — Embodied network: verified pack commons, deny-by-default remote-hands scopes, receipt log verifier
 - **Type:** hardening (new opt-in features, off by default)
 - **CVE / CWE / advisory:** none (controls for CWE-20, CWE-59, CWE-117, CWE-200, CWE-294, CWE-345, CWE-347, CWE-359, CWE-367, CWE-400, CWE-436, CWE-532, CWE-613, CWE-636, CWE-639, CWE-732, CWE-770; OWASP LLM06)

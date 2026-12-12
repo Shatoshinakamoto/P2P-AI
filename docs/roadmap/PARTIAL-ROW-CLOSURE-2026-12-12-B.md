@@ -14,7 +14,11 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Replicas phase 2 (Redis replica relay) (MASTER-TODO line 91)
 
-- [ ] PRC-B-01 (BUILD) Move every attached-node session and command queue into Redis (design option C); the relay covers any-replica-serves-any-node today, option C is a larger redesign and optional.
+- [x] PRC-B-01 (BUILD) Move every attached-node session and command queue into Redis (design option C); the relay covers any-replica-serves-any-node today, option C is a larger redesign and optional. Built 2026-12-12 as option C step 1: `GATEWAY_NODE_SESSIONS=shared` records pending hellos and sessions (token digests only) in Redis and forwards any node call to the replica holding its session, so any replica serves any node call and the node port needs no source-IP affinity ([gateway-replicas.md](../features/gateway-replicas.md) section 3.2); [race run](../../HistoryTest/runs/2026-12-12_132714Z_gateway_3ec0670/RUN.md) 81/0, [module run](../../HistoryTest/runs/2026-12-12_132751Z_gateway_3ec0670/RUN.md) 10/10 packages. The command queue itself stays on the holder (reachable from every replica); moving it is PRC-B-01a.
+- [ ] PRC-B-01a (BUILD, optional) Option C step 2: command queues and job events in Redis, so a holder's crash keeps in-flight jobs (today they fail and the node signs in again elsewhere within about 10 s).
+- [ ] PC-RS-1 (PC) Two hosts (or two containers on the PC) with one real Redis 7 over TLS and one shared NFS/SMB volume, `GATEWAY_UPLOAD_SHARED=on`: upload parts alternating replicas through a load balancer, complete on one, download on the other; stop one replica mid-part and check the lease expiry.
+- [ ] PC-RS-2 (PC) Two replicas with `GATEWAY_REPLICA_RELAY` + `GATEWAY_NODE_SESSIONS=shared` behind a real round-robin L4/L7 load balancer on the node port (no affinity), one real node (Go node + Ollama): chat on both replicas, no re-auth loop in the node log; kill the holder, the node re-attaches on the other replica within about 10 s.
+- [ ] PC-RS-3 (PC) Same setup with `GATEWAY_RELAY_SHARED_VRAM=on` and `GATEWAY_RELAY_TRACE_JOIN=on` + Jaeger: concurrent long-context requests on both replicas never over-commit the node's GPU; one trace shows relay.serve and node.generate under the caller's node.attempt.
 
 ### Manual test procedure (MASTER-TODO line 103)
 
@@ -46,7 +50,7 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Upload sessions (MASTER-TODO line 143)
 
-- [ ] PRC-B-09 (BUILD) Shared blob storage so several gateway replicas serve the same upload sessions.
+- [x] PRC-B-09 (BUILD) Shared blob storage so several gateway replicas serve the same upload sessions. Built 2026-12-12: `GATEWAY_UPLOAD_SHARED` ([upload-sessions.md](../features/upload-sessions.md) section 8); [race run](../../HistoryTest/runs/2026-12-12_132714Z_gateway_3ec0670/RUN.md) 81/0, [module run](../../HistoryTest/runs/2026-12-12_132751Z_gateway_3ec0670/RUN.md) 10/10 packages. Live run: PC-RS-1.
 - [ ] PRC-B-10 (PC) Docker run of upload sessions on the PC.
 
 ### Artifact registry and exports (MASTER-TODO line 144)
@@ -69,7 +73,7 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### VRAM reservations, unload policy, idle TTL (MASTER-TODO line 182)
 
-- [ ] PRC-B-16 (BUILD) Reservations for attached nodes across replicas (follows the replica relay / option C).
+- [x] PRC-B-16 (BUILD) Reservations for attached nodes across replicas (follows the replica relay / option C). Built 2026-12-12: `GATEWAY_RELAY_SHARED_VRAM` ([gateway-replicas.md](../features/gateway-replicas.md) section 3.3, `shared_attached_vram_test.go`); [race run](../../HistoryTest/runs/2026-12-12_132714Z_gateway_3ec0670/RUN.md) 81/0, [module run](../../HistoryTest/runs/2026-12-12_132751Z_gateway_3ec0670/RUN.md) 10/10 packages. Live run: PC-RS-3.
 
 ### Structured JSON logs (MASTER-TODO line 197)
 
@@ -147,7 +151,7 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Request tracing (MASTER-TODO line 294)
 
-- [ ] PRC-B-41 (BUILD) Replica-relay joining of home-replica spans.
+- [x] PRC-B-41 (BUILD) Replica-relay joining of home-replica spans. Built 2026-12-12: `GATEWAY_RELAY_TRACE_JOIN` ([gateway-replicas.md](../features/gateway-replicas.md) section 3.4, `shared_relay_trace_test.go`); [race run](../../HistoryTest/runs/2026-12-12_132714Z_gateway_3ec0670/RUN.md) 81/0, [module run](../../HistoryTest/runs/2026-12-12_132751Z_gateway_3ec0670/RUN.md) 10/10 packages. Live Jaeger check: PC-RS-3.
 - [ ] PRC-B-42 (PC) Trivy scan of the Jaeger image on the PC.
 
 ### Sharded inference on GPUs (MASTER-TODO line 295)
