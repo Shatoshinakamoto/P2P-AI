@@ -1591,6 +1591,39 @@ Evidence: `HistoryTest/runs/2026-12-06_201839Z_gateway_c9c23a1` and `HistoryTest
 - `P2P-AI-Private-main.zip` (private master gateway source, no secrets) deleted from `main` at the maintainer's
   decision. It remains in git history (commit bcbec64c); no history rewrite was chosen. The code lives in P2P-AI-Private.
 
+## 2026-12-05 - Auto recommendation engine: UMD catalog block, pure ranking and /v1/admin/recommend route (brainstorm 02 §4/§5, plan 15)
+### Added
+- **`P2P-AI-Gateways/Go/internal/gateway/models_umd.go`** (brainstorm 02 / proposed ADR-040): optional per-model `umd` descriptor (`params_b`, `active_b`, `kv_heads`, `head_dim`, `native_ctx`, `weights_gb`, `quality`, `quality_source`, `decode_tps`, `prefill_tps`, `slots`) plus the pure, deterministic `ModelCatalog.Recommend` ranking: memory fit (weights + per-slot KV estimate + 0.5 GB overhead, slots shrunk or model dropped), use-class targets chat=15 / agent=30 / batch=5 tok/s, utility `Q × min(1, sqrt(T/T_target))`, neutral priors and `quality_known`/`speed_known` labelling for unmeasured numbers, top/faster/smarter picks and a plain-language sentence. Licence gate delegates to `licence.EvaluateLaneOne` (D31 per-unit manifest conjunction) so a refused model can never appear in a recommendation.
+- **`P2P-AI-Gateways/Go/internal/gateway/recommend_route.go`**: `GET /v1/admin/recommend` behind the shared admin guard, with bounded query params (`memory_gb` 0-65536, `decode_tps` 0-10000000, `reference_params_b` 0-100000, `context_tokens` 0-131072, `max_slots` 0-64, `use` closed set chat/agent/batch, `require`/`accepted` CSV lists, `allow_unknown`), 400 on bad/unknown tokens, and an envelope (`enabled`, `use`, `sentence`, `picks`, `skipped_licence`, `licence_gate`, plus effective policy echo) with no prompt/token/path/node data.
+- **`P2P-AI-Gateways/Go/internal/gateway/models_umd_test.go`**: 9 tests (determinism/order, memory fit, speed scaling, unknown-use normalisation, licence-gate skip/count, empty catalog, UMD boundary validation, HTTP auth/bounds, HTTP with catalogue+policy) covering the whole surface including 401/403/400.
+### Changed
+- **`models_catalog.go`**: optional `UMD *ModelUMD` field on `CatalogModel` and `validateCatalogUMD` at load (fail-closed bounds: finite, ≤100000 params_b, ≤10000 weights_gb, quality ≤100, TPS ≤10000000, native_ctx ≤1<<24, slots ≤1000, active_b ≤ params_b, quality_source ≤256 bytes); `umd` echoed on the admin models route.
+- **`server.go`**: registers `GET /v1/admin/recommend`.
+- **Docs**: new `docs/brainstorm/15-auto-recommendation-implementation.md`; `docs/README.md` index; `docs/files/model-catalog.md` `umd` key rows, per-block key table, JSON example and a misconfiguration bullet.
+### Security notes
+- **Standards:** NIST SP 800-218 PW.4/PW.5, SP 800-53 AC-3/AC-6/CM-7/SI-10/AU-12/CWE-20/863/770/532; OWASP ASVS V5.1/V5.3; brainstorm 02 §4/§5.
+- **CWE:** CWE-20/SI-10 (closed allow-lists, ranges, NaN/Inf rejection, 400 never a guess), CWE-863 (licence gate same as routing, no lower-tier fallback), CWE-770/CWE-400 (bounded catalog/inputs/lists, O(n log n)), CWE-532/AU-12 (no prompt/token/path; `safeShortToken` for error text), CWE-190/CWE-704 (finite numeric checks before arithmetic).
+- **Verification:** `gofmt` clean on changed files; `go vet ./internal/gateway/` clean; `go test ./internal/gateway/ -run 'TestRecommend|TestValidateCatalogUMD' -count=1` pass (9 tests). No new third-party dependency.
+- **Not performed:** live CVE/SCA scan not run this session. On tooled host: `cd P2P-AI-Gateways/Go && govulncheck -scan symbol ./... && osv-scanner -r .`; `trivy fs --scanners vuln,secret,misconfig D:/Github/P2P-AI-main`.
+- **Remaining:** `p2pai recommend` CLI command (plan 15; not yet created — the CLI cmd tree has no recommend surface), measured bench priors replacing declared values, desktop wiring of the route.
+
+## 2026-12-05 - D31 runtime manifest ingest seam + golden integration test (gateway, page 12 §2.5)
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/gateway/models_catalog_nexus.go`** (D31): pure, fail-closed ingestion of a NEXUS runtime verify `license_manifest` payload into gateway `licence.ManifestUnit` records (`IngestNexusLicenseManifest`), plus the production envelope seam `IngestNexusLicenseManifestFromVerifyResponse` that extracts `license_manifest` from a full NEXUS verify response (`report`/`composite`/`license_manifest`) without parsing NEXUS-owned report fields. Bounds/vocabularies mirror the NEXUS and catalogue limits (max 256 units, 512-byte declaration, known scope/source allow-lists); malformed/unknown-field JSON is refused (no permissive view), NEXUS `complete=false` is honoured, per-unit violations drop the unit and mark the result incomplete, and an oversize manifest collapses to a single `__manifest__` unknown marker. The NEXUS `aggregate` (summary/flags) is accepted for audit but never routed on (CWE-345). A missing/null manifest in a verify response yields an empty, incomplete result (CWE-863).
+- **`P2P-AI-Gateways/Go/internal/gateway/models_catalog_nexus_test.go`**: golden integration tests feed a representative NEXUS-shaped manifest (permissive backbone + adapter, NC dataset, unknown index unit, `aggregate`, `complete=true`) through ingestion, catalogue `parseModelCatalog` round-trip, and `licence.EvaluateLaneOne` conjunction (refused on restrictive/unknown unit; permissive-only routes); verify-response envelope seam; and fail-closed cases: bad scope/oversized declaration → incomplete + dropped, NEXUS `complete=false` honoured, malformed payload refused, 257-unit manifest → single unknown marker, and catalogue load rejects a 257-unit manifest.
+
+### Changed
+- **`docs/files/model-catalog.md`**, **`docs/features/licence-routing.md`**: document the `manifest` catalogue field and the NEXUS verify-response ingest seam.
+- **`docs/SECURITY-LOG.md`**: add D31 ingest-seam entry.
+
+### Security notes
+- **Standards:** NIST AC-3/AC-6/CM-7/SI-10/AU-2/AU-3/AU-12/SC-28, SP 800-218 PW.4/PW.5, OWASP ASVS V5.1/V5.3, ADR-046/ADR-047/page 12 §2.5 D31.
+- **CWE:** CWE-20/CWE-116 (allow-listed scope/source, strict JSON, no permissive default), CWE-345 (NEXUS aggregate/flags recorded but never a routing input; declared expression resolved by the authoritative registry), CWE-400/CWE-770 (256-unit + 512-byte bounds, fail closed), CWE-665 (per-unit conjunction blocks component laundering), CWE-863 (missing/null/incomplete/oversize/malformed → no route).
+- **Verification:** `gofmt` clean on changed files; `go vet ./internal/gateway/ ./internal/licence/` clean; `go test ./internal/gateway/ -run 'TestNexusManifest|TestNexusVerifyResponseSeamD31' -count=1` pass (3 tests); `go test ./internal/gateway/ ./internal/licence/ -count=1` pass. No new third-party dependency.
+- **Not performed:** live CVE/SCA scan not run in this session. On a tooled host: `cd P2P-AI-Gateways/Go && govulncheck -scan symbol ./... && osv-scanner -r .`; `trivy fs --scanners vuln,secret,misconfig D:/Github/P2P-AI-main`; `cd D:/Github/nexus-engine && cargo audit`.
+- **Remaining D31 work:** wire `IngestNexusLicenseManifestFromVerifyResponse` into the live gateway catalog-build/population path that consumes a NEXUS verify result (the function + test seam exist; the call site depends on that integration surface); authoritative per-component licence emission across formats and aggregate AND-of-required-parts stamping for merges remain NEXUS-owned.
+
 ## 2026-12-05 - RS-5 full-history secret scan; stale token-cap items ticked
 
 ### Added

@@ -116,6 +116,13 @@ type CatalogModel struct {
 	// (CWE-20) and is validated at load then resolved against the registry
 	// like any declaration.
 	Manifest []licence.ManifestUnit `json:"manifest,omitempty"`
+	// UMD is the optional universal model descriptor block (Auto recommendation, models_umd.go).
+	// It holds only what a recommender needs to rank and size a model: parameter counts, KV
+	// shape, a quality index, operator speed priors and a suggested slot count. These are
+	// operator declarations of prior numbers, never measurements a node can forge to widen
+	// trust (brainstorm 02 §3/§8). An absent block leaves every entry's behaviour exactly as
+	// before: the recommender uses neutral priors for that entry.
+	UMD *ModelUMD `json:"umd,omitempty"`
 	// Derived, populated by LoadModelCatalog (not in the on-disk file; json:"-").
 	detectedLicence licence.Detection
 }
@@ -256,6 +263,12 @@ func parseModelCatalog(b []byte) (*ModelCatalog, error) {
 				return nil, fmt.Errorf("model catalog entry %d (%s) manifest unit %d: unknown source %q", i, m.Name, j, u.Source)
 			}
 		}
+		// SECURITY (CWE-20/CWE-770): validate the optional UMD block at load, same as every
+		// other numeric field: bounded, finite, and an ActiveB > ParamsB contradiction is an
+		// error so a malformed descriptor stops start-up rather than skewing Auto picks.
+		if err := validateCatalogUMD(m.UMD); err != nil {
+			return nil, fmt.Errorf("model catalog entry %d (%s): %w", i, m.Name, err)
+		}
 		m.Source = modelSource(m.Name)
 		// SECURITY: only allow-listed registries (CWE-829, CWE-918).
 		if !allowed[m.Source] {
@@ -342,6 +355,11 @@ func (c *ModelCatalog) List() []Map {
 		e := Map{"name": m.Name, "digest": "sha256:" + m.Digest, "source": m.Source, "auto_provision": m.AutoProvision}
 		if m.Licence != "" {
 			e["licence"] = m.Licence
+		}
+		// Additive (same spirit as licence_detection above): the UMD block, when present, is
+		// shown on the admin view so an operator can audit exactly which priors a pick used.
+		if m.UMD != nil {
+			e["umd"] = m.UMD
 		}
 		// Additive detection record (page 12 §6, NIST AU-12): the operator can see which
 		// source the entry's declared licence came from and what evidence backs it. This is

@@ -438,7 +438,7 @@ and, for a security change, a security log entry. Every test run is archived in 
 
 ```bash
 git clone https://github.com/<you>/P2P-AI.git && cd P2P-AI
-git remote add upstream https://github.com/Shatoshinakamoto/P2P-AI.git
+git remote add upstream https://github.com/Shatoshinakamoto/nexus-p2p-network.git
 git switch -c my-change
 ```
 
@@ -6162,16 +6162,16 @@ Copy one of these into the new session.
 **In P2P-AI:**
 
 > Continue the work recorded in `docs/HANDOFF.md`. If the branch `arena/ba6119b1-p2p-ai` (pull request #658
-> https://github.com/Shatoshinakamoto/P2P-AI/pull/658; Pass 5 was #657, already merged) is not merged into your base yet, fetch it first: `git fetch origin arena/ba6119b1-p2p-ai`, then read its
+> https://github.com/Shatoshinakamoto/nexus-p2p-network/pull/658; Pass 5 was #657, already merged) is not merged into your base yet, fetch it first: `git fetch origin arena/ba6119b1-p2p-ai`, then read its
 > files with `git show origin/arena/ba6119b1-p2p-ai:docs/HANDOFF.md`. Check the "Open next" list against the
 > repository, tell me what is done and what is next, then do the first unblocked item. Follow CLAUDE.md and
 > AI_INSTRUCTIONS.md. Update `docs/HANDOFF.md`, the TODO lists and the CHANGELOG before you finish. Private code lives
-> only in the P2P-AI-Private repository, never in this public one.
+> only in the nexus-p2p-private repository, never in this public one.
 
-**In P2P-AI-Private** (the agent must also be able to read the public repository):
+**In nexus-p2p-private** (the agent must also be able to read the public repository):
 
 > Read `docs/HANDOFF.md` and `docs/brainstorm/06-repo-split-private-master.md` and
-> `docs/brainstorm/08-private-frontend-and-routing-studio.md` in Shatoshinakamoto/P2P-AI (branch
+> `docs/brainstorm/08-private-frontend-and-routing-studio.md` in Shatoshinakamoto/nexus-p2p-network (branch
 > `arena/ba6119b1-p2p-ai` if it is not merged). First list what is already in this repository (ADR-032 phase 3:
 > registry, root-hub Compose deploy, copied `decentralized/` code). Then plan RS-2: `cmd/master-gateway` on the
 > public gateway's extension package, and the admin frontend skeleton. Do not copy member-side code here; it stays
@@ -6528,7 +6528,7 @@ refuses) and is not configurable away per request. `p2p.model_engine` keeps its 
 ## Prior P2P Work Consolidation Audit
 
 **Audit date:** 2026-11-04  
-**Repository:** `Shatoshinakamoto/P2P-AI`  
+**Repository:** `Shatoshinakamoto/nexus-p2p-network`  
 **Audited base:** `main` at tree commit `684bfb59a3bbf247354069556e75b4f2ab7f0eab`  
 **Working branch:** `integration/p2p-ai-consolidation-2026-11-04`
 
@@ -10288,7 +10288,7 @@ P2P-AI/
 2. Fork the repository on GitHub, then clone **your fork**:
    ```bash
    git clone https://github.com/<you>/P2P-AI.git && cd P2P-AI
-   git remote add upstream https://github.com/Shatoshinakamoto/P2P-AI.git
+   git remote add upstream https://github.com/Shatoshinakamoto/nexus-p2p-network.git
    git switch -c my-change
    ```
 3. Use a normal user account. Nothing in the build needs `sudo`/Administrator except installing toolchains and
@@ -10973,7 +10973,7 @@ Images: `ghcr.io/shatoshinakamoto/p2p-ai-<name>@sha256:<digest>`. Names: `gatewa
 The signature proves a file came from whoever holds the private key. You must get the public key from somewhere other than the
 download you are checking, otherwise whoever replaces the download replaces the key too.
 
-1. Download `docs/files/release-signing-key.pub` from the repository's `main` branch (`https://github.com/Shatoshinakamoto/P2P-AI`).
+1. Download `docs/files/release-signing-key.pub` from the repository's `main` branch (`https://github.com/Shatoshinakamoto/nexus-p2p-network`).
 2. Compare its SHA-256 with a second source (the project README, the maintainer's announcement):
    ```bash
    sha256sum release-signing-key.pub              # PowerShell: Get-FileHash .\release-signing-key.pub -Algorithm SHA256
@@ -11000,7 +11000,7 @@ A single bad line, or a missing file, means: do not run anything from that folde
 #### 3.2 With the project's script (also checks the images in the registry)
 
 ```bash
-git clone --depth 1 https://github.com/Shatoshinakamoto/P2P-AI.git && cd P2P-AI      # or unpack p2p-ai-<v>-src.tar.gz
+git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-p2p-network.git && cd nexus-p2p-network      # or unpack p2p-ai-<v>-src.tar.gz
 python3 -I scripts/release.py verify --version v1.0.0 --dir ../p2p-ai-v1.0.0 --public-key ../release-signing-key.pub --images
 ```
 
@@ -20155,7 +20155,7 @@ No new dependencies. Public STUN servers used by default: `stun.l.google.com`, `
 ### 1. Overview
 
 The two Tauri apps, the [P2P-AI desktop app](docs/commands/desktop-app.md) (Node and Gateway views) and the
-P2P-AI IDE ([separate repository](https://github.com/Shatoshinakamoto/P2P-AI-IDE)), used to build only a bare
+P2P-AI IDE ([separate repository](https://github.com/Shatoshinakamoto/nexus-p2p-ide)), used to build only a bare
 executable (`npm run release`). This adds real installers and a signed release for each:
 
 | Platform | Installers | Built where |
@@ -53914,7 +53914,7 @@ python scripts\local_ci.py once --dry-run --max 1
 python scripts\local_ci.py once
 
 # Advanced: re-run one check on one PR head
-python scripts\local_ci.py once --repo Shatoshinakamoto/P2P-AI-IDE --check core --sha <40-hex> --force
+python scripts\local_ci.py once --repo Shatoshinakamoto/nexus-p2p-ide --check core --sha <40-hex> --force
 
 # Schedule it (prints the command; you run it)
 python scripts\local_ci.py print-task --every-min 15
@@ -65011,7 +65011,7 @@ GATEWAY_TRACING_ENDPOINT=http://jaeger:4318
   "allowed_authors": ["Shatoshinakamoto"],
   "repos": [
     {
-      "name": "Shatoshinakamoto/P2P-AI-IDE",
+      "name": "Shatoshinakamoto/nexus-p2p-ide",
       "checks": [
         {
           "name": "core",
@@ -77771,7 +77771,7 @@ Fourteen pull requests from the parallel threads were merged one at a time, each
 
 ### 2026-11-07 Main repaired, first passing real-Ollama Docker run, gateway accepts nodes directly
 
-Branch `claude/project-thread-b9d20m`, [PR #37](https://github.com/Shatoshinakamoto/P2P-AI/pull/37), merged 2026-11-08 01:58 UTC (`72c1954`); before that, `main` at `584a8e3` did not build.
+Branch `claude/project-thread-b9d20m`, [PR #37](https://github.com/Shatoshinakamoto/nexus-p2p-network/pull/37), merged 2026-11-08 01:58 UTC (`72c1954`); before that, `main` at `584a8e3` did not build.
 
 | Task | Classification | Host | Command | Result |
 |---|---|---|---|---|
@@ -77804,13 +77804,13 @@ Branch `claude/project-thread-b9d20m`, [PR #37](https://github.com/Shatoshinakam
 - Added Go tests for custom-CA Ollama HTTPS, rejection of an unknown CA, redirect non-following, malformed TLS combinations, independent provider TLS config, gateway redirect rejection and P2P-only configuration. Added the new field to the shared node example and NODE-SPEC documentation.
 - Fixed a Go node executor gap: `max_prompt_bytes` previously did not count chat `messages`, and prompt/file attachments were assigned to `prompt` even when Ollama `/api/chat` ignores that field. The executor now counts messages/tools plus inflated files and attaches additional context to the last user turn without discarding conversation history. Focused regression tests added; CI execution pending.
 - Added Go gateway `GATEWAY_P2P_ONLY`: when enabled, startup refuses any non-empty `GATEWAY_OLLAMA_URL`. The root Compose gateway enables it; `docker-compose.direct.yml` explicitly disables it for the legacy compatibility profile. The gateway SPEC documents this guard.
-- **Validation status:** source and tests are committed, but no test command has been run locally in this session. [PR #36](https://github.com/Shatoshinakamoto/P2P-AI/pull/36) is open and ready for review; the GitHub workflow-run and commit-status queries currently return no runs/checks. Do not claim CI passes. Real Ollama, Docker, Windows and Linux runtime validation remain outstanding. No production-ready claim is made.
+- **Validation status:** source and tests are committed, but no test command has been run locally in this session. [PR #36](https://github.com/Shatoshinakamoto/nexus-p2p-network/pull/36) is open and ready for review; the GitHub workflow-run and commit-status queries currently return no runs/checks. Do not claim CI passes. Real Ollama, Docker, Windows and Linux runtime validation remain outstanding. No production-ready claim is made.
 - Immediate next Go gaps: unify the native NODE-SPEC and gateway SPEC contracts or formalize the bridge; add correlation/trace attribution across gateway → bridge → node → Ollama; prove multi-node scheduling, no-fallback behavior, and failure/restart semantics.
 
 ### 2026-11-04 follow-up after PR #34 merge
 
 - PR #33 (P2P-only gateway routing and Docker isolation) and PR #34 (authenticated web outage smoke, stricter language-matrix peer assertions, runner/secret cleanup, and network membership checks) are merged into `main`.
-- Current follow-up: [PR #35](https://github.com/Shatoshinakamoto/P2P-AI/pull/35) fixes a defect in Docker network-name normalization and adds focused unit tests to CI.
+- Current follow-up: [PR #35](https://github.com/Shatoshinakamoto/nexus-p2p-network/pull/35) fixes a defect in Docker network-name normalization and adds focused unit tests to CI.
 - The network-name fix has source-level coverage only at this point. No Docker Engine run, real Ollama inference, network reachability probe, Windows ACL runtime test, or Linux/Windows acceptance result is claimed. The P2P path remains a release blocker until those runs pass and their logs are recorded.
 
 **Last updated:** 2026-11-07 (see the first section). Previous: 2026-11-04 (PR #34 merged; PR #35 fixes Docker network-name assertions)
@@ -87384,7 +87384,7 @@ were not part of this scan.
 ### Verify with
 
 ```sh
-git clone https://github.com/Shatoshinakamoto/P2P-AI.git && cd P2P-AI
+git clone https://github.com/Shatoshinakamoto/nexus-p2p-network.git && cd nexus-p2p-network
 gitleaks git --config .gitleaks.toml --redact .
 ```
 
