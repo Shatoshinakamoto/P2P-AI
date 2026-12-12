@@ -184,6 +184,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/edit_lint.go
 644 P2P-AI-Gateways/Go/internal/gateway/edit_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/edit_tools_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/embodied_commons.go
+644 P2P-AI-Gateways/Go/internal/gateway/embodied_commons_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/engine_lanes.go
 644 P2P-AI-Gateways/Go/internal/gateway/engine_ledger.go
 644 P2P-AI-Gateways/Go/internal/gateway/engine_ledger_test.go
@@ -319,6 +321,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/missions_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/models_catalog.go
 644 P2P-AI-Gateways/Go/internal/gateway/models_catalog_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/models_umd.go
+644 P2P-AI-Gateways/Go/internal/gateway/models_umd_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/native_lane.go
 644 P2P-AI-Gateways/Go/internal/gateway/native_lane_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/net_browse.go
@@ -423,6 +427,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/reach_serve_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_stats.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_stats_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/recommend_route.go
 644 P2P-AI-Gateways/Go/internal/gateway/registry_facade.go
 644 P2P-AI-Gateways/Go/internal/gateway/registry_seams_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/reputation.go
@@ -600,6 +605,11 @@
 644 P2P-AI-Nodes/Go/cmd/p2pweb/main.go
 644 P2P-AI-Nodes/Go/cmd/p2pweb/native.go
 644 P2P-AI-Nodes/Go/cmd/p2pweb/native_test.go
+644 P2P-AI-Nodes/Go/embodiedpack/embodiedpack.go
+644 P2P-AI-Nodes/Go/embodiedpack/embodiedpack_test.go
+644 P2P-AI-Nodes/Go/embodiedpack/testdata/pack-vector.json
+644 P2P-AI-Nodes/Go/embodiedscope/embodiedscope.go
+644 P2P-AI-Nodes/Go/embodiedscope/embodiedscope_test.go
 644 P2P-AI-Nodes/Go/go.mod
 644 P2P-AI-Nodes/Go/go.sum
 644 P2P-AI-Nodes/Go/internal/composebroker/compat.go
@@ -915,6 +925,9 @@
 644 P2P-AI-Nodes/Go/lanfind/lanfind_test.go
 755 P2P-AI-Nodes/Go/p2psandbox
 644 P2P-AI-Nodes/Go/reachagent/reachagent.go
+644 P2P-AI-Nodes/Go/receiptlog/receiptlog.go
+644 P2P-AI-Nodes/Go/receiptlog/receiptlog_test.go
+644 P2P-AI-Nodes/Go/receiptlog/testdata/receipt-log-vector.json
 644 P2P-AI-Web/TypeScript/.dockerignore
 644 P2P-AI-Web/TypeScript/.env.example
 644 P2P-AI-Web/TypeScript/.gitignore
@@ -931,6 +944,7 @@
 644 P2P-AI-Web/TypeScript/postcss.config.mjs
 644 P2P-AI-Web/TypeScript/public/clusters.csv
 644 P2P-AI-Web/TypeScript/public/gateway_config.csv
+644 P2P-AI-Web/TypeScript/public/logo.png
 644 P2P-AI-Web/TypeScript/public/peers.csv
 644 P2P-AI-Web/TypeScript/public/workload_jobs.csv
 644 P2P-AI-Web/TypeScript/scripts/docs-shots.mjs
