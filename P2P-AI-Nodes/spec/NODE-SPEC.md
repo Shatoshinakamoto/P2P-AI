@@ -37,10 +37,10 @@ The seed is the node's signing secret, so every node handles the file the same w
 | Step | Request | Response |
 |---|---|---|
 | 1 | `POST /v1/node/hello` `{protocol_version:1, protocol_min?, protocol_max?, identity:{peer_id, public_key_hex, key_algorithm:"ed25519"}, client_nonce_hex(32B)}` | `{gateway_id, server_nonce_hex(32B), protocol_version}` |
-| 2 | `POST /v1/node/auth` `{peer_id, signature_hex}` | `{session_token}` |
+| 2 | `POST /v1/node/auth` `{peer_id, signature_hex}` | `{session_token, features?:[...]}` |
 | 3 | `POST /v1/node/capabilities` `Capabilities` | `{}` |
 | 4 | `POST /v1/node/heartbeat` `{status: WorkerStatus, wait_ms?}` | `{commands:[SignedEnvelope…], held?}` |
-| 5 | `POST /v1/node/events` `{job_id, event}` | `{}` |
+| 5 | `POST /v1/node/events` `{job_id, event, seq?}` | `{}` |
 | 6 | `POST /v1/node/command_result` `{command_id, ok, error?:{code,message}, capabilities?}` | `{}` |
 
 Steps 3-6 send `Authorization: Bearer <session_token>`. HTTP 401 ⇒ node re-runs steps 1-3. Failures ⇒ exponential backoff
@@ -428,6 +428,14 @@ read-only loops; bad values refuse the config) checks every model tool call with
 (`write_file`, `run_tests` are `write`, the rest `readonly`). A call that needs approval is refused (`guard_approval_required`,
 nobody approves an unattended loop); refusals come back to the model as `{"error":"guard_<code>"}`; each decision is
 logged with its sequence number, verdict and chain hash ([agent guardrail](../../docs/features/agent-guardrail.md)).
+
+**Numbered events** (`event_seq_v1`, optional; added 2026-12-12, Go gateway and Go node, PRC-B-01a). A gateway that lists
+`"event_seq_v1"` in the auth answer's `features` drops a job event whose `seq` it already saw for that job. A node that
+sees the feature numbers every event of a job, starting at 1 (`seq`, a whole number next to `job_id`), and may send an
+event again, with the same number, after a network error, a 429 or a 5xx answer (the Go node waits 0.5, 1, 2 and 4 s,
+terminal events included). This lets a gateway replica take over a stopped replica's session mid-job without a copy
+being counted twice. A node must not send copies to a gateway that did not list the feature (it would count them, and the
+job's `result_sha256` check would fail). Unknown `features` entries are ignored.
 
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, reasoning?, result_gzip_b64?, result_sha256?,

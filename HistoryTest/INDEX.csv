@@ -1976,3 +1976,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_132751Z_gateway_3ec0670,2026-12-12T13:27:51Z,gateway,3ec0670,,cloud container,pass,10,0,5,Go gateway module full test run after the replica-scaling switches
 2026-12-12_132812Z_gateway_8f3a91e,2026-12-12T13:28:12Z,gateway,8f3a91e,,cloud container,pass,11,0,5,Go gateway full suite after merging main into batch-3 work
 2026-12-12_133349Z_gateway_cb9204d,2026-12-12T13:33:49Z,gateway,cb9204d,,cloud container,pass,13,0,6,Go gateway module after merging main into replica scaling work
+2026-12-12_135948Z_gateway_17b20d2,2026-12-12T13:59:48Z,gateway,17b20d2,,cloud container,pass,18,0,1,PRC-B-01a failover node sessions: race run of replica-scaling tests
+2026-12-12_140034Z_gateway_17b20d2,2026-12-12T14:00:34Z,gateway,17b20d2,,cloud container,pass,11,0,6,PRC-B-01a: whole gateway module after failover node sessions
+2026-12-12_140326Z_node-go_17b20d2,2026-12-12T14:03:26Z,node-go,17b20d2,,cloud container,pass,23,0,7,PRC-B-01a: Go node module with numbered job events (event_seq_v1)
