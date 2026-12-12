@@ -106,3 +106,11 @@ No third-party test dependency.
 | `FuzzNodeAttachMessages` fails in setup with `hello = 429` | Something lowered the test's raised limits. Check `newFuzzAttach`. |
 | A failure that does not reproduce | Run the saved input as part of the seeds: `go test ./internal/gateway -run '^FuzzName$/<file name>'`. |
 | Disk fills during long runs | Go caches generated inputs under `$GOCACHE/fuzz`. Clear them with `go clean -fuzzcache`. |
+
+## 8. Toolkit JavaScript parsers (PRC-B-13, partial)
+
+`node --test scripts/property_fuzz_toolkit.test.mjs` runs a fixed-seed, time-budgeted random-input property fuzz of
+the fs-workspace toolkit (`checkRel` never returns `.`, `..`, empty or separator-bearing segments; `editScript`
+rebuilds the new text; `splitLines` round-trips; `detect`, `decodeText` and `htmlText` throw only `ToolError`). It is
+**not coverage-guided**: it does not follow code coverage. Env: `FUZZ_BUDGET_MS` (default 4000), `FUZZ_SEED`
+(default 1). Last run 2026-12-12: 5 pass, 0 fail. Not archived in `HistoryTest/` yet.

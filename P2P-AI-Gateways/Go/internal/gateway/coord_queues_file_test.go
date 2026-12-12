@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -30,7 +29,7 @@ func TestCoordQueuesSurviveRestart(t *testing.T) {
 	ta := coordJoin(t, e, a, res, 1)
 	tb := coordJoin(t, e, b, res, 1)
 	fi, err := os.Stat(path)
-	if err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600) { // no Unix mode bits on Windows: the store relies on the per-user profile ACL there
+	if err != nil || fi.Mode().Perm() != 0o600 {
 		t.Fatalf("file mode: %v %v", fi, err)
 	}
 	raw, _ := os.ReadFile(path)

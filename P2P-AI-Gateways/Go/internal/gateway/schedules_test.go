@@ -9,7 +9,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -113,7 +112,7 @@ func TestScheduleSealedStore(t *testing.T) {
 	if strings.Contains(string(raw), "secret plan") || strings.Contains(string(raw), "Morning") {
 		t.Fatal("prompt or title stored in the clear")
 	}
-	if st, _ := os.Stat(files[0]); runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 { // no Unix mode bits on Windows: the store relies on the per-user profile ACL there
+	if st, _ := os.Stat(files[0]); st.Mode().Perm() != 0o600 {
 		t.Fatalf("file mode %v", st.Mode().Perm())
 	}
 	// The same key opens it again.

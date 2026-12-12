@@ -19,7 +19,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -73,7 +72,7 @@ func TestConnectorConfig(t *testing.T) {
 func TestConnectorCatalog(t *testing.T) {
 	secret := writeTemp(t, "secret", []byte("s3cret\n"))
 	ok := `{"connectors":[{"id":"github","name":"GitHub","mcp_url":"https://api.githubcopilot.com/mcp/","client_id":"Iv1.abc",
-	  "client_secret_file":` + jsonText(t, secret) + `,"scopes":["repo"],"tools":["get_issue","create_issue"],"read_tools":["get_issue"]}]}`
+	  "client_secret_file":"` + secret + `","scopes":["repo"],"tools":["get_issue","create_issue"],"read_tools":["get_issue"]}]}`
 	cat, err := loadConnectorCatalog(writeTemp(t, "c.json", []byte(ok)), false)
 	if err != nil {
 		t.Fatal(err)
@@ -129,7 +128,7 @@ func TestConnectorKeyAndStore(t *testing.T) {
 	if bytes.Contains(disk, []byte("AT-secret")) || bytes.Contains(disk, []byte("RT-secret")) {
 		t.Fatal("tokens in clear on disk")
 	}
-	if fi, _ := os.Stat(file); runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 { // no Unix mode bits on Windows: the store relies on the per-user profile ACL there
+	if fi, _ := os.Stat(file); fi.Mode().Perm() != 0o600 {
 		t.Fatalf("store file mode %v", fi.Mode().Perm())
 	}
 	// SECURITY: a record moved to another key does not open (additional data binds it).
@@ -430,15 +429,4 @@ func TestConnectorRoutes(t *testing.T) {
 	if found != 3 { // connected, refused (error), revoked
 		t.Fatalf("audit events: %d", found)
 	}
-}
-
-// jsonText returns s as a quoted JSON string, so a test can splice a temp path into a JSON document safely on every OS
-// (Windows paths hold backslashes, which are escape characters in JSON).
-func jsonText(t *testing.T, s string) string {
-	t.Helper()
-	b, err := json.Marshal(s)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(b)
 }
