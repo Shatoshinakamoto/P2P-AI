@@ -1,14 +1,3 @@
-<<<<<<< HEAD
-## 2026-12-12 - Project version history and node readings (PRC-B-36b)
-
-### Added
-- Go gateway: `GET /v1/projects/{id}/workspace/versions[?limit=N]` and `GET /v1/projects/{id}/workspace/versions/{n}` (viewer): each workspace version with key id, time, source (`editor`, `restore`, `draft_main`, `node_sync`) and counts of added, changed and deleted files; the detail adds changed paths. Bounded to 500 versions and 200 paths each; older versions are not listed (G5).
-- Go node: `GET /status` carries `readings` (`cpu_util_pct`, `gpu_util_pct`, `ram_util_pct`, `temp_c`, null when unknown, and the limits) (G3).
-
-### Notes
-- PRC-B-36 split into 36a to 36d in the [partial-row closure](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md); 36d (`setup.ps1` volunteer support) was already built 2026-11-15; 36c deferred (ADR-034).
-
-=======
 ## 2026-12-12 - Gateway replicas: shared upload storage, shared node sessions, shared attached-node VRAM, relayed trace join (PRC-A-02, PRC-A-06, PRC-B-01, PRC-B-09, PRC-B-16, PRC-B-41)
 
 ### Added (all off by default)
@@ -29,7 +18,15 @@
 ### Changed
 - Node session and workspace grant lookups go through `sessionDigest` / `grantDigest` (same digests as before).
 - Tests: [race run](../HistoryTest/runs/2026-12-12_132714Z_gateway_3ec0670/RUN.md) 81 passed / 0 failed; [whole Go module](../HistoryTest/runs/2026-12-12_132751Z_gateway_3ec0670/RUN.md) 10 of 10 packages.
->>>>>>> 8768397fda23fb1fad9c5b3dea0495cb7b17e600
+## 2026-12-12 - Project version history and node readings (PRC-B-36b)
+
+### Added
+- Go gateway: `GET /v1/projects/{id}/workspace/versions[?limit=N]` and `GET /v1/projects/{id}/workspace/versions/{n}` (viewer): each workspace version with key id, time, source (`editor`, `restore`, `draft_main`, `node_sync`) and counts of added, changed and deleted files; the detail adds changed paths. Bounded to 500 versions and 200 paths each; older versions are not listed (G5).
+- Go node: `GET /status` carries `readings` (`cpu_util_pct`, `gpu_util_pct`, `ram_util_pct`, `temp_c`, null when unknown, and the limits) (G3).
+
+### Notes
+- PRC-B-36 split into 36a to 36d in the [partial-row closure](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md); 36d (`setup.ps1` volunteer support) was already built 2026-11-15; 36c deferred (ADR-034).
+
 ## 2026-12-12 - Contributor accounts with MFA bound to node keys, combined score, shared credits ledger (PRC-B-31, PRC-B-32, PRC-B-33)
 
 ### Added
