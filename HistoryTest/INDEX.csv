@@ -1945,3 +1945,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_125428Z_web_0a7055b,2026-12-12T12:54:28Z,web,0a7055b,,cloud container,pass,,,,Web: vitest + tsc incl. structured log
 2026-12-12_125452Z_toolkits_0a7055b,2026-12-12T12:54:52Z,toolkits,0a7055b,,cloud container,pass,,,,"Toolkit property fuzz (fixed seed, not coverage-guided)"
 2026-12-12_125515Z_node-ts_bb5f4e8,2026-12-12T12:55:15Z,node-ts,bb5f4e8,,cloud container,pass,,,,"TS node: npm test (tsc + node --test, all suites incl. logjson)"
+2026-12-12_125851Z_gateway_032ccd4,2026-12-12T12:58:51Z,gateway,032ccd4,claude/project-thread-3srx2a,user PC (Windows),fail,0,1,0,"PC: go test, Go gateway, after PR 721"
+2026-12-12_130229Z_node_032ccd4,2026-12-12T13:02:29Z,node,032ccd4,claude/project-thread-3srx2a,user PC (Windows),pass,21,0,6,"PC: go test, Go node, after PR 722"
+2026-12-12_130413Z_docs_032ccd4,2026-12-12T13:04:13Z,docs,032ccd4,claude/project-thread-3srx2a,user PC (Windows),pass,,,,"PC: API docs check, after PR 722"
+2026-12-12_130429Z_gateway_032ccd4,2026-12-12T13:04:29Z,gateway,032ccd4,claude/project-thread-3srx2a,user PC (Windows),fail,0,20,0,"PC: TestPlacementFiltersByTrust, 20 times"
