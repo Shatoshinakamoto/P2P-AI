@@ -1,3 +1,15 @@
+## 2026-12-09 - Offline security lab: ARTEX public upstream + AGPL-3.0 compliance plan
+
+### Changed
+- [features/offline-security-lab-design.md](features/offline-security-lab-design.md) §8.3/§8.3.1: identified the
+  public ARTEX Pheonix named — `BaaRai/ARTEX` (continuation of `Autumn-27/ARTEX`, maintained as `RuoJi6/ARTEX`) —
+  and verified it is **AGPL-3.0, not LGPL** (GitHub About + LICENSE, 2026-12-09). Added an AGPL-3.0 compliance plan
+  (separate program, never linked/vendored; ship source + licence + notices; publish modifications; §13 network
+  clause; optional own fork for control, created only when the ARTEX engine is built) and documented ARTEX's
+  out-of-the-box behaviour that the lab forbids (Docker-socket worker/egress-proxy containers, MITM proxy, DNS
+  enrichment, update check) and must run without. [features/offline-security-lab.md](features/offline-security-lab.md)
+  threat-model and limitations updated to match. No code change; the lab envelope is unchanged.
+
 ## 2026-12-09 - Offline security lab built (ADR-063, EXPERIMENTAL)
 
 ### Added

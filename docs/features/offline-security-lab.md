@@ -71,7 +71,7 @@ flowchart LR
 | Model broker used as a network side-channel | Broker accepts chat messages only (allow-list: `messages`, `max_tokens`; roles `system`/`user`/`assistant`; no tools, URLs or file refs), rate-limited, one at a time; the runner has no route to Ollama | OWASP LLM01/LLM05, CWE-770 |
 | Secrets / source leaked in the report or to the model | Report redacts secret-like strings (CWE-532) and escapes markup (CWE-79); model triage sends rule ids and counts only, never source | CWE-532, CWE-200, CWE-79 |
 | Resource exhaustion | Per-lab wall-clock cap, per-key per-day cap, memory/CPU/pids/disk limits | CWE-400, CWE-770, CIS Docker 5.10/5.11/5.28 |
-| ARTEX (AGPL) license contamination | ARTEX is never vendored; it is an arm's-length separate image behind an opt-in engine flag; the shared verify code is the small public `labattest` package | license hygiene, SLSA |
+| ARTEX (AGPL-3.0) license contamination | The public ARTEX (`BaaRai/ARTEX`, continuation of `Autumn-27/ARTEX`) is **AGPL-3.0** (verified 2026-12-09). It is never vendored or linked; it runs as an arm's-length, digest-pinned separate image behind an opt-in engine flag, with source/licence/notices shipped and modifications published — see design [§8.3.1](offline-security-lab-design.md#831-artex-license-compliance-agpl-30). The shared verify code is the small public `labattest` package | AGPL-3.0, license hygiene, SLSA |
 
 Standards applied overall: NIST SSDF (PS, PW, RV), NIST SP 800-53 (AC-4, AC-6, AU-10, CM-7, SC-7, SC-12, SI-6),
 OWASP ASVS V1/V5/V13, OWASP API Security (unrestricted resource consumption, SSRF), CWE Top 25
@@ -151,7 +151,9 @@ No new third-party Go modules are added to the gateway or node; the gateway/runn
 - The lab model broker needs the lab node to reach Ollama; with `--node-role tools` (no Ollama) there is no model
   triage step. Labs still run and report.
 - The built-in scanner is a pattern scanner (RE2), not a full SAST engine; `gosec` covers Go; `semgrep`/`bandit`
-  cover more when layered in. ARTEX (autonomous) is a planned follow-up (design section 8), opt-in and arm's-length.
+  cover more when layered in. ARTEX (autonomous, the public AGPL-3.0 `BaaRai/ARTEX`) is a planned follow-up, opt-in
+  and arm's-length; its AGPL-3.0 compliance and the no-network/no-Docker-socket hardening it needs are in design
+  [§8.3 / §8.3.1](offline-security-lab-design.md#83-artex-engine-if-l1-allows-it).
 - Remote-gateway labs are a follow-up; `--offline-lab` requires your own gateway today.
 - Writing code to these standards does not make the system "compliant"; formal compliance requires assessment.
 

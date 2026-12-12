@@ -18,7 +18,10 @@ Builds on: the sandbox runner ([sandbox-runner.md](sandbox-runner.md)), the univ
 ([agent-runs.md](agent-runs.md)), MCP exec sessions, the agent guardrail ([agent-guardrail.md](agent-guardrail.md)),
 the tool-call score gate ([tool-score-gate.md](tool-score-gate.md)) and project drafts
 ([project-drafts.md](project-drafts.md)). ARTEX facts come from nexus-engine
-`docs/roadmap/ARTEX-INTEGRATION-PLAN.md` (2026-12-08).
+`docs/roadmap/ARTEX-INTEGRATION-PLAN.md` (2026-12-08) and, for the public open-source project, from its repositories
+(verified 2026-12-09, section 8.3): the original `Autumn-27/ARTEX` (continued by the original developer as
+`RuoJi6/ARTEX`) and the community continuation `BaaRai/ARTEX` that Pheonix named. **All of these are licensed
+AGPL-3.0, not LGPL** — the compliance plan in section 8.3.1 follows AGPL-3.0.
 
 ## Contents
 
@@ -263,27 +266,71 @@ budgets and the audit chain.
 
 ### 8.3 ARTEX engine (if L1 allows it)
 
-ARTEX is AGPL-3.0, so it stays **arm's-length**: a separate image built from the person's or operator's pinned ARTEX
-release (SHA-256 verified, the nexus-engine `artex::download_pinned` approach), run unmodified inside the lab. No
-ARTEX code in nodes, gateways or the desktop app. ARTEX's scope is set to `127.0.0.1` in the lab.
+**Which ARTEX (verified 2026-12-09).** "ARTEX" is both the nexus-engine console and a public open-source project.
+The public project is the one Pheonix pointed at: `BaaRai/ARTEX` (`https://github.com/BaaRai/ARTEX`), a community
+continuation of `Autumn-27/ARTEX` (the original, now continued by its developer as `RuoJi6/ARTEX`). Checked directly:
+`BaaRai/ARTEX` and the upstream are **AGPL-3.0** (GitHub "About"/sidebar and LICENSE file), **not LGPL**. It is an AI
+autonomous pentester — a Go backend with a Next.js frontend compiled into one binary; prebuilt images at
+`ghcr.io/baarai/artex`. It reads its model endpoint from `ARTEX_LLM_BASE_URL` and supports OpenAI-compatible
+endpoints, and `ARTEX_LLM_PRIVATE_ENDPOINTS` lets it use a private `host:port` — which is how it would reach our
+loopback broker.
 
-ARTEX needs an LLM. With no network, it gets one through the **inference broker**:
+**What does not fit the lab envelope, and must be off.** Out of the box ARTEX does things the lab forbids and that
+the lab's own isolation already blocks: it starts `artex-worker` / `artex-egress-proxy` containers per task **through
+the Docker socket**; it runs a recording MITM proxy (:8788) and does DNS enrichment straight to resolvers; it has an
+optional update check (`ARTEX_UPDATE_CHECK=1`) to the public GitHub API. In a lab there is **no network, no Docker
+socket, and no second container**: so ARTEX runs as the single engine process in the lab netns, targeting only
+`127.0.0.1`, with the Docker-socket runner path, the egress proxy, DNS enrichment and the update check all disabled.
+The L0 spike (section 12) must prove ARTEX runs in exactly that stripped mode — and if it cannot run without the
+Docker socket or without egress, it does **not** go in a lab; the native engine (8.2) stands.
 
-- a Unix socket mounted into the lab, served by the runner (not by the lab), with a tiny in-lab shim on
-  `127.0.0.1:<port>` that ARTEX can use as an OpenAI-compatible base URL;
-- it accepts **only** `POST /v1/chat/completions` JSON with a byte cap, strips any field that is not message text or
-  sampling parameters (no `tools` that run server-side, no URLs, no file references), and forwards to the gateway
-  under the lab run's key with the lab's model choice;
-- it is rate- and token-limited by the guardrail budgets and logs only hashes;
-- it can carry text to the model node and back, nothing else, so it cannot be used to reach a host.
+It stays **arm's-length**: a separate, digest-pinned image, run as its own program in the lab; **no ARTEX code is
+linked, vendored or copied into** P2P-AI nodes, gateways, the desktop app or any of our modules. Its scope is
+`127.0.0.1` only.
 
-Open questions for the L0 spike: does the pinned ARTEX release accept a custom OpenAI-compatible base URL, does it
-run with no network (no update checks, no telemetry, no CDN assets in its console), and does it accept a loopback-only
-scope. Not verified yet; this plan does not claim them.
+ARTEX needs an LLM. With no network, it gets one through the **inference broker** (the chat-only Unix-socket broker
+already built, section 7): a loopback shim ARTEX uses as its OpenAI-compatible `ARTEX_LLM_BASE_URL` (added to
+`ARTEX_LLM_PRIVATE_ENDPOINTS`), which forwards **only** chat text to the node's local model and nothing else, so it
+cannot be turned into a way out.
 
-AGPL note (not legal advice): running unmodified ARTEX for remote users means its source must stay available to them;
-the lab report links ARTEX's upstream source and the pinned digest. A modified ARTEX would trigger AGPL section 13 for
-the operator.
+Open questions for the L0 spike: does the pinned ARTEX release accept a custom OpenAI-compatible base URL, does it run
+with no network and **no Docker socket** (no worker containers, no egress proxy, no update check, no CDN assets in its
+console), and does it accept a loopback-only scope. Not verified yet; this plan does not claim them.
+
+### 8.3.1 ARTEX license compliance (AGPL-3.0)
+
+Not legal advice; this is the engineering plan, to be confirmed with whoever signs off licensing. The goal is to get
+ARTEX's value **without** putting our own code under AGPL-3.0 and while meeting AGPL-3.0's obligations, including its
+section 13 network clause.
+
+1. **Separate program, never linked.** ARTEX runs only as its own process in its own image, invoked across a
+   process/container boundary. We do not import, statically or dynamically link, vendor or copy ARTEX source into any
+   P2P-AI binary (Go, TypeScript or Rust). This keeps our code a separate work, not a derivative, so our code keeps
+   its own licence; only the ARTEX image carries AGPL-3.0. The `labattest` boundary and the engine-image model
+   (section 8.1) already enforce this — no gateway/node/desktop code calls ARTEX as a library.
+2. **Ship the source, licence and notices.** Wherever we distribute or run the ARTEX image, we make the exact
+   corresponding source available under AGPL-3.0 (a public repo at the pinned commit, or a written offer), keep its
+   `LICENSE` and all copyright/attribution notices intact, and record the pinned commit + image digest. The lab
+   report and the image's SBOM link that source and digest.
+3. **AGPL section 13 (network use).** AGPL requires that users who interact with the program **remotely over a
+   network** can get its (possibly modified) source. A lab runner has **no network**, and the only party interacting
+   with ARTEX is the lab operator on the same machine, so there is no remote network interaction to trigger §13 in the
+   lab itself. We still publish the source as in (2) so the obligation is met regardless, and we never expose an ARTEX
+   instance over a network from our product.
+4. **Modifications are published.** If we change ARTEX (e.g. to run without the Docker socket or egress), those
+   changes are published under AGPL-3.0 in our fork with the original history and notices kept, and the changes are
+   documented (what/why/commit). We do not relicense.
+5. **Our own fork, for control (Pheonix's idea, recommended).** Fork `BaaRai/ARTEX` (keeping AGPL-3.0, its history
+   and notices) into our GitHub org so we can pin, review and apply the "no network / no Docker socket / loopback
+   only" hardening and track our modifications cleanly. The fork is public AGPL-3.0 source — which also satisfies (2)
+   and (4). **Creating the fork is an outward action and is only needed once the ARTEX engine is actually built (the
+   L0 spike / L2 "ARTEX second"), so it waits for Pheonix's go** rather than being stood up now.
+6. **No trademark/impersonation and authorized-use only.** We keep ARTEX's name/attribution as the upstream requires,
+   do not imply endorsement, and keep the upstream's "authorized, defensive use only" notice — which matches the
+   lab's own own-code-only, no-egress guard.
+
+None of this weakens the lab envelope: the AGPL image is still a digest-pinned, no-network, loopback-only engine under
+every control in sections 4–7.
 
 ### 8.4 Model privacy
 
