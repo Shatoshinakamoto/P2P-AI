@@ -141,5 +141,10 @@ because nothing was added.
 - Desktop core: `usage::tests` (3).
 - Desktop app: `tests/usage.test.ts` (9) and the ui-smoke check "Usage: month tiles, cached not measured, year
   heatmap, top models, tokens saved; hostile key stays text (B4)".
-- HistoryTest runs: see the B4 rows in [HistoryTest/README.md](../../HistoryTest/README.md) (areas `gateway`,
-  `desktop-core` and `desktop`, 2026-12-12).
+- HistoryTest runs (commit 64761af9, cloud):
+
+| Run | What | Result |
+|---|---|---|
+| [2026-12-12_154244Z_gateway_64761af](../../HistoryTest/runs/2026-12-12_154244Z_gateway_64761af/RUN.md) | `go test ./... -count=1`, every gateway package | pass: 11 packages passed, 0 failed |
+| [2026-12-12_154552Z_desktop-core_64761af](../../HistoryTest/runs/2026-12-12_154552Z_desktop-core_64761af/RUN.md) | desktop core `cargo test` | pass: 219 passed, 0 failed (usage 3/3) |
+| [2026-12-12_154643Z_desktop_64761af](../../HistoryTest/runs/2026-12-12_154643Z_desktop_64761af/RUN.md) | desktop `tsc`, `npm test`, build, ui-smoke | pass: 57/57 unit, 84/84 smoke |

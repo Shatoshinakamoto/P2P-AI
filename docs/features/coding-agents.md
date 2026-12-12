@@ -215,5 +215,11 @@ programs in that test.
 - End to end: `TestAgentCLIsThroughGateway`. The core writes the files for both agents, then the real Claude Code
   2.1.346 and Codex CLI 0.177.3 run through a test gateway with a mock node and both print the node's answer. The key
   never appears in their output.
-- HistoryTest runs: see the B4 rows in [HistoryTest/README.md](../../HistoryTest/README.md) (2026-12-12, areas
-  `desktop-core`, `desktop` and `gateway-agent-clis`).
+- HistoryTest runs (commit 64761af9, cloud):
+
+| Run | What | Result |
+|---|---|---|
+| [2026-12-12_154552Z_desktop-core_64761af](../../HistoryTest/runs/2026-12-12_154552Z_desktop-core_64761af/RUN.md) | desktop core `cargo test` | pass: 219 passed, 0 failed (agents 11/11) |
+| [2026-12-12_154643Z_desktop_64761af](../../HistoryTest/runs/2026-12-12_154643Z_desktop_64761af/RUN.md) | desktop `tsc`, `npm test`, build, ui-smoke | pass: 57/57 unit, 84/84 smoke |
+| [2026-12-12_154630Z_gateway-agent-clis_64761af](../../HistoryTest/runs/2026-12-12_154630Z_gateway-agent-clis_64761af/RUN.md) | `TestAgentCLIsThroughGateway` with the real Claude Code 2.1.346 and Codex CLI 0.177.3 | pass: both answered through `/v1/messages` and `/v1/responses` |
+| [2026-12-12_154614Z_gateway-agent-clis_64761af](../../HistoryTest/runs/2026-12-12_154614Z_gateway-agent-clis_64761af/RUN.md) | the same, first try | invalid: the variables were not exported, so the test skipped |

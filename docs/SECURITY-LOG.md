@@ -16,8 +16,8 @@
   only for that setup's own gateway address, per agent, and TLS checks are never turned off (CWE-295). Save needs a
   saved key, so an agent cannot fall back to the person's own vendor login (CWE-287). Remove and Forget ask first.
 - **Verification:** core `cargo test` (agents 11/11), app `npm test`, ui-smoke Coding agents check, and
-  `TestAgentCLIsThroughGateway` with the real CLIs (the key is checked to be absent from their output). Runs are in
-  `HistoryTest/runs/2026-12-12_*_desktop-core_*`, `*_desktop_*` and `*_gateway-agent-clis_*`.
+  `TestAgentCLIsThroughGateway` with the real CLIs (the key is checked to be absent from their output). Runs:
+  `HistoryTest/runs/2026-12-12_154552Z_desktop-core_64761af`, `2026-12-12_154643Z_desktop_64761af` and `2026-12-12_154630Z_gateway-agent-clis_64761af` (all pass).
 
 ## 2026-12-12 — Usage summary and tokens-saved ledger (B4)
 - **Type:** hardening (a new admin read built with its controls)
@@ -35,8 +35,8 @@
   text only with no inline style (CWE-79, ASVS V14.4).
 - **Verification:** gateway `TestUsageSummaryRoute`, `TestUsageDaysWindow`, `TestUsageDaysLoadRejectsOdd`,
   `TestUsageDaysPersist`, `TestToolSavedLedger`, `TestSavedTopKeysBounded`, `TestAgentRunReducesToolOutput`; core
-  usage tests; app usage tests and the ui-smoke Usage check. Runs are in `HistoryTest/runs/2026-12-12_*_gateway_*`,
-  `*_desktop-core_*` and `*_desktop_*`.
+  usage tests; app usage tests and the ui-smoke Usage check. Runs: `HistoryTest/runs/2026-12-12_154244Z_gateway_64761af`,
+  `2026-12-12_154552Z_desktop-core_64761af` and `2026-12-12_154643Z_desktop_64761af` (all pass).
 
 ## 2026-12-12 — Tool-output reducers for agent runs (opt-in)
 - **Type:** hardening (a new transformation of untrusted tool output, built with its controls)
