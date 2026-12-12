@@ -1,3 +1,28 @@
+## 2026-12-12 - Traceability audit script and destructive chaos modes (PRC-E-25, PRC-E-17)
+
+### Added
+- `scripts/audit_traceability.py` (+ `test_audit_traceability.py`, 11 tests): checks every path, symbol, test and HistoryTest run cited in `docs/REQUIREMENTS_TRACEABILITY.md`; generated report `docs/audits/traceability-audit-2026-12-12.md`. [Command page](commands/audit-traceability.md).
+- `scripts/load-soak.sh --chaos daemon|disk|memory` with `--allow-daemon-restart`, `--allow-disk-fill`, `--allow-memory-stress`, `--chaos-disk-mb`, `--chaos-mem-limit-mb`, `--chaos-stress-mb` and `--dry-run`; `deploy/compose.chaos-disk.yml` (node-b `/data` as a bounded tmpfs); `scripts/test_load_soak_chaos.py` (11 tests, docker faked). [Command page](commands/load-test.md#destructive-chaos-modes).
+
+### Changed
+- `load-soak.sh` cleanup no longer runs `compose down -v` when a destructive-mode safety check refused the run.
+- Matrix: R-002, R-009, R-021 mark removed Python/Rust gateway references as history; audit-log pass 4.
+
+## 2026-12-12 - EV-1 scheduler weight replay harness (PRC-G-29)
+
+### Added
+- `internal/sched/replay` (deterministic offline simulator, strict bounded parsers, EV-2 `Searcher` stub) and `cmd/sched-replay` (`--trace`, `--weights`, `--fleet`, `--baseline`, `--json`). Docs: [feature](features/sched-replay.md), [command](commands/sched-replay.md). No gateway file changed.
+
+## 2026-12-12 - `scripts/p2p.py dev up|down|status` (NX-5, PRC-G-26)
+
+### Added
+- `dev up|down|status` generates a Compose project with one named project-store volume (`p2p-projects`) mounted read-write only into the gateway, tools node and IDE containers; non-root, no privileged, loopback-only port, `--dry-run` prints the plan. Page: [commands/p2p-dev.md](commands/p2p-dev.md). `DevStackTests` in `scripts/test_p2p_runner.py`.
+
+## 2026-12-12 - Desktop: editable "My boards" goal, task and roadmap boards (PRC-G-28, G-17)
+
+### Added
+- `P2P-AI-Desktop/app/src/localBoards.ts`, `src/components/LocalBoards.tsx`, `tests/local-boards.test.ts`: local boards with opt-in edit mode, schema-versioned, size-capped, validated on load; shown under the Task boards panel in `pages/Nodes.tsx`. See [desktop-local-boards](features/desktop-local-boards.md). `npm test` now includes the new test file.
+
 ## 2026-12-12 - `internal/agent` leaf slice: tool-argument checks and helpers (ADR-051 R-3, PRC-F-28d1)
 
 ### Changed

@@ -56,10 +56,14 @@ PRV-12b, PRV-12c; AUD-P2P-06), G-27 (AUD-P2P-03, AUD-P2P-07, AUD-P2P-09, AUD-P2P
 - [ ] PRC-G-23 (PC) G-01: D2 experiment from the same queue, recorded in HistoryTest.
 - [ ] PRC-G-24 (BUILD) G-02: D6 eta probe in the Auto benchmark; engine PRC-50 (desktop Auto switch) and PRC-40 (pick-equals-best, PC) are the engine side.
 - [ ] PRC-G-25 (PC) G-04: D9 evaluation, a small model on a project larger than one context with test, debug and repair afterwards; engine PRC-02 (BUILD) is the 40-module acceptance.
-- [ ] PRC-G-26 (BUILD) G-08, NEXUS-NODES-RESTRUCTURE row 13: `scripts/p2p.py dev up` (NX-5), one command that starts the Windows and Linux dev stack with one shared project store.
+- [x] PRC-G-26 (BUILD) G-08, NEXUS-NODES-RESTRUCTURE row 13: `scripts/p2p.py dev up` (NX-5), one command that starts the Windows and Linux dev stack with one shared project store. Built 2026-12-12: `scripts/p2p.py` (`dev up|down|status`), `scripts/test_p2p_runner.py` (`DevStackTests`), `docs/commands/p2p-dev.md`; `python3 -I scripts/test_p2p_runner.py` 68 tests OK (docker faked), `dev up --dry-run` prints the plan; live run is PRC-G-27.
 - [ ] PRC-G-27 (PC) G-08: run PRC-G-26 on Windows 11 Docker Desktop and Linux Docker Engine.
-- [ ] PRC-G-28 (BUILD) G-17: editable goal, task and roadmap boards in the desktop (the Task boards panel is read-only); the Develop tab itself is G-20 (engine thread).
-- [ ] PRC-G-29 (BUILD) G-26: EV-1 offline replay harness for evolved scheduler weights on a recorded trace; EV-2 to EV-4 follow it.
+- [x] PRC-G-28 (BUILD) G-17: editable goal, task and roadmap boards in the desktop (the Task boards panel is read-only); the Develop tab itself is G-20 (engine thread). Built 2026-12-12: P2P-AI-Desktop/app/src/localBoards.ts, src/components/LocalBoards.tsx, pages/Nodes.tsx, tests/local-boards.test.ts, docs/features/desktop-local-boards.md; `npm test` in P2P-AI-Desktop/app: 52 pass, 0 fail. tsc/ui-smoke/cargo not run (no node_modules here; no Rust change).
+- [ ] PRC-G-28b (PC) G-17: screen-check "My boards" on Windows (Edit mode on/off, add/rename/move/complete/delete cards, column reorder, restart keeps data); run `npm run check` and `npm run ui-smoke` with node_modules installed.
+- [x] PRC-G-29 (BUILD) G-26: EV-1 offline replay harness for evolved scheduler weights on a recorded trace; EV-2 to EV-4 follow it. Built 2026-12-12: `internal/sched/replay/{replay,search}.go` (deterministic simulator: p50/p95 latency, queue wait, utilisation, Jain fairness; bounded parsers; EV-2 `Searcher` stub), `cmd/sched-replay` (`--trace --weights [--fleet --baseline --json]`), tests incl. determinism and hostile inputs; `go test` and `go vet` ok; docs `features/sched-replay.md`, `commands/sched-replay.md`.
+- [ ] PRC-G-29a (BUILD) G-26: EV-2 evolutionary weight search on top of the harness (implement `replay.Searcher`; accept only on a held-out tail).
+- [ ] PRC-G-29b (BUILD) G-26: EV-3 learned cost model for Auto (follows D6 probe PRC-G-24).
+- [ ] PRC-G-29c (BUILD) G-26: EV-4 learned model eviction replayed on traces (Belady imitation); the harness needs a reload-count metric first.
 
 Left partial: G-01, G-02, G-04, G-08, G-17, G-26: the goal itself is not delivered (experiments, Auto probe, dev command, editable boards, replay harness).
 

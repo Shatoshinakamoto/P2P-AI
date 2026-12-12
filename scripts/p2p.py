@@ -2,7 +2,8 @@
 """One cross-platform entry point for P2P-AI setup, tests and local stacks.
 
 Commands: setup, doctor, test, docker-node, docker-p2p, docker-multi, docker-negative, docker-restart,
-docker-federation, docker-hub-site, docker-sharded, docker-selftrain, matrix, stack-up and stack-down
+docker-federation, docker-hub-site, docker-sharded, docker-selftrain, matrix, stack-up, stack-down and
+dev up|down|status (docs/commands/p2p-dev.md)
 (docs/commands/p2p-docker-smoke.md, docs/commands/p2p-docker-multi.md, docs/commands/p2p-docker-negative.md,
 docs/commands/p2p-docker-restart.md, docs/commands/p2p-docker-federation.md, docs/commands/p2p-docker-hub-site.md,
 docs/commands/p2p-docker-sharded.md, docs/commands/p2p-docker-selftrain.md, docs/commands/p2p-test-report.md).
@@ -1919,6 +1920,142 @@ def stack(action: str) -> int:
     return run(cmd, env=environment())
 
 
+# --- dev up|down|status (PRC-G-26, NX-5): one dev stack, one shared project store -----------------
+DEV_PROJECT = "p2p-ai-dev"
+DEV_STORE_VOLUME = "p2p-projects"
+DEV_STORE_MOUNT = "/data/projects"
+DEV_UID_GID = "10001:10001"          # the node and gateway images' own non-root user
+DEV_PORT_RE = re.compile(r"[0-9]{4,5}")
+
+
+def dev_compose_plan(*, port: int = 8080, node_lang: str = "python") -> dict:
+    """Return the dev stack as a Compose document (a dict; JSON is valid Compose YAML).
+
+    Services: ``projects-init`` (one-shot: owner-only store), ``gateway``, ``tools-node`` and ``ide``.
+    All Linux containers; on Windows they run in Docker Desktop's WSL2 VM, the same file everywhere.
+
+    Security (CM-6, AC-6, SC-7, CWE-250, CWE-276):
+    - The only volume mounted into more than one service is the named store ``p2p-projects``; it is
+      mounted read-write only into these dev services and nowhere else.
+    - Every long-running service is non-root, cap_drop ALL, no-new-privileges, read-only root, never
+      privileged. ``projects-init`` is the one exception: it runs as root for a single chown/chmod
+      with CHOWN+FOWNER only and no network, then exits.
+    - The only host port is the gateway API, bound to 127.0.0.1. Images are the repo's own builds
+      (their Dockerfiles pin base images by digest); no image is pulled by tag from here.
+    """
+    if not isinstance(port, int) or not 1024 <= port <= 65535:
+        raise ValueError("--port must be 1024-65535")
+    if node_lang not in NODE_LANGS:
+        raise ValueError(f"--node-lang must be one of {', '.join(NODE_LANGS)}")
+    store = f"{DEV_STORE_VOLUME}:{DEV_STORE_MOUNT}:rw"
+    hardening = {
+        "cap_drop": ["ALL"], "security_opt": ["no-new-privileges:true"], "read_only": True,
+        "tmpfs": ["/tmp"], "restart": "no", "networks": ["dev"], "user": DEV_UID_GID,
+        "pids_limit": 256, "mem_limit": "512m", "privileged": False,
+    }
+    node_image = f"p2p-ai/node:{node_lang}"
+    return {
+        "name": DEV_PROJECT,
+        "services": {
+            "projects-init": {
+                "image": "p2p-ai/node:dev", "user": "0:0", "network_mode": "none", "read_only": True,
+                "cap_drop": ["ALL"], "cap_add": ["CHOWN", "FOWNER"], "privileged": False,
+                "security_opt": ["no-new-privileges:true"], "restart": "no", "volumes": [store],
+                # SECURITY: owner-only store (NX-5): uid 10001, mode 0700.
+                "command": ["python", "-c",
+                            f"import os;p='{DEV_STORE_MOUNT}';os.chown(p,10001,10001);os.chmod(p,0o700)"],
+            },
+            "gateway": {
+                **hardening, "image": "p2p-ai/gateway:dev",
+                "build": {"context": str(ROOT), "dockerfile": "deploy/Dockerfile.gateway"},
+                "depends_on": {"projects-init": {"condition": "service_completed_successfully"}},
+                "environment": {
+                    "GATEWAY_LISTEN": "0.0.0.0:8080", "GATEWAY_ID": "p2p-gateway",
+                    # SECURITY: secrets come from the caller's environment / --env-file, never this file.
+                    "GATEWAY_ADMIN_KEY": "${GATEWAY_ADMIN_KEY:?run python deploy/generate_env.py}",
+                    "GATEWAY_ENROLL_TOKEN": "${GATEWAY_ENROLL_TOKEN:?run python deploy/generate_env.py}",
+                    "GATEWAY_SIGNING_KEY": "${GATEWAY_SIGNING_KEY:?run python deploy/generate_env.py}",
+                    "GATEWAY_NODE_LISTEN": "0.0.0.0:8090", "GATEWAY_NODE_KEY_FILE": "/data/gateway-node.key",
+                    "GATEWAY_NODE_PUBKEY_FILE": "/pub/gateway_public_key_hex",
+                    "GATEWAY_P2P_ONLY": "true", "GATEWAY_ALLOW_PRIVATE_NODES": "false",
+                    # SECURITY-WARNING: INSECURE - DEV ONLY. Plain HTTP; the port is loopback-only.
+                    "GATEWAY_ALLOW_INSECURE_HTTP": "true",
+                    "GATEWAY_WORKSPACE_DIR": f"{DEV_STORE_MOUNT}/workspaces",
+                    "GATEWAY_WORKSPACE_SYNC": "true", "GATEWAY_CONTEXT_POOL": "true",
+                },
+                "volumes": [store, "gateway_data:/data", "gateway_pub:/pub"],
+                "ports": [f"127.0.0.1:{port}:8080"],
+            },
+            "tools-node": {
+                **hardening, "image": node_image,
+                "build": {"context": str(ROOT), "dockerfile": f"deploy/Dockerfile.node.{node_lang}"},
+                "depends_on": {"gateway": {"condition": "service_started"}},
+                "environment": {
+                    "P2P_NODE_NAME": "dev-tools-node", "P2P_NODE_GATEWAY_URL": "http://gateway:8090",
+                    "P2P_NODE_GATEWAY_ID": "p2p-gateway",
+                    "P2P_NODE_GATEWAY_PUBKEY_FILE": "/keys/gateway_public_key_hex",
+                    "P2P_NODE_ENROLL_TOKEN": "${GATEWAY_ENROLL_TOKEN:?run python deploy/generate_env.py}",
+                    "P2P_NODE_OLLAMA_URL": "${P2P_NODE_OLLAMA_URL:-http://host.docker.internal:11434}",
+                    "P2P_NODE_MODELS": "${P2P_MODEL:-mock-model:1b}",
+                    "P2P_PROJECT_STORE": DEV_STORE_MOUNT,
+                },
+                "volumes": [store, "gateway_pub:/keys:ro"],
+            },
+            "ide": {
+                # The IDE's view of the same store (NX-5): a long-lived shell container, no ports.
+                **hardening, "image": "p2p-ai/node:dev", "depends_on": {"projects-init": {
+                    "condition": "service_completed_successfully"}},
+                "command": ["python", "-c", "import time;time.sleep(10**9)"],
+                "working_dir": DEV_STORE_MOUNT, "volumes": [store],
+            },
+        },
+        "networks": {"dev": {}},
+        "volumes": {DEV_STORE_VOLUME: {}, "gateway_data": {}, "gateway_pub": {}},
+    }
+
+
+def dev_plan_text(doc: dict) -> str:
+    """One-screen summary of the plan for --dry-run (no secrets: only variable names appear)."""
+    lines = [f"project {doc['name']}: {len(doc['services'])} Linux services, store volume {DEV_STORE_VOLUME}"]
+    for name, svc in doc["services"].items():
+        mounts = [v for v in svc.get("volumes", []) if v.startswith(DEV_STORE_VOLUME + ":")]
+        lines.append(f"  {name}: image {svc['image']} user {svc.get('user', '?')} "
+                     f"store {'rw' if mounts else '-'} ports {svc.get('ports', []) or 'none'}")
+    return "\n".join(lines)
+
+
+def dev_command(a: argparse.Namespace) -> int:
+    """dev up|down|status: write the plan to an owner-only temp folder and run ``compose`` on it.
+
+    ``down`` keeps the store volume unless --purge is given (the project data survives a restart).
+    """
+    doc = dev_compose_plan(port=a.port, node_lang=a.node_lang)
+    if a.dev_action == "up" and a.dry_run:
+        print(dev_plan_text(doc))
+        print(json.dumps(doc, indent=2))
+        return 0
+    env_file = a.env_file
+    if env_file is None and (ROOT / "deploy/.env").is_file():
+        env_file = ROOT / "deploy/.env"
+    if env_file is not None and not env_file.is_file():
+        print(f"--env-file {env_file} is not a file", file=sys.stderr)
+        return 2
+    tmp = Path(tempfile.mkdtemp(prefix="p2p-dev-"))  # mkdtemp is 0700 (CWE-276)
+    try:
+        path = tmp / "compose.json"
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        base = [*container_engine.compose(ctr()), "-p", DEV_PROJECT, "-f", str(path)]
+        if env_file is not None:
+            base += ["--env-file", str(env_file)]
+        if a.dev_action == "up":
+            return run([*base, "up", "-d", "--build", "--wait"], env=environment())
+        if a.dev_action == "down":
+            return run([*base, "down", *(["--volumes"] if a.purge else [])], env=environment())
+        return run([*base, "ps"], env=environment())
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def docker_command(a: argparse.Namespace) -> int:
     """Run one docker-* command with its optional --report and --logs outputs.
 
@@ -2089,8 +2226,17 @@ def main() -> int:
     m.add_argument("--ollama-url", default=os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434"))
     sub.add_parser("stack-up", help="start the root web + Go gateway + Ollama development stack")
     sub.add_parser("stack-down", help="stop the root development stack")
+    dv = sub.add_parser("dev", help="dev up|down|status: Windows+Linux dev stack with one shared project store (NX-5)")
+    dv.add_argument("dev_action", choices=("up", "down", "status"))
+    dv.add_argument("--dry-run", action="store_true", help="up: print the plan and the Compose document, start nothing")
+    dv.add_argument("--port", type=int, default=8080, help="loopback port of the gateway API (default 8080)")
+    dv.add_argument("--node-lang", default="python", choices=NODE_LANGS, help="tools node implementation (default python)")
+    dv.add_argument("--env-file", type=Path, default=None, help="secrets file (default deploy/.env when present)")
+    dv.add_argument("--purge", action="store_true", help="down: also delete the volumes, including the project store")
     a = ap.parse_args()
     try:
+        if a.command == "dev":
+            return dev_command(a)
         if a.command == "setup":
             return setup(a.skip_toolchains)
         if a.command == "doctor":

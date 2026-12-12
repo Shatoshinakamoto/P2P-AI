@@ -909,5 +909,66 @@ class E2EAndBrowserStageTests(unittest.TestCase):
         self.assertIn("http://p2p-ollama:11434/api/tags", seen["env"]["E2E_OLLAMA_PROBES"])
 
 
+class DevStackTests(unittest.TestCase):
+    """dev up|down|status (PRC-G-26): the generated plan and the commands, with docker faked."""
+
+    def test_plan_is_hardened_and_shares_one_store(self):
+        doc = P2P.dev_compose_plan()
+        store = P2P.DEV_STORE_VOLUME
+        self.assertEqual(list(k for k in doc["volumes"] if k == store), [store])
+        for name, svc in doc["services"].items():
+            self.assertIs(svc["privileged"], False, name)
+            self.assertEqual(svc["cap_drop"], ["ALL"], name)
+            self.assertIn("no-new-privileges:true", svc["security_opt"], name)
+            self.assertTrue(svc["read_only"], name)
+            self.assertTrue(any(v.startswith(store + ":") and v.endswith(":rw") for v in svc["volumes"]), name)
+            for port in svc.get("ports", []):
+                self.assertTrue(port.startswith("127.0.0.1:"), port)
+            if name != "projects-init":
+                self.assertEqual(svc["user"], P2P.DEV_UID_GID, name)
+        self.assertEqual(doc["services"]["projects-init"]["network_mode"], "none")
+        self.assertNotIn("/var/run/docker.sock", json.dumps(doc))
+
+    def test_no_secret_values_in_plan(self):
+        text = json.dumps(P2P.dev_compose_plan())
+        self.assertIn("${GATEWAY_ADMIN_KEY:?", text)
+        self.assertNotIn("0.0.0.0:8080:", text)
+
+    def test_bad_port_and_lang_rejected(self):
+        for kw in ({"port": 80}, {"port": 70000}, {"node_lang": "x;rm"}):
+            with self.assertRaises(ValueError):
+                P2P.dev_compose_plan(**kw)
+
+    def _args(self, action, **kw):
+        base = dict(dev_action=action, dry_run=False, port=8080, node_lang="python", env_file=None, purge=False)
+        base.update(kw)
+        return argparse.Namespace(**base)
+
+    def test_dry_run_starts_nothing(self):
+        out = io.StringIO()
+        with mock.patch.object(P2P, "run") as run, contextlib.redirect_stdout(out):
+            self.assertEqual(P2P.dev_command(self._args("up", dry_run=True)), 0)
+        run.assert_not_called()
+        self.assertIn("p2p-ai-dev", out.getvalue())
+
+    def test_up_down_status_call_compose(self):
+        calls = []
+        def fake(args, **_kw):
+            calls.append(list(args))
+            return 0
+        with mock.patch.object(P2P, "run", fake), mock.patch.object(P2P, "ctr", lambda: "docker"), \
+                mock.patch.object(P2P.container_engine, "compose", lambda _c=None: ["docker", "compose"]):
+            for action, purge in (("up", False), ("down", False), ("down", True), ("status", False)):
+                self.assertEqual(P2P.dev_command(self._args(action, purge=purge)), 0)
+        self.assertIn("--wait", calls[0])
+        self.assertNotIn("--volumes", calls[1])
+        self.assertIn("--volumes", calls[2])
+        self.assertEqual(calls[3][-1], "ps")
+        self.assertTrue(all("p2p-ai-dev" in c for c in calls))
+
+    def test_missing_env_file_is_refused(self):
+        self.assertEqual(P2P.dev_command(self._args("up", env_file=Path("/nonexistent/x.env"))), 2)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

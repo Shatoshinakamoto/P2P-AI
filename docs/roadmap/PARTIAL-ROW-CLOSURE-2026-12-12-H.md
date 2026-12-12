@@ -16,6 +16,9 @@ lacks; **OWNER** = owner decision. No code was written in this pass; evidence is
 - [ ] PRC-H-04 (PC) IDE checks of IDE ROADMAP I8g: I6a live Open VSX install, I6b webview, I7 side-by-side TandemForge real-model run, X in a real VSCodium (I6, I7 and X are built, PRC-F-12 to PRC-F-14).
 - [ ] PRC-H-05 (BUILD) Tier prompt check: retry the tier once before stopping the climb, and a stronger check than the keyword heuristic (Jidoka "retry or escalate").
 - [ ] PRC-H-06 (BUILD) Enrolment: attest a node's hardware claims (today they are self-reported).
+- [ ] PRC-H-07 (BUILD) Traceability matrix: add checkable references (file, test or HistoryTest run) to the rows with none (R-004, R-022, R-023, R-035, R-052, R-060, R-062, R-064, R-065, R-067), and extend `scripts/audit_traceability.py` to check that a cited test name sits in the cited file and that the status symbol agrees with a passing run (today it checks existence only).
+- [ ] PRC-H-08 (BUILD) Run `scripts/audit_traceability.py --check` from the local CI so a new broken reference fails the run.
+- [ ] PRC-H-09 (PC) Live chaos run on the owner's PC: `scripts/load-soak.sh --chaos daemon|disk|memory` with the `--allow-*` flags (dry-run first), archived in HistoryTest; also check `deploy/compose.chaos-disk.yml` with `docker compose config` and that the memory stress really gets node-b OOM-killed (the `head | tr` stress is untested on a real node image).
 
 ## Rows closed (13): remaining work
 
