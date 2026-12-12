@@ -5,7 +5,7 @@
 - **Affected:** `internal/gateway` `job_failover.go`, `server.go` (`callNonStream`, `callStream`), `node_attach.go` (`answer`, `collect`), `metrics.go`, `config.go`
 - **What changed:** a job lost on its node is moved only when `GATEWAY_JOB_FAILOVER=on`, at most 1-2 times, only to a node at the same or higher trust level holding the same model digest and attached to this replica; the lost-job mark is gateway-built; a stream that already sent text ends with `job_moved_restart_required` instead of being resumed or re-run (no mixed output).
 - **Why it is secure now:** no prompt moves to a less trusted node (NIST AC-4), bounded retries (NIST SC-5), fail closed on unknown digest or target kind, a cut-off stream is never reported as complete.
-- **Verification:** `go test ./internal/gateway -run 'JobFailover|JobMover'` (8 tests: non-streamed re-run, move cap, stream restart code NDJSON and SSE, off by default, stall, trust/digest eligibility, config, file-to-artifact across nodes); full-suite run folder in the CHANGELOG entry.
+- **Verification:** `go test ./internal/gateway -run 'JobFailover|JobMover'` (8 tests: non-streamed re-run, move cap, stream restart code NDJSON and SSE, off by default, stall, trust/digest eligibility, config, file-to-artifact across nodes); full `go test ./...` pass: [HistoryTest/runs/2026-12-12_144829Z_gateway_07e2b10](../HistoryTest/runs/2026-12-12_144829Z_gateway_07e2b10/RUN.md).
 
 ## 2026-12-12 — Desktop contributor binding; contributor routes on the node port
 - **Type:** hardening

@@ -2,7 +2,7 @@
 
 ### Added (off by default)
 - `GATEWAY_JOB_FAILOVER=on` (`job_failover.go`): a job whose attached node is lost while it runs (heartbeat expiry, session drop, optional stall after `GATEWAY_JOB_FAILOVER_STALL_SEC`) is re-run from scratch on another eligible node, at most `GATEWAY_JOB_FAILOVER_MAX_MOVES` times (default 1, max 2). A stream that already sent text is not resumed: it ends with the stable code `job_moved_restart_required` (NDJSON `code`, SSE `error.type`). Targets need the same or higher trust level and the same model digest. Moves are counted in the job record (`moves`) and `p2p_gateway_job_moves_total{outcome}`. Docs: [features/job-failover.md](features/job-failover.md), [configuration/gateway-job-failover.md](configuration/gateway-job-failover.md).
-- Cross-node recovery test for the file-to-artifact workflow (`job_failover_artifacts_test.go`): the model node dies mid-step, the run finishes on the other node, the artifact is registered once.
+- Cross-node recovery test for the file-to-artifact workflow (`job_failover_artifacts_test.go`): the model node dies mid-step, the run finishes on the other node, the artifact is registered once. Test evidence: [HistoryTest/runs/2026-12-12_144829Z_gateway_07e2b10](../HistoryTest/runs/2026-12-12_144829Z_gateway_07e2b10/RUN.md).
 
 ### Changed
 - Nothing with the switch off (the legacy plan walk is unchanged).

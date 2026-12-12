@@ -2014,3 +2014,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_142050Z_scripts_a0e1f03,2026-12-12T14:20:50Z,scripts,a0e1f03,,cloud container,pass,33,0,0,skip gate + status schema tests
 2026-12-12_142220Z_distributed-cpp-sanitizers_a0e1f03,2026-12-12T14:22:20Z,distributed-cpp-sanitizers,a0e1f03,,cloud container,pass,,,,C++ runtime ASan+UBSan ctest
 2026-12-12_142758Z_gateway_fc02f96,2026-12-12T14:27:58Z,gateway,fc02f96,,cloud container,pass,11,0,6,Go gateway full suite after merging main into batch 4
+2026-12-12_144829Z_gateway_07e2b10,2026-12-12T14:48:29Z,gateway,07e2b10,,cloud container,pass,11,0,6,Gateway running-job failover (PRC-E-26/F-06): full go test ./...

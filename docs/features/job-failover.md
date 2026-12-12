@@ -87,4 +87,4 @@ Go standard library only. No new third-party package; no CVE check needed beyond
 
 ## 8. Test evidence
 
-`go test ./internal/gateway -run 'JobFailover|JobMover'` (`job_failover_test.go`, `job_failover_artifacts_test.go`); full-suite run folder: see [CHANGELOG](../CHANGELOG.md) entry 2026-12-12 "running-job failover".
+`go test ./internal/gateway -run 'JobFailover|JobMover'` (`job_failover_test.go`, `job_failover_artifacts_test.go`); full `go test ./...`: [HistoryTest/runs/2026-12-12_144829Z_gateway_07e2b10](../../HistoryTest/runs/2026-12-12_144829Z_gateway_07e2b10/RUN.md).
