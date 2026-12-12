@@ -61,6 +61,9 @@ LOCKFILES: list[tuple[str, str, str]] = [
     ("node-python-punch", "pypi", "deploy/requirements/node-punch.txt"),
     ("sandbox-dev-core", "pypi", "deploy/requirements/sandbox-dev-core.txt"),
     ("sandbox-dev-data", "pypi", "deploy/requirements/sandbox-dev-data.txt"),
+    # Offline lab toolbox image (ADR-063, added 2026-12-12): semgrep + bandit, and the gosec + gitleaks tools module.
+    ("sandbox-lab-toolbox", "pypi", "deploy/requirements/sandbox-lab-toolbox.txt"),
+    ("sandbox-lab-gotools", "go", "deploy/lab/gotools/go.mod"),
 ]
 
 # Policy (docs/files/licence-policy.md). Permissive licences are compatible with shipping under Apache-2.0.
@@ -287,8 +290,11 @@ def collect_cargo(component: str, manifest: Path) -> list[Package]:
 def collect_go(component: str, gomod: Path) -> list[Package]:
     """Every module that is compiled into the Go module's packages (`go list -deps ./...`), not test-only or
     graph-only modules, classified from its licence file in the module cache."""
+    # A tools-only module (deploy/lab/gotools: `tool` directives, no Go files of its own) is listed through the
+    # `tool` meta-package, which names exactly the programs built from it.
+    pattern = "./..." if any(gomod.parent.rglob("*.go")) else "tool"
     raw = _run(["go", "list", "-mod=readonly", "-deps", "-f", "{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}} {{.Dir}}{{end}}{{end}}",
-                "./..."], gomod.parent)
+                pattern], gomod.parent)
     out, seen = [], set()
     for line in raw.splitlines():
         parts = line.split(" ", 2)

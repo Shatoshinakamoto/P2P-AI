@@ -85,15 +85,22 @@ func TestRunWritesReport(t *testing.T) {
 	out := t.TempDir()
 	t.Setenv("P2P_LAB_OUT", out)
 	t.Setenv("P2P_LAB_INFER_SOCKET", "")
-	if err := os.Chdir(d); err != nil {
-		t.Fatal(err)
-	}
+	t.Chdir(d) // restored after the test, so later tests keep their relative testdata paths
 	if err := Run("scan"); err != nil {
 		t.Fatal(err)
 	}
 	for _, f := range []string{"findings.json", "findings.sarif", "report.md"} {
-		if _, err := os.Stat(filepath.Join(out, f)); err != nil {
+		b, err := os.ReadFile(filepath.Join(out, f))
+		if err != nil {
 			t.Fatalf("missing %s", f)
+		}
+		// SECURITY: no secret value and no machine path in any report file (CWE-532, CWE-200). The raw
+		// findings.json used to keep the matching line of a secret finding.
+		if strings.Contains(string(b), "hunter2secret") {
+			t.Fatalf("%s holds the secret value", f)
+		}
+		if strings.Contains(string(b), d) {
+			t.Fatalf("%s holds the absolute target path", f)
 		}
 	}
 }

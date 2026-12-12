@@ -277,6 +277,7 @@ Two services:
 | Key | Type | Default | Allowed | Required | Description | Security |
 |---|---|---|---|---|---|---|
 | `P2P_LAB_IMAGE` | image | `p2p-ai/sandbox:lab-debian12` | an image name, best with `@sha256:` | no | the lab runner's image | pin by digest in production (CIS Docker 4.2) |
+| `P2P_LAB_DOCKERFILE` | path | `deploy/Dockerfile.sandbox.lab-debian12` | `deploy/Dockerfile.sandbox.lab-debian12` or `deploy/Dockerfile.sandbox.lab-toolbox-debian13` | no | which Dockerfile builds the lab runner image; the toolbox one adds the catalogue's static tools (semgrep, bandit, gosec + Go, gitleaks, flawfinder, shellcheck, checksec). Set `P2P_LAB_IMAGE` to a matching tag (`p2p-ai/sandbox:lab-toolbox-debian13`) (added 2026-12-12) | both images have the same no-network hardening; the toolbox is larger, every tool in it is hash- or snapshot-pinned (docs/files/lab-toolbox-requirements.md) |
 | `P2P_LAB_IMAGE_DIGEST` | digest | empty | `sha256:` and 64 hex | no | the digest the runner reports | lets the gateway check the tool claims (CWE-345) |
 | `P2P_LAB_ENGINES` | list | `native` | `native`, `artex` (comma list) | no | engines this runner may use; the gateway's own allow-list caps it | ARTEX opt-in, arm's-length |
 | `P2P_LAB_INFER_MODEL` | model tag | first of `P2P_NODE_MODELS` | one model tag, no comma, no `//` | no | the model the broker answers with | a single local model only (CWE-20) |

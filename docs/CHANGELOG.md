@@ -1,3 +1,38 @@
+## 2026-12-12 - Offline lab tool catalogue, explained tool selection and toolbox image (ADR-063, EXPERIMENTAL)
+
+### Added
+- Lab tool catalogue ([files/pentest-tools-catalog.md](files/pentest-tools-catalog.md)): 29 security tools with kind,
+  phase, languages/ecosystems/IaC/protocols, CWE and OWASP ids, cost, licence, approval and (for 8 runnable tools)
+  fixed argv and parser; embedded in `p2plab` and validated at every start.
+- Target profiler and selector: `p2plab plan` prints which tools would run on a target and why; every scan report
+  now has a "Tool plan" table and `tool_errors` ([commands/p2plab.md](commands/p2plab.md),
+  [features/offline-security-lab.md](features/offline-security-lab.md) section 2.1). `p2plab catalog` prints the
+  catalogue. New variables `P2P_LAB_MAX_COST`, `P2P_LAB_SEMGREP_RULES`, `P2P_LAB_TRIVY_CACHE`.
+- The project's own semgrep rule pack, 14 rules for Python, JavaScript/TypeScript and Go
+  ([files/lab-semgrep-rules.md](files/lab-semgrep-rules.md)).
+- Toolbox image `deploy/Dockerfile.sandbox.lab-toolbox-debian13`: semgrep 1.189.0, bandit 1.9.4, gosec v2.30.0 + Go
+  1.27.5, gitleaks v8.30.1, flawfinder, shellcheck, checksec; pinned by `deploy/requirements/sandbox-lab-toolbox.txt`,
+  `deploy/lab/gotools` and the APT snapshot ([files/lab-toolbox-requirements.md](files/lab-toolbox-requirements.md),
+  `deploy/lab/NOTICE.md`). Compose picks it with `P2P_LAB_DOCKERFILE` + `P2P_LAB_IMAGE`.
+- `scripts/offline_lab_e2e.py --offline` (no-network run, fails on tool errors) and `--require-tools`; checks all three
+  report files for the planted secret and the target path ([commands/offline-lab-e2e.md](commands/offline-lab-e2e.md)).
+- `scripts/licence_review.py` covers the toolbox lock and the Go tools module (tools-only modules are listed through
+  their `tool` directives).
+
+### Changed
+- External tools are chosen from the catalogue instead of "whatever is on PATH", run with a fresh minimal environment
+  and a private HOME/TMPDIR, and their results are health-checked.
+- gosec runs without `-quiet` and only when `go` is present, with `GOPROXY=off`, `GOTOOLCHAIN=local`.
+- `Finding.secret` is now written to `findings.json`.
+
+### Fixed
+- semgrep in the lab used `--config auto`, which needs the Semgrep Registry; with no network it could never run. It
+  now uses the local rule pack with `--metrics off`.
+- gosec without the `go` command (the lab-debian12 image) printed an empty result, so Go code looked clean; it is now
+  skipped with a reason, and load errors are tool errors.
+- `findings.json` kept secret values (the built-in secret rules' matching line, bandit's quoted password) and
+  absolute paths from tool messages; all three report files are now redacted ([SECURITY-LOG](SECURITY-LOG.md)).
+
 ## 2026-12-12 - Fuzz targets and opt-in JSON logs (PRC-A-26, PRC-B-05, PRC-B-17)
 
 ### Added

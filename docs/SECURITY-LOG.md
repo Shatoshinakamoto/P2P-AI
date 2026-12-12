@@ -1,3 +1,64 @@
+## 2026-12-12 — Offline lab: secret values in findings.json, silent tool failures, offline semgrep
+- **Type:** patch + hardening (offline lab, ADR-063; off by default)
+- **CVE / CWE / advisory:** none for the project code (CWE-532, CWE-200, CWE-526, CWE-209, CWE-454, CWE-78, CWE-88,
+  CWE-494 addressed). Dependencies: see the accepted-risk entry below.
+- **Severity:** not scored. The leak affected only reports returned to the lab's owner about their own code.
+- **Affected:** `P2P-AI-Nodes/Go/internal/lab/{lab.go,external.go,report.go,triage.go,redact.go,catalog.go,select.go,
+  profile.go}`, `cmd/p2plab/main.go`, the embedded catalogue; `deploy/Dockerfile.sandbox.lab-toolbox-debian13` (new),
+  `deploy/volunteer/compose.lab.yml`; lab versions since 2026-12-09 (PR 718).
+- **What changed:**
+  1. `findings.json` wrote every finding's evidence and message unredacted (`Secret` was `json:"-"`, so only
+     `report.md` hid it): the built-in secret rules kept the matching line (`password = "..."`) and bandit B105 quotes
+     the password in its message. New `redact.go` runs in `writeReport` (so every engine gets it) and before model
+     triage: credential findings (secrets tools, CWE-798/259/321) keep their location only, token-shaped values
+     (GitHub, AWS, Slack, Google, OpenAI-style, JWT, PEM keys) are removed everywhere, and the target's absolute path
+     and the scratch path are cut from messages (gitleaks named files by absolute path).
+  2. Tool failures read as "no findings": semgrep's `--config auto` cannot work offline, and gosec without `go` (the
+     lab-debian12 image) or with `-quiet` printed an empty result. Every tool result is now checked (empty,
+     unreadable, over the 16 MiB cap, timed out, or the tool's own "incomplete" signal) and reported as a tool error;
+     tools missing a helper or offline data are skipped with a reason; semgrep uses the project's own rule pack.
+  3. External tools inherited the driver's whole environment (including the model-broker socket path); they now get
+     a fresh environment with only PATH inherited and a private 0700 HOME/TMPDIR removed afterwards.
+  4. Tool choice is a validated, embedded catalogue: no network, loopback-only dynamic tools, per-run approval forced
+     for dynamic/destructive/password-audit tools (and never granted yet), bare executable names, allow-listed
+     placeholders and env profiles.
+- **Why it is secure now:** NIST AU-9/SI-11 and CWE-532 (no secret values or machine paths in any report file),
+  NIST SI-11/AU-3 (failures are visible), NIST AC-6/CM-7 and OWASP LLM06 (least privilege and deny-by-default for
+  active tools), CWE-526 (no inherited environment), SLSA/CWE-494 (hash- and snapshot-pinned toolbox).
+- **Verification:** `go test ./internal/lab/` (new: TestRedactFindings, TestRunWritesReport checks all three files,
+  TestRunOnceReportsBrokenTools, TestToolEnvIsMinimal, TestOutputHealth, TestScratchDirOutsideTarget, 27 hostile
+  catalogue entries, real tools offline); `scripts/offline_lab_e2e.py` — the same check FAILS on main b74b3d07
+  ("findings.json leaked the planted secret") and passes on this branch, including `--offline` with semgrep, bandit,
+  gosec, gitleaks, flawfinder and shellcheck and 0 tool errors. HistoryTest run folders are listed in
+  [features/offline-security-lab.md](features/offline-security-lab.md) section 9.
+
+## 2026-12-12 — Offline lab toolbox: dependency advisories checked and accepted
+- **Type:** accepted risk (+ CVE remediation for the Go tools)
+- **CVE / CWE / advisory:** Python (pip-audit 2026-12-12, `deploy/requirements/sandbox-lab-toolbox.txt`): mcp 1.29.0
+  CVE-2026-59951 / GHSA-84m7-p3x7-pcfv, CVE-2026-116685 / GHSA-5h93-6whr-6q8j, CVE-2026-116684 / GHSA-w4fh-qvv9-3v23,
+  CVE-2026-116686 / GHSA-rwrf-2pqf-9j8j, CVE-2026-115563 / GHSA-qx49-fqc8-xw99 (fixed in mcp 1.30.0); wcmatch 8.5.2
+  CVE-2026-132276 / GHSA-53pm-wgxf-c6qf (fixed in 11.2). Go (govulncheck -mode=binary): gitleaks v8.30.1 as released
+  pins vulnerable brotli (GO-2026-6888), klauspost/compress (GO-2026-6865), ulikunitz/xz (GO-2025-3922); gosec v2.30.0
+  pins golang.org/x/net with GO-2026-7051; Go 1.27.4 builds had GO-2026-7037/7038/7039/7051/7052.
+- **Severity:** CVSS and EPSS not looked up for these ids. CISA KEV catalogue version 2026.12.11 (1826 entries,
+  fetched 2026-12-12): none of the six Python CVE ids is listed. The mcp advisories concern network transports and
+  OAuth; wcmatch is CPU-only.
+- **Affected:** the toolbox image only (`deploy/Dockerfile.sandbox.lab-toolbox-debian13`).
+- **What changed:** Go: gosec and gitleaks are built from `deploy/lab/gotools` with raised dependencies (brotli
+  v1.2.7, compress v1.20.2, xz v0.5.15, x/net v0.64.0) on Go 1.27.5; govulncheck then reports no vulnerabilities for
+  either binary. Python: semgrep 1.189.0 (latest) pins `mcp==1.29.0` exactly and imports it at start-up (removing it
+  breaks the CLI, tested), and needs `wcmatch~=8.3`; both stay. Accepted because the mcp code paths (Streamable
+  HTTP/SSE server and client transports, bearer-token audience, OAuth client, client outputSchema `$ref` fetching) run
+  only under `semgrep mcp`, which the lab never starts, and the lab has no network; the wcmatch issue is polynomial
+  CPU on crafted file names, bounded by the 10-minute tool timeout and the lab wall clock, and the file names are the
+  person's own.
+- **Why it is secure now:** NIST SI-2 (fixes taken where the tools allow), RA-3 (documented residual risk), CM-7
+  (no `semgrep mcp`, no network).
+- **Verification:** `pip-audit -r deploy/requirements/sandbox-lab-toolbox.txt --require-hashes --disable-pip`;
+  `govulncheck -mode=binary` on gosec and gitleaks built as in the Dockerfile ("No vulnerabilities found" for both).
+  Re-check at every semgrep bump. Follow-up: the other images still build with Go 1.27.4 (golang:1.27.4 pins in 30+
+  Dockerfiles); moving them to 1.27.5 is a separate change.
+
 ## 2026-12-12 — Embodied network: verified pack commons, deny-by-default remote-hands scopes, receipt log verifier
 - **Type:** hardening (new opt-in features, off by default)
 - **CVE / CWE / advisory:** none (controls for CWE-20, CWE-59, CWE-117, CWE-200, CWE-294, CWE-345, CWE-347, CWE-359, CWE-367, CWE-400, CWE-436, CWE-532, CWE-613, CWE-636, CWE-639, CWE-732, CWE-770; OWASP LLM06)

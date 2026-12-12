@@ -248,6 +248,13 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/tandemforge-accounts-e2e.md](commands/tandemforge-accounts-e2e.md) | `scripts/tandemforge_accounts_e2e.mjs`: TandemForge signs in with a real account service through its UI and reaches a real gateway with the account token (23 checks) |
 | [commands/hub-accounts-e2e.md](commands/hub-accounts-e2e.md) | `scripts/hub_accounts_e2e.py`: a federation hub announces its account service to a member and passes revocations on (13 checks) |
 | [commands/p2psandbox.md](commands/p2psandbox.md) | `p2psandbox`: the sandbox runner; every flag, variable, socket route and exit code |
+| [features/offline-security-lab.md](features/offline-security-lab.md) | Offline security lab (ADR-063, EXPERIMENTAL): no-network pentests of your own code; section 2.1 is the tool catalogue, profiler and explained tool selection (2026-12-12) |
+| [features/offline-security-lab-design.md](features/offline-security-lab-design.md) | Offline security lab design and ADR-063 decisions L1-L7 |
+| [commands/p2plab.md](commands/p2plab.md) | `p2plab`: the lab driver; `scan`, `plan`, `catalog` modes, every variable, how tools are chosen and run, redaction, exit codes |
+| [commands/offline-lab-e2e.md](commands/offline-lab-e2e.md) | `scripts/offline_lab_e2e.py`: end-to-end check of the lab engine (report files, redaction, tool plan, `--offline` no-network run, `--require-tools`) and the fail-closed runner guard |
+| [files/pentest-tools-catalog.md](files/pentest-tools-catalog.md) | The lab tool catalogue JSON: every field, vocabulary and validation rule, all 29 entries with why and when they were added |
+| [files/lab-semgrep-rules.md](files/lab-semgrep-rules.md) | The lab's own Apache-2.0 semgrep rule pack (14 rules) and why Semgrep Registry rules are not bundled |
+| [files/lab-toolbox-requirements.md](files/lab-toolbox-requirements.md) | Pins of the lab toolbox image: semgrep/bandit hash lock, gosec/gitleaks Go tools module, advisories checked and accepted |
 | [commands/volunteer-setup.md](commands/volunteer-setup.md) | `deploy/volunteer/setup.sh`: one-command setup of the all-in-one volunteer stack, every option and exit code |
 | [commands/volunteer-setup-ps1.md](commands/volunteer-setup-ps1.md) | `deploy/volunteer/setup.ps1`: run the volunteer setup from PowerShell (finds Git Bash, passes options to `setup.sh`) |
 | [commands/isolation-probe.md](commands/isolation-probe.md) | `deploy/volunteer/isolation_probe.py`: proves from inside a container that its network reaches no LAN, router, host or metadata address |

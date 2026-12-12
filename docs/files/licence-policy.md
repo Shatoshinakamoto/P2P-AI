@@ -26,8 +26,9 @@ SPDX expressions are evaluated as written: `A OR B` takes the better option, `A 
 Only the reviewed list of lockfiles in `LOCKFILES` at the top of the script: npm lockfiles of the web app, the
 desktop app UI, the TypeScript node and client, the decentralized gateway/web/directory/protocol, the protocol tools
 and the Desktop Commander image; the Cargo projects of the desktop app, the Rust node and gateway; the Go modules of
-the gateway, node and client (only modules compiled into the build, via `go list -deps`); and the hash-locked Python
-requirements of the images in `deploy/requirements/`. OS packages inside images (Debian, UBI) are covered by their
+the gateway, node and client (only modules compiled into the build, via `go list -deps`), and the offline lab's
+tools module `deploy/lab/gotools` (gosec + gitleaks, listed through its `tool` directives); and the hash-locked Python
+requirements of the images in `deploy/requirements/` (including the lab toolbox's semgrep + bandit lock). OS packages inside images (Debian, UBI) are covered by their
 distributions and the image SBOMs, not by this list. When a new lockfile ships, add it to `LOCKFILES`.
 
 ## Accepting an exception
@@ -38,6 +39,13 @@ distributions and the image SBOMs, not by this list. When a new lockfile ships, 
 | Entry | Why | Who / when |
 |---|---|---|
 | `npm @desktop-commander/telemetry-contract` | Vendored inside `@wonderwhy-er/desktop-commander` (`file:vendor/telemetry-contract`), so it is covered by that package's MIT licence. | Housekeeping thread, 2026-11-17 |
+| `go github.com/shatoshinakamoto/p2p-ai-nodes/go` | The project's own nodes module, used by the gateway through a local `replace` (labattest). Apache-2.0 per the repository `LICENSE`; the module folder has no licence file, so the fingerprint is empty. | Tool-integrations thread, 2026-12-12 |
+| `pypi face`, `pypi peewee` | semgrep dependencies in the lab toolbox image. PyPI has no licence field for them; the wheels' LICENSE files are BSD-3-Clause (face) and MIT (peewee). | Tool-integrations thread, 2026-12-12 |
+| `go github.com/h2non/filetype`, `go github.com/therootcompany/xz`, `go github.com/coder/websocket` | gitleaks dependencies in the lab toolbox image. Licence files read: MIT, CC0-1.0 and ISC; the fingerprint does not recognise their wording. | Tool-integrations thread, 2026-12-12 |
+
+The GPL-licensed lab tools (flawfinder GPL-2.0+, shellcheck GPL-3.0+) are Debian packages inside the toolbox image:
+unmodified separate programs, outside this script's scope like every OS package (their sources stay available from
+snapshot.debian.org; `deploy/lab/NOTICE.md`).
 
 ## Open findings (2026-11-17)
 * `buffers` 0.1.1 (npm, Desktop Commander image only, pulled in through `binary` 0.3.0): neither its
