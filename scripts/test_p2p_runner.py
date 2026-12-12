@@ -13,6 +13,8 @@ What is tested and why (security focus):
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import importlib.util
 import json
 import os
@@ -678,6 +680,83 @@ class LatencyBaselineTests(unittest.TestCase):
             self.assertEqual(seen["mode"], 0o600)
         self.assertEqual(fact, {"schema": 1, "gateway": [{"family": "x", "count": 3}]})
         self.assertFalse(Path(seen["args"][seen["args"].index("--out") + 1]).exists(), "temporary file left behind")
+
+
+class GpuBackendTests(unittest.TestCase):
+    """docker-p2p --backend gpu (PRC-A-14, docs/features/docker-gpu-backend.md). Docker is faked: no GPU is touched."""
+
+    def run_p2p(self, **kw):
+        seen = {"calls": [], "override": None, "envs": []}
+
+        def fake_run(args, *, env=None, cwd=None):
+            args = list(map(str, args))
+            seen["calls"].append(args)
+            seen["envs"].append(env)
+            if "-f" in args and seen["override"] is None:
+                files = [args[i + 1] for i, a in enumerate(args) if a == "-f"]
+                if len(files) == 2:
+                    seen["override_path"] = Path(files[1])
+                    seen["override"] = Path(files[1]).read_text(encoding="ascii")
+            # Fail the first real command so the function stops right after `config --quiet`.
+            return 1
+
+        err = io.StringIO()
+        with mock.patch.object(P2P, "run", fake_run), mock.patch.object(P2P, "ctr", return_value="docker"), \
+                mock.patch.object(P2P, "save_logs"), contextlib.redirect_stderr(err):
+            code = P2P.docker_p2p("llama3.2:1b", False, "python", None, 0, **kw)
+        return code, seen, err.getvalue()
+
+    def test_override_reserves_gpu_devices_and_bounds_jobs(self):
+        text = P2P.gpu_compose_override(1)
+        self.assertIn("devices:", text)
+        self.assertIn("count: 1\n", text)
+        self.assertIn("capabilities: [gpu]", text)
+        self.assertIn("reservations:", text)
+        self.assertIn('OLLAMA_NUM_PARALLEL: "1"', text)
+        self.assertIn('OLLAMA_MAX_LOADED_MODELS: "1"', text)
+        self.assertIn("OLLAMA_LOAD_TIMEOUT: 2m", text)
+        self.assertIn("OLLAMA_KEEP_ALIVE: 5m", text)
+        self.assertIn("count: 2\n", P2P.gpu_compose_override(2))
+        self.assertEqual(P2P.gpu_stack_env()["GATEWAY_NODE_MAX_INFLIGHT"], "1")
+
+    def test_bad_counts_are_refused(self):
+        for bad in (0, -1, P2P.GPU_MAX_COUNT + 1, True, "1", 1.5, None):
+            with self.assertRaises(ValueError):
+                P2P.gpu_compose_override(bad)
+
+    def test_cpu_is_the_default_and_adds_nothing(self):
+        code, seen, err = self.run_p2p()
+        self.assertEqual(code, 1)
+        self.assertIsNone(seen["override"])
+        self.assertNotIn("GPU", err)
+        for env in seen["envs"]:
+            self.assertNotIn("GATEWAY_NODE_MAX_INFLIGHT", env)
+        for args in seen["calls"]:
+            self.assertEqual(args.count("-f"), 1)
+
+    def test_gpu_backend_warns_adds_override_and_cleans_up(self):
+        code, seen, err = self.run_p2p(backend="gpu", gpu_count=1)
+        self.assertEqual(code, 1)
+        self.assertIn("may also draw your screen", err)
+        self.assertIn("count: 1\n", seen["override"])
+        self.assertIn("capabilities: [gpu]", seen["override"])
+        self.assertEqual(seen["envs"][0]["GATEWAY_NODE_MAX_INFLIGHT"], "1")
+        self.assertEqual(seen["envs"][0]["GATEWAY_DEFAULT_CONTEXT_TOKENS"], str(P2P.GPU_CONTEXT_TOKENS))
+        self.assertFalse(seen["override_path"].exists(), "temporary override left behind")
+
+    def test_refusals_run_nothing(self):
+        for kw in ({"backend": "tpu"}, {"backend": "gpu", "gpu_count": 0},
+                   {"backend": "gpu", "gpu_count": P2P.GPU_MAX_COUNT + 1}, {"backend": "cpu", "gpu_count": 2}):
+            code, seen, _ = self.run_p2p(**kw)
+            self.assertEqual(code, 2, kw)
+            self.assertEqual(seen["calls"], [], kw)
+
+    def test_parser_defaults_to_cpu(self):
+        with mock.patch.object(sys, "argv", ["p2p.py", "docker-p2p", "--help"]), \
+                contextlib.redirect_stdout(io.StringIO()) as out, self.assertRaises(SystemExit):
+            P2P.main()
+        self.assertIn("--backend", out.getvalue())
+        self.assertIn("--gpu-count", out.getvalue())
 
 
 class NoPullSeedTests(unittest.TestCase):

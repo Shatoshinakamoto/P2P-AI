@@ -85,7 +85,9 @@ func TestRunWritesReport(t *testing.T) {
 	out := t.TempDir()
 	t.Setenv("P2P_LAB_OUT", out)
 	t.Setenv("P2P_LAB_INFER_SOCKET", "")
-	t.Chdir(d) // restored after the test, so later tests keep their relative testdata paths
+	// t.Chdir restores the working directory when the test ends, so later tests keep their relative testdata paths
+	// and Windows can delete the temp tree afterwards (a process may not remove its own current directory there).
+	t.Chdir(d)
 	if err := Run("scan"); err != nil {
 		t.Fatal(err)
 	}

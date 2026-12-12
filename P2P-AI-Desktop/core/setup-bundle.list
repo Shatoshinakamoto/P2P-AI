@@ -7,6 +7,7 @@
 644 P2P-AI-Gateways/Go/cmd/federation-hub/main_test.go
 644 P2P-AI-Gateways/Go/cmd/gateway/main.go
 644 P2P-AI-Gateways/Go/cmd/p2p-accounts/main.go
+644 P2P-AI-Gateways/Go/cmd/p2p-backupcrypt/main.go
 644 P2P-AI-Gateways/Go/ext/ext.go
 644 P2P-AI-Gateways/Go/ext/ext_test.go
 644 P2P-AI-Gateways/Go/gatewayrun/run.go
@@ -14,6 +15,7 @@
 644 P2P-AI-Gateways/Go/go.sum
 644 P2P-AI-Gateways/Go/internal/accounts/accounts_test.go
 644 P2P-AI-Gateways/Go/internal/accounts/config.go
+644 P2P-AI-Gateways/Go/internal/accounts/contribute_test.go
 644 P2P-AI-Gateways/Go/internal/accounts/hub.go
 644 P2P-AI-Gateways/Go/internal/accounts/hub_test.go
 644 P2P-AI-Gateways/Go/internal/accounts/limiter_bound_test.go
@@ -32,6 +34,8 @@
 644 P2P-AI-Gateways/Go/internal/accounts/tokens.go
 644 P2P-AI-Gateways/Go/internal/accounts/totp.go
 644 P2P-AI-Gateways/Go/internal/accounts/webauthn.go
+644 P2P-AI-Gateways/Go/internal/backupcrypt/backupcrypt.go
+644 P2P-AI-Gateways/Go/internal/backupcrypt/backupcrypt_test.go
 644 P2P-AI-Gateways/Go/internal/contextpool/build.go
 644 P2P-AI-Gateways/Go/internal/contextpool/contextpool_test.go
 644 P2P-AI-Gateways/Go/internal/contextpool/deps.go
@@ -158,6 +162,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/context_pool_summaries.go
 644 P2P-AI-Gateways/Go/internal/gateway/context_pool_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/context_pool_tools.go
+644 P2P-AI-Gateways/Go/internal/gateway/contributor_accounts.go
+644 P2P-AI-Gateways/Go/internal/gateway/contributor_accounts_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/coord_federation.go
 644 P2P-AI-Gateways/Go/internal/gateway/coord_federation_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/coord_queues.go
@@ -166,6 +172,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/coord_queues_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/core.go
 644 P2P-AI-Gateways/Go/internal/gateway/credits.go
+644 P2P-AI-Gateways/Go/internal/gateway/credits_shared.go
 644 P2P-AI-Gateways/Go/internal/gateway/credits_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/desktop_commander_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/desktop_commander_tools_test.go
@@ -259,7 +266,11 @@
 644 P2P-AI-Gateways/Go/internal/gateway/gateway_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/git_read_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/git_read_tools_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/head_driver.go
+644 P2P-AI-Gateways/Go/internal/gateway/head_driver_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/host_runner_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/job_artifacts.go
+644 P2P-AI-Gateways/Go/internal/gateway/job_artifacts_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/key_issuer.go
 644 P2P-AI-Gateways/Go/internal/gateway/key_issuer_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/kv_cache_test.go
@@ -362,6 +373,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/node_busy_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_embed.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_embed_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/node_enrol.go
+644 P2P-AI-Gateways/Go/internal/gateway/node_enrol_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_limits_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_model_engine.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_model_engine_test.go
@@ -424,6 +437,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/py_quick_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/quality_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/quality_tools_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/reach_mode.go
+644 P2P-AI-Gateways/Go/internal/gateway/reach_mode_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_relay_offer.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_rendezvous.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_rendezvous_test.go
@@ -488,13 +503,19 @@
 644 P2P-AI-Gateways/Go/internal/gateway/sharded_pipelines_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_admin.go
+644 P2P-AI-Gateways/Go/internal/gateway/shared_attached_vram_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/shared_files.go
+644 P2P-AI-Gateways/Go/internal/gateway/shared_files_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_leases.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_modes_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/shared_node_sessions.go
+644 P2P-AI-Gateways/Go/internal/gateway/shared_node_sessions_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_nodes.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_nodes_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_registry.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_relay.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_relay_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/shared_relay_trace_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_sched.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_sched_redis_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_sched_test.go
@@ -544,6 +565,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/upstream_load.go
 644 P2P-AI-Gateways/Go/internal/gateway/upstream_load_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/usage_models_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/versions.go
+644 P2P-AI-Gateways/Go/internal/gateway/versions_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/windows_backends_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/windows_copies_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/windows_only_tools_test.go
@@ -561,6 +584,7 @@
 644 P2P-AI-Gateways/Go/internal/licence/licence.go
 644 P2P-AI-Gateways/Go/internal/licence/licence_test.go
 644 P2P-AI-Gateways/Go/internal/licence/or_accepted_test.go
+644 P2P-AI-Gateways/Go/internal/sharedindex/sharedindex.go
 644 P2P-AI-Gateways/Go/internal/syncfabric/board.go
 644 P2P-AI-Gateways/Go/internal/syncfabric/board_checked.go
 644 P2P-AI-Gateways/Go/internal/syncfabric/board_checked_test.go
@@ -576,6 +600,7 @@
 644 P2P-AI-Gateways/Go/internal/uploads/documents_fuzz_test.go
 644 P2P-AI-Gateways/Go/internal/uploads/documents_test.go
 644 P2P-AI-Gateways/Go/internal/uploads/manager.go
+644 P2P-AI-Gateways/Go/internal/uploads/manager_shared_test.go
 644 P2P-AI-Gateways/Go/internal/uploads/manager_test.go
 644 P2P-AI-Gateways/Go/internal/uploads/policy.go
 644 P2P-AI-Nodes/Go/.gitignore
@@ -683,6 +708,8 @@
 644 P2P-AI-Nodes/Go/internal/node/config.go
 644 P2P-AI-Nodes/Go/internal/node/config_paths_test.go
 644 P2P-AI-Nodes/Go/internal/node/config_tls_test.go
+644 P2P-AI-Nodes/Go/internal/node/contributor_proof.go
+644 P2P-AI-Nodes/Go/internal/node/contributor_proof_test.go
 644 P2P-AI-Nodes/Go/internal/node/cpu_sampler.go
 644 P2P-AI-Nodes/Go/internal/node/cpu_sampler_test.go
 644 P2P-AI-Nodes/Go/internal/node/cpu_sampler_windows_test.go
@@ -787,6 +814,10 @@
 644 P2P-AI-Nodes/Go/internal/node/pull_quota_test.go
 644 P2P-AI-Nodes/Go/internal/node/reach_client.go
 644 P2P-AI-Nodes/Go/internal/node/reach_client_test.go
+644 P2P-AI-Nodes/Go/internal/node/reach_mode.go
+644 P2P-AI-Nodes/Go/internal/node/reach_mode_test.go
+644 P2P-AI-Nodes/Go/internal/node/readings.go
+644 P2P-AI-Nodes/Go/internal/node/readings_test.go
 644 P2P-AI-Nodes/Go/internal/node/role.go
 644 P2P-AI-Nodes/Go/internal/node/role_test.go
 644 P2P-AI-Nodes/Go/internal/node/run_hold_test.go
@@ -861,6 +892,8 @@
 644 P2P-AI-Nodes/Go/internal/reach/dial.go
 644 P2P-AI-Nodes/Go/internal/reach/keys.go
 644 P2P-AI-Nodes/Go/internal/reach/natcheck.go
+644 P2P-AI-Nodes/Go/internal/reach/netscope.go
+644 P2P-AI-Nodes/Go/internal/reach/netscope_test.go
 644 P2P-AI-Nodes/Go/internal/reach/portmap.go
 644 P2P-AI-Nodes/Go/internal/reach/portmap_test.go
 644 P2P-AI-Nodes/Go/internal/reach/punch.go
@@ -1077,6 +1110,7 @@
 644 P2P-AI-Web/TypeScript/src/lib/http.ts
 644 P2P-AI-Web/TypeScript/src/lib/licence-detect.ts
 644 P2P-AI-Web/TypeScript/src/lib/licence.ts
+644 P2P-AI-Web/TypeScript/src/lib/log.ts
 644 P2P-AI-Web/TypeScript/src/lib/mfa.ts
 644 P2P-AI-Web/TypeScript/src/lib/network-view.ts
 644 P2P-AI-Web/TypeScript/src/lib/network.ts
@@ -1111,6 +1145,7 @@
 644 P2P-AI-Web/TypeScript/tests/unit/gateway-credentials.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/gateway-licence-body.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/licence-detect.test.ts
+644 P2P-AI-Web/TypeScript/tests/unit/log.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/mfa.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/network-view.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/passkeys.test.ts
