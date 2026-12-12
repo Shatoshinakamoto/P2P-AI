@@ -6,6 +6,7 @@
 //	GET  /admin, /admin/app.js, /admin/app.css  the page (strict CSP, no inline code)
 //	GET  /v1/admin/jobs                         recent jobs (all replicas with shared state), newest first
 //	GET  /v1/admin/audit, /v1/admin/usage/history   audit trail and hourly usage (admin_observe.go)
+//	GET  /v1/admin/usage/summary   month totals, daily totals and the tokens-saved ledger (usage_summary.go)
 //	GET  /v1/admin/config/schema                every GATEWAY_* setting (type, range) + presets
 //	POST /v1/admin/config/validate              run the gateway's own config rules on a
 //	                                            proposed setting set; nothing is applied. With
@@ -166,6 +167,22 @@ func (g *Gateway) adminUIRoute(w http.ResponseWriter, r *http.Request, ip string
 			hours = n
 		}
 		return true, ok(w, g.usageHistoryView(hours))
+	case m == "GET" && p == "/v1/admin/usage/summary":
+		// B4 (usage_summary.go): month totals, a year of daily totals and the tokens-saved ledger for the desktop
+		// app's Usage page. SECURITY: admin or observe key (second check, defence in depth); counts only (CWE-200);
+		// days is an allow-listed range (CWE-20).
+		if _, e := g.auth(ip, r, true); e != nil {
+			return true, e
+		}
+		days := usageSummaryDays
+		if v := r.URL.Query().Get("days"); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 1 || n > usageDays {
+				return true, newErr(400, "days must be 1..366", "invalid_request")
+			}
+			days = n
+		}
+		return true, ok(w, g.usageSummary(days))
 	case m == "GET" && p == "/v1/admin/agents/runs":
 		// Every key's agent runs for the operator (desktop app G-5). The per-key route
 		// GET /v1/agents/runs lists only the caller's own runs, so an admin could not see them.
@@ -438,6 +455,7 @@ var configSchema = []configSetting{
 	{"AGENT_TOOL_SHORTLIST", "agents", "integer", "8", fp(0), fp(32), nil, "Most tools an agent run offers per step to a model below 8 billion parameters: the tools already used, suggest_tools, then the best matches for the task. 0 offers all tools. The run's tool policy is unchanged."},
 	{"RUN_AFFINITY", "agents", "bool", "true", nil, nil, nil, "Agent runs prefer the node that served their previous step while it is free, so the prompt prefix stays cached. Ordering only."},
 	{"EDIT_LINT", "agents", "bool", "true", nil, nil, nil, "After replace_in_file or apply_patch wrote a file, run the read-only checker for its type and return its findings with the edit. Runs only where EXEC allows the caller's key."},
+	{"TOOL_OUTPUT_REDUCERS", "agents", "list", "off", nil, nil, nil, "Shorten what run_tests, run_command, run_python and git_status return to the model in agent runs: off, all, or a list of go_test, pytest, git_status, build_log, dedup. Passing-test, progress and repeated lines go; every error and failure line stays."},
 	{"AGENT_WRITE_GUARD", "agents", "bool", "true", nil, nil, nil, "For write_file calls of agent runs: write line breaks that arrived as backslash-n as real line breaks when the file type proves it, answer a Python or Go file that cannot parse instead of writing it, and return the checker's findings with the write. Acts before the approval prompt."},
 	{"AUTOPILOT", "experimental", "bool", "false", nil, nil, nil, "EXPERIMENTAL Autopilot missions: the gateway runs the owner's acceptance checks in the sandbox and starts agent runs whose writes wait for approval. Needs AGENT_RUNS, WORKSPACE_TOOLS and EXEC, the owner's toggle and an explicit start."},
 	{"AUTOPILOT_MODEL_SIZES", "experimental", "string", "", nil, nil, nil, "Optional model sizes in billions of parameters, name=size pairs separated by commas (qwen3-coder:30b=30,my-tune=7). Autopilot sizes its attempt budget by it: models up to 7B get more attempts (up to 9) and 3 doubling retries, larger ones 3 attempts and 1 doubling. Without an entry the size is read from the model name (7b, 14b); an unknown size counts as large."},
@@ -498,6 +516,8 @@ var configSchema = []configSetting{
 	{"RUN_MAX_REQUEST_BYTES", "agents", "integer", "12582912", fp(65536), fp(33554432), nil, "Largest POST /v1/runs body."},
 	{"RUN_MAX_RESULT_BYTES", "agents", "integer", "25165824", fp(1048576), fp(67108864), nil, "Largest result a peer may return for a run it was sent."},
 	{"RUN_MAX_CONCURRENT", "agents", "integer", "4", fp(1), fp(64), nil, "Runs in flight gateway-wide."},
+	// B2 client dialects (api_dialects.go): Anthropic Messages and OpenAI Responses on the chat path.
+	{"API_DIALECTS", "network", "list", "anthropic,responses", nil, nil, nil, "Extra chat API dialects: anthropic (POST /v1/messages) and/or responses (POST /v1/responses), or none. Same keys, limits and caps as /v1/chat/completions."},
 	// ADR-063 offline security labs (labs.go): sandbox-only pentests of the caller's own code, no network.
 	{"OFFLINE_LAB", "agents", "enum", "off", nil, nil, []string{"off", "on"}, "POST /v1/labs: sandbox-only pentests of your own code in a no-network lab runner. Needs EXEC on."},
 	{"OFFLINE_LAB_ENGINES", "agents", "list", "native", nil, nil, nil, "Lab engines allowed: native and/or artex (comma-separated)."},

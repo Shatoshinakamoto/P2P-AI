@@ -1,3 +1,137 @@
+## 2026-12-12 - Recorded-capture replica for the offline lab (B5, part 1)
+
+### Added
+- `internal/labreplica` and `p2plab replica`: a HAR recording of the person's own web app is served on loopback,
+  from memory, so dynamic lab tools have a target without running the app. It keeps one origin, matches exact
+  method, path, query and body, replays recorded sequences in order, and answers everything else with a fixed 404.
+  `--summary` lists the covered endpoints with parameter names only
+  ([features/recorded-capture-replica.md](features/recorded-capture-replica.md), [commands/p2plab.md](commands/p2plab.md)).
+- `scripts/lab_replica_e2e.py` (+ `lab_replica_e2e_browser.mjs`): Chromium records a live local app, then the
+  replica serves it inside `unshare -rn` and the same page renders with no network
+  ([commands/lab-replica-e2e.md](commands/lab-replica-e2e.md)).
+
+### Security
+- Request headers and cookies in the HAR are never read; `Set-Cookie` values become `REDACTED`; only allow-listed
+  response headers without CR/LF are replayed; other sites in the capture are never impersonated; loopback-only
+  listening is enforced before the file is read ([SECURITY-LOG](SECURITY-LOG.md)).
+
+### Not yet
+- The lab does not start the replica by itself, and dynamic catalogue tools are still `planned`. Both come with the
+  REA engine (B5b), after the ARTEX engine PR 720 merges.
+
+## 2026-12-12 - Usage page, tokens-saved ledger and Coding agents page (B4)
+
+### Added
+- Go gateway: `GET /v1/admin/usage/summary[?days=1..366]` (admin and observe keys) returns this month's prompt and
+  completion tokens over every key, up to 366 UTC daily totals (kept with the hourly history and saved in
+  `GATEWAY_ADMIN_HISTORY_FILE` as `days`), and the tokens-saved ledger: tokens NEXUS nodes reported saving plus the
+  tool output the B3 reducers kept out of agent runs, with the top ten keys
+  ([features/usage-page.md](features/usage-page.md), [api/gateway.md](api/gateway.md)).
+- `GET /v1/usage` adds `tool_output_bytes_saved` and `tool_output_tokens_saved_est` for a key whose agent runs were
+  shortened this month.
+- Desktop app **Usage** page (gateway and both roles): KPI tiles, a year-long daily heatmap with a screen-reader
+  table, the week's top models and keys, and the tokens-saved panel. Counted in tokens, never money. Cached prompt
+  tokens show "not measured".
+- Desktop app **Coding agents** page (every role): points Claude Code (Anthropic Messages) and Codex CLI (OpenAI
+  Responses) on this computer at a P2P-AI gateway. It writes a Claude Code `--settings` file, a Codex profile file
+  and the launchers `p2p-claude` / `p2p-codex`, with the model, effort (off, low, medium, high) and context window.
+  It can make a "coding agents" key on this setup's gateway or take a pasted key. The person's own
+  `~/.claude/settings.json` and `~/.codex/config.toml` are untouched ([features/coding-agents.md](features/coding-agents.md)).
+- `TestAgentCLIsThroughGateway`: real Claude Code 2.1.346 and Codex CLI 0.177.3, configured by the desktop core, answer
+  through a test gateway (opt-in via `P2P_AGENT_CLI_BIN` and `P2P_AGENT_CONFIG_BIN`).
+
+### Changed
+- Desktop core `keys.rs`: key creation is shared with the Coding agents page (`create_secret`, `secret_ok`); the API
+  keys page behaves the same.
+
+### Security
+- The agents' key lives only in an owner-only key file; agent files hold its path; no command returns it. Every value
+  written into a command or config is allow-listed in Rust. The setup's private CA is trusted only for its own
+  gateway address. The app refuses to overwrite a Codex profile it did not write ([SECURITY-LOG](SECURITY-LOG.md)).
+
+## 2026-12-12 - Tool-output reducers for agent runs (B3, opt-in)
+
+### Added
+- `GATEWAY_TOOL_OUTPUT_REDUCERS` (default `off`; `all` or a list of `go_test`, `pytest`, `git_status`, `build_log`,
+  `dedup`): in agent runs the model reads a shortened copy of what `run_tests`, `run_command`, `run_python` and
+  `git_status` return. Passing-test, progress and repeated lines are dropped, every error and failure line is kept,
+  and a fail-safe sends the original when one would be lost
+  ([features/tool-output-reducers.md](features/tool-output-reducers.md)).
+- Results that were shortened carry `output_reduced` (reducers, lines before/after, a fixed note). The run object
+  has `reduced_tool_bytes`; `tool.completed` events have `reduced_bytes` and, when the fail-safe stepped in,
+  `reduce_fallback` ([features/agent-runs.md](features/agent-runs.md)).
+- A corpus of real tool output (17 fixtures: go test, pytest, unittest, cargo, node:test, make + gcc, git status,
+  grep, a log-writing program) in `internal/gateway/testdata/reducers`, the gate test `TestToolReducerCorpus`, and
+  `scripts/tool_reducer_bench.py` (`capture`, `tokens`)
+  ([commands/tool-reducer-bench.md](commands/tool-reducer-bench.md)). Gate met: 56.1% fewer o200k_base tokens,
+  every hand-labelled failure line kept.
+
+### Security
+- The reducers only drop lines and never shorten the output of data commands (`cat`, `grep`, scripts) beyond exact
+  repeats. A fuzz test checks that they never invent text, and a faulty-reducer test checks the fail-safe
+  ([SECURITY-LOG](SECURITY-LOG.md)).
+
+## 2026-12-12 - Gateway API dialects: Anthropic Messages and OpenAI Responses (B2, EXPERIMENTAL)
+
+### Added
+- `POST /v1/messages` and `POST /v1/messages/count_tokens` (Anthropic Messages) and `POST /v1/responses` (OpenAI
+  Responses) on the Go gateway's chat path, so Claude Code, Codex CLI and the vendor SDKs can use the network
+  directly: text, tool use and tool results, reasoning, structured output (Responses), and each dialect's own
+  streaming events ([features/gateway-api-dialects.md](features/gateway-api-dialects.md),
+  [api/gateway.md](api/gateway.md)).
+- `GATEWAY_API_DIALECTS` (default `anthropic,responses`, or `none`), listed in the admin settings schema.
+- Conformance test with the official `anthropic` and `openai` Python SDKs
+  (`internal/gateway/api_dialects_sdk_test.go`, `testdata/dialects/sdk_check.py`; skipped unless
+  `P2P_DIALECT_SDK_PYTHON` is set).
+
+### Changed
+- The test mock node streams tool calls in their own chunk, as Ollama does.
+
+### Security
+- The dialects reuse the chat route's auth, rate limits, validators and caps; server-side resources are refused,
+  server/built-in tool declarations are left out and counted (`X-P2P-Tools-Dropped`), no state is stored, error
+  text echoes only allow-listed type names ([SECURITY-LOG](SECURITY-LOG.md)).
+
+## 2026-12-12 - Offline lab tool catalogue, explained tool selection and toolbox image (ADR-063, EXPERIMENTAL)
+
+### Added
+- Lab tool catalogue ([files/pentest-tools-catalog.md](files/pentest-tools-catalog.md)): 29 security tools with kind,
+  phase, languages/ecosystems/IaC/protocols, CWE and OWASP ids, cost, licence, approval and (for 8 runnable tools)
+  fixed argv and parser; embedded in `p2plab` and validated at every start.
+- Target profiler and selector: `p2plab plan` prints which tools would run on a target and why; every scan report
+  now has a "Tool plan" table and `tool_errors` ([commands/p2plab.md](commands/p2plab.md),
+  [features/offline-security-lab.md](features/offline-security-lab.md) section 2.1). `p2plab catalog` prints the
+  catalogue. New variables `P2P_LAB_MAX_COST`, `P2P_LAB_SEMGREP_RULES`, `P2P_LAB_TRIVY_CACHE`.
+- The project's own semgrep rule pack, 14 rules for Python, JavaScript/TypeScript and Go
+  ([files/lab-semgrep-rules.md](files/lab-semgrep-rules.md)).
+- Toolbox image `deploy/Dockerfile.sandbox.lab-toolbox-debian13`: semgrep 1.189.0, bandit 1.9.4, gosec v2.30.0 + Go
+  1.27.5, gitleaks v8.30.1, flawfinder, shellcheck, checksec; pinned by `deploy/requirements/sandbox-lab-toolbox.txt`,
+  `deploy/lab/gotools` and the APT snapshot ([files/lab-toolbox-requirements.md](files/lab-toolbox-requirements.md),
+  `deploy/lab/NOTICE.md`). Compose picks it with `P2P_LAB_DOCKERFILE` + `P2P_LAB_IMAGE`.
+- `scripts/offline_lab_e2e.py --offline` (no-network run, fails on tool errors) and `--require-tools`; checks all three
+  report files for the planted secret and the target path ([commands/offline-lab-e2e.md](commands/offline-lab-e2e.md)).
+- `scripts/licence_review.py` covers the toolbox lock and the Go tools module (tools-only modules are listed through
+  their `tool` directives).
+
+### Changed
+- External tools are chosen from the catalogue instead of "whatever is on PATH", run with a fresh minimal environment
+  and a private HOME/TMPDIR, and their results are health-checked.
+- gosec runs without `-quiet` and only when `go` is present, with `GOPROXY=off`, `GOTOOLCHAIN=local`.
+- `Finding.secret` is now written to `findings.json`.
+
+### Fixed
+- semgrep in the lab used `--config auto`, which needs the Semgrep Registry; with no network it could never run. It
+  now uses the local rule pack with `--metrics off`.
+- gosec without the `go` command (the lab-debian12 image) printed an empty result, so Go code looked clean; it is now
+  skipped with a reason, and load errors are tool errors.
+- `findings.json` kept secret values (the built-in secret rules' matching line, bandit's quoted password) and
+  absolute paths from tool messages; all three report files are now redacted ([SECURITY-LOG](SECURITY-LOG.md)).
+
+### Security
+- gitleaks build dependency rardecode/v2 raised to v2.2.0 (GO-2025-4020), with mholt/archives v0.1.5; govulncheck
+  shows no vulnerabilities in the gosec and gitleaks builds. mcp 1.29.0 and wcmatch 8.5.2 (pinned by semgrep) are
+  accepted risk ([SECURITY-LOG](SECURITY-LOG.md)).
+
 ## 2026-12-12 - `internal/agent` leaf slice: tool-argument checks and helpers (ADR-051 R-3, PRC-F-28d1)
 
 ### Changed

@@ -278,6 +278,7 @@ Two services:
 | Key | Type | Default | Allowed | Required | Description | Security |
 |---|---|---|---|---|---|---|
 | `P2P_LAB_IMAGE` | image | `p2p-ai/sandbox:lab-debian12` | an image name, best with `@sha256:` | no | the lab runner's image | pin by digest in production (CIS Docker 4.2) |
+| `P2P_LAB_DOCKERFILE` | path | `deploy/Dockerfile.sandbox.lab-debian12` | `deploy/Dockerfile.sandbox.lab-debian12` or `deploy/Dockerfile.sandbox.lab-toolbox-debian13` | no | which Dockerfile builds the lab runner image; the toolbox one adds the catalogue's static tools (semgrep, bandit, gosec + Go, gitleaks, flawfinder, shellcheck, checksec). Set `P2P_LAB_IMAGE` to a matching tag (`p2p-ai/sandbox:lab-toolbox-debian13`) (added 2026-12-12) | both images have the same no-network hardening; the toolbox is larger, every tool in it is hash- or snapshot-pinned (docs/files/lab-toolbox-requirements.md) |
 | `P2P_LAB_IMAGE_DIGEST` | digest | empty | `sha256:` and 64 hex | no | the digest the runner reports | lets the gateway check the tool claims (CWE-345) |
 | `P2P_LAB_ENGINES` | list | `native` | `native`, `artex` (comma list) | no | engines this runner may use; the gateway's own allow-list caps it | ARTEX opt-in, arm's-length |
 | `P2P_LAB_INFER_MODEL` | model tag | first of `P2P_NODE_MODELS` | one model tag, no comma, no `//` | no | the model the broker answers with | a single local model only (CWE-20) |
@@ -662,6 +663,7 @@ computers needs a TLS front end (deploy/gateway's `web-tls`), which this overlay
 | `GATEWAY_OFFLINE_LAB_PUBLIC` | bool | `0` | `0`, `1` | no | let public-network peers run labs (still container-only, no egress) | keep `0` unless you serve a public network |
 | `GATEWAY_OFFLINE_LAB_MAX_WALL_S` | integer | `1800` | 1 and up | no | per-lab wall-clock cap | CWE-400, CWE-770 |
 | `GATEWAY_OFFLINE_LAB_PER_KEY_DAY` | integer | `10` | 1 and up | no | labs per key per day | CWE-770 |
+| `GATEWAY_API_DIALECTS` | list | `anthropic,responses` (not set by `compose.yml`; set it in `gateway-settings.env`) | `anthropic`, `responses`, or `none` | no | extra chat dialects `/v1/messages` and `/v1/responses` ([features/gateway-api-dialects.md](../features/gateway-api-dialects.md)) | same keys and limits as `/v1/chat/completions`; `none` keeps the API surface minimal (NIST CM-7) |
 | `GATEWAY_NET_ALLOWED_HOSTS`, `GATEWAY_SHELL_SESSIONS`, `GATEWAY_ORCHESTRATION_TOOLS`, `GATEWAY_RUN_PROBE` (`on`), `GATEWAY_LOG_FORMAT` (`json`), `GATEWAY_ACCESS_LOG` (`true`) | various | as shown | see [gateway-compose.md](gateway-compose.md) | optional | same meaning as for the peer gateway | logging stays on (NIST AU-2) |
 
 Fixed in `compose.yml` (not settable): TLS files `/tls/tls.crt` and `/tls/tls.key`; the three `*_FILE` secrets;
