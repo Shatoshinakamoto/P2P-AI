@@ -1918,3 +1918,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_015704Z_gateway_730613a,2026-12-09T01:57:04Z,gateway,730613a,claude/project-thread-j7pi3z,cloud container,pass,1,0,0,Offline lab: gateway /v1/labs + config schema
 2026-12-12_120405Z_gateway_48189ae,2026-12-12T12:04:05Z,gateway,48189ae,,cloud container,pass,13,0,0,Embodied network: gateway full suite + node embodied packages
 2026-12-12_120717Z_embodied-interop_48189ae,2026-12-12T12:07:17Z,embodied-interop,48189ae,,cloud container,pass,,,,Rust nexus-embodb pack-verify accepts the Go commons' skills-only subset
+2026-12-12_123635Z_gateway_1735f04,2026-12-12T12:36:35Z,gateway,1735f04,,cloud container,pass,10,0,4,Gateway Go package after Windows-only test fixes
