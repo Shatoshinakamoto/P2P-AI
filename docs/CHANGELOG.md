@@ -1,3 +1,17 @@
+## 2026-12-12 - Desktop "Contribute this computer" and `p2pnode --contributor` (PRC-B-31 follow-up)
+
+### Added
+- Desktop app Account page: opt-in **Contribute this computer** panel (bind, show nodes and score, unbind) for the
+  built-in Go node; sign-in with scope `contribute` held in memory only and signed out after each action.
+- `p2pnode --config F --contributor bind|status|unbind [--contributor-peer PEER]` (token on stdin, one JSON line out).
+- `scripts/contributor_desktop_e2e.py`: real account service + gateway + `p2pnode` (23 checks).
+
+### Fixed
+- The gateway's node attachment port now serves the contributor's own routes (`/v1/contributor/challenge|nodes|score`,
+  never the admin ones) through the main API pipeline; a node's `gateway_url` is that port, so before this a node
+  could not reach them (404, found by the new e2e script).
+- Docs: [features/contributor-accounts.md](features/contributor-accounts.md) 4.1, [features/desktop-account-sign-in.md](features/desktop-account-sign-in.md).
+
 ## 2026-12-12 - Account service email verification (opt-in)
 
 ### Added

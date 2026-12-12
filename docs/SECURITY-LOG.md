@@ -1,3 +1,20 @@
+## 2026-12-12 — Desktop contributor binding; contributor routes on the node port
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-214, CWE-522, CWE-613, CWE-400 addressed by design)
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** `P2P-AI-Desktop/core/src/contributor.rs`, `app/src-tauri/src/account_cmds.rs`, `app/src/pages/Account.tsx`,
+  `P2P-AI-Nodes/Go/internal/node/contributor_bind.go`, `cmd/p2pnode/main.go`, gateway `node_attach.go`, `contributor_accounts.go`
+- **What changed:** the desktop binds its built-in node through `p2pnode --contributor`; the account token goes over
+  stdin only, the node signs with its existing key (the app never reads it, no key is ever created), and the
+  `contribute` sign-in is kept in memory and signed out after each action. The node checks the challenge's gateway id
+  against its `node.json`. The gateway node port passes only the contributor's own routes to the main API handler,
+  which applies the same lock-out, per-IP limit and account-token checks; admin routes stay off that port.
+- **Why it is secure now:** least privilege and short-lived scoped tokens (NIST AC-6, AC-12, IA-2(1)), no secrets on
+  argv or in logs (CWE-214, CWE-532), bounded child output and time (CWE-400), deny-by-default routing (AC-3).
+- **Verification:** `scripts/contributor_desktop_e2e.py` 23/23 (HistoryTest/runs/2026-12-12_141343Z_contributor-e2e_aa93421),
+  gateway race tests (…_141400Z_gateway_aa93421), node tests (…_141454Z_node-go_aa93421), desktop core 5/5,
+  UI smoke 80/80, Tauri cargo check (…_141504Z/_141511Z/_141551Z).
+
 ## 2026-12-12 — Account service email verification (opt-in)
 - **Type:** hardening (new opt-in feature, off by default)
 - **CVE / CWE / advisory:** none (addresses CWE-93, CWE-117, CWE-256, CWE-319, CWE-330, CWE-352, CWE-532, CWE-640,
