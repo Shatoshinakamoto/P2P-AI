@@ -607,6 +607,8 @@ var configSchema = []configSetting{
 	{"REACH_SERVE_TURN_LEND_ALLOW", "discovery", "list", "", nil, nil, nil, "Lend only to nodes whose public address is in these CIDR prefixes. Empty = any node."},
 	{"REACH_SERVE_TURN_PEERS", "discovery", "enum", "off", nil, nil, []string{"off", "on"}, "Accept nodes' own TURN relayed addresses without running TURN here (always on with TURN)."},
 	{"REACH_SERVE_TURN_PEER_ALLOW", "discovery", "list", "", nil, nil, nil, "Accept nodes' TURN relayed addresses only in these CIDR prefixes. Empty = any public address."},
+	// PRC-B-38 (reach_mode.go): the one reach mode switch; a ceiling that only turns reach settings off.
+	{"REACH_MODE", "discovery", "enum", "auto", nil, nil, []string{"auto", "public", "off"}, "Reach mode: auto uses the reach settings as configured; public turns off the connectivity agent and the advert's relays (reached at its own address only); off also turns off LAN discovery, the offered relay and the rendezvous."},
 	{"REACH_RELAY_OFFER", "discovery", "enum", "off", nil, nil, []string{"off", "on"}, "Volunteer relay: carry the relay traffic of gateways behind NAT on its own port (needs a public address or a forwarded TCP+UDP port). Its pinned URL is logged."},
 	{"REACH_RELAY_LISTEN", "discovery", "string", ":8444", nil, nil, nil, "TCP (relay) and UDP (STUN) address of the volunteer relay; its own port."},
 	{"REACH_RELAY_NAME", "discovery", "string", "", nil, nil, nil, "This relay's public host name or public IP address; the certificate names it."},

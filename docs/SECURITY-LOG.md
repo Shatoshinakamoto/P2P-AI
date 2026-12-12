@@ -20,6 +20,40 @@
   `go test ./internal/node ./cmd/p2pnode` in P2P-AI-Nodes/Go. No new dependency (go.mod unchanged). HistoryTest run
   folders listed in [features/contributor-accounts.md](features/contributor-accounts.md) section 8.
 
+## 2026-12-12 — Reach mode switch: one ceiling over NAT-traversal features (PRC-B-38)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-441, CWE-636, CWE-1188, CWE-200, CWE-532, CWE-79
+- **Severity:** n/a (new opt-in control; no vulnerability fixed)
+- **Affected:** Go gateway (`reach_mode.go`, `config.go`, `admin_ui.go`, `reach_stats.go`, `server.go`), Go node
+  (`internal/node/reach_mode.go`, `config.go`, `discovery.go`, `upstreams.go`), reach dialer (`internal/reach/netscope.go`,
+  `punch.go`, `cmd/p2preach/relaycmds.go`), desktop (`connectivity.rs`, `reach_ops.rs`, `Connectivity.tsx`)
+- **What changed:** `GATEWAY_REACH_MODE` and node.json `reach_mode` (auto | public | off) turn the relay tunnel, punching,
+  TURN, router mapping, advertised relays and (off) LAN discovery, the offered relay and the rendezvous off in one place.
+  Unknown words fail closed. The mode never turns anything on; `auto` keeps the old behaviour. Turned-off settings are
+  logged and reported by name only. Dialer log lines gain `net=lan|wan` (no addresses).
+- **Why it is secure now:** least functionality with a single, auditable switch (NIST CM-7, SC-7), allow-listed
+  configuration (NIST CM-6), audit of what the switch changed (NIST AU-12), no address disclosure (CWE-532).
+- **Verification:** gateway `go test ./internal/gateway` (incl. `TestReachMode*`), node `go test ./internal/node
+  ./internal/reach ./cmd/p2preach`, desktop `cargo test` and `ui-smoke.mjs`; HistoryTest runs listed in the PRC-B-38 row
+  of `docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md`.
+## 2026-12-12 — codex-linux: owner opt-in for an installed Codex CLI, checked every call
+- **Type:** hardening (new opt-in, off by default)
+- **CVE / CWE / advisory:** CVE-2026-87766 (bubblewrap, bundled copy refused); CWE-426, CWE-732, CWE-88, CWE-59, CWE-400
+- **Severity:** n/a (off unless `P2P_SANDBOX_CODEX_CLI` is set)
+- **Affected:** `P2P-AI-Nodes/codexbox-linux/src/{cli.rs,main.rs,linux.rs,probe.rs}`, `P2P-AI-Nodes/Go/cmd/p2psandbox/main.go`
+- **What changed:** the helper can hand Codex's sandbox stage to an installed Codex CLI. The CLI path comes only from
+  the runner's configuration as a leading owner option (CWE-88); it must be absolute, named `codex`, owned by root or
+  the runner's user and not group/other-writable (CWE-426, CWE-732), outside the workspace, answer `codex --version`
+  (empty environment, 10 s, 4 KiB) inside the tested range, and have no bundled bubblewrap beside it (npm ships one:
+  CVE-2026-87766). Any failure uses the pinned stage; the probe and runner log say why. The helper still builds the
+  restricted profile, limits and bubblewrap choice, so only the stage program changes.
+- **Why it is secure now:** fail-safe default to the pinned, scanned stage (NIST SA-10, SI-7, CM-14); same end-to-end
+  probe as the pinned stage before the runner serves (NIST CA-7). Accepted risk: the installed CLI is not built or
+  scanned by us; its stage interface is internal to Codex, hence the narrow tested range.
+- **Verification:** [2026-12-12_125014Z_codexbox-linux_0aac111](../HistoryTest/runs/2026-12-12_125014Z_codexbox-linux_0aac111/RUN.md),
+  [2026-12-12_125015Z_codexbox-linux_0aac111](../HistoryTest/runs/2026-12-12_125015Z_codexbox-linux_0aac111/RUN.md) (e2e 7/7),
+  [2026-12-12_125028Z_node-go_0aac111](../HistoryTest/runs/2026-12-12_125028Z_node-go_0aac111/RUN.md), all pass.
+
 ## 2026-12-12 — Embodied network: verified pack commons, deny-by-default remote-hands scopes, receipt log verifier
 - **Type:** hardening (new opt-in features, off by default)
 - **CVE / CWE / advisory:** none (controls for CWE-20, CWE-59, CWE-117, CWE-200, CWE-294, CWE-345, CWE-347, CWE-359, CWE-367, CWE-400, CWE-436, CWE-532, CWE-613, CWE-636, CWE-639, CWE-732, CWE-770; OWASP LLM06)

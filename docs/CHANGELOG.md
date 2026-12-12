@@ -15,6 +15,52 @@
 - `GATEWAY_CREDITS` now works with `GATEWAY_REDIS_URL`: the ledger is shared by replicas in Redis
   (`credits_shared.go`); `GATEWAY_CREDITS_FILE` is refused together with Redis.
 
+## 2026-12-12 - Reach mode switch and LAN paths in link statistics (PRC-B-38)
+
+### Added
+- Gateway: `GATEWAY_REACH_MODE` = `auto` (default, unchanged behaviour) | `public` | `off`, a ceiling that only turns reach
+  settings off (`reach_mode.go`); in the admin settings schema, so the desktop Gateway settings page offers it; one start
+  log line names what it turned off; `GET /v1/admin/reach/stats` gains `mode` and `mode_off` (names only).
+- Go node: node.json `reach_mode` (same three words); drops reach blocks (main and upstreams, also `upstreams_file`),
+  refuses a relay-name `gateway_url`, skips relay-only adverts in discovery, and `off` also stops LAN discovery.
+- Reach dialer: `net=lan|wan` at the end of `p2preach dial outcome=ok ...` and `reach dial kind=punch ... outcome=ok`
+  lines (`internal/reach/netscope.go`); fixed words, never addresses.
+- Desktop: per-link **LAN (direct, QUIC / TLS over TCP)** badge; Connectivity page shows the gateway's reach mode and the
+  settings it turned off.
+- Docs: [features/reach-mode.md](features/reach-mode.md); nat-traversal-design 4.9, desktop-app, native-reach,
+  lan-discovery, commands/p2preach updated.
+
+## 2026-12-12 - Windows lab test fix and API docs gaps from the PC run
+
+### Fixed
+- Gateway `TestPlacementFiltersByTrust` closes the plan journal like its sibling tests, so Windows can delete the temp
+  dir (PC re-run `HistoryTest/runs/2026-12-12_130429Z_gateway_032ccd4`, 20/20 cleanup failures).
+- Node `internal/lab` `TestRunWritesReport` uses `t.Chdir`, so the working directory is restored and Windows can delete
+  the temp tree (PC run `HistoryTest/runs/2026-12-12_124356Z_node_b2e46d6`, 5/5 cleanup failures).
+- `docs/api/gateway.md`: documented `GET /v1/admin/recommend` and the seven embodied commons routes
+  (`check_api_docs` 6 missing -> 0; PC run `2026-12-12_124344Z_docs_b2e46d6`). The 10 Windows-only gateway test
+  failures from the same PC run (`2026-12-12_123859Z_gateway_b2e46d6`) are fixed by PR 721.
+
+## 2026-12-12 - codex-linux: installed Codex CLI opt-in (ADR-039 choice O10 B)
+
+### Added
+- `p2p-codexbox-linux --codex-cli PATH` and runner setting `P2P_SANDBOX_CODEX_CLI`: run Codex's sandbox stage from
+  the owner's installed Codex CLI ("your Codex install (not pinned)") instead of the pinned helper. The helper keeps
+  every other control and re-checks the CLI on each call (owner and mode, not in the workspace, `codex --version` in
+  the tested range 0.177.x, no bundled bubblewrap beside it); when a check fails the pinned stage runs. The probe
+  reports `confinement.stage`. See [features/codex-linux-sandbox.md](features/codex-linux-sandbox.md) §4a.
+- Runs: [helper unit + clippy](../HistoryTest/runs/2026-12-12_125014Z_codexbox-linux_0aac111/RUN.md),
+  [non-root e2e 7/7](../HistoryTest/runs/2026-12-12_125015Z_codexbox-linux_0aac111/RUN.md),
+  [Go node + real helper](../HistoryTest/runs/2026-12-12_125028Z_node-go_0aac111/RUN.md), all pass.
+
+## 2026-12-12 - Windows-only gateway test fixes (PC local-ci red on main)
+
+### Fixed
+- Gateway Go tests that failed only on the Windows PC run (main's `local-ci/test-all` was red at step 2 since
+  2026-12-07): file-mode checks in the connectors, coord queues, schedules, settings shares, channels, embodied
+  commons and chat memory tests now skip on Windows (no Unix mode bits there; Go reports 0666), and the connector
+  catalog tests put the temp secret path into JSON with forward slashes (a `C:\Users\...` path made an invalid
+  `\U` escape). Product code is unchanged.
 ## 2026-12-12 - Opt-in JSON logs in the Rust, Python, TypeScript and C++ nodes and the web app (PRC-B-17, PRC-B-18)
 
 ### Added
