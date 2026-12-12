@@ -1997,3 +1997,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_141504Z_desktop-core_aa93421,2026-12-12T14:15:04Z,desktop-core,aa93421,,cloud container,pass,,,,Desktop core contributor module tests
 2026-12-12_141511Z_desktop-ui-smoke_aa93421,2026-12-12T14:15:11Z,desktop-ui-smoke,aa93421,,cloud container,pass,,,,Desktop UI smoke with contributor panel
 2026-12-12_141551Z_desktop-tauri_aa93421,2026-12-12T14:15:51Z,desktop-tauri,aa93421,,cloud container,pass,,,,Tauri shell cargo check with contributor commands
+2026-12-12_141817Z_gateway_08d93c5,2026-12-12T14:18:17Z,gateway,08d93c5,,cloud container,pass,1,0,0,Post-merge gateway contributor + node attach tests
