@@ -1968,3 +1968,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_131828Z_node-go_d65d36d,2026-12-12T13:18:28Z,node-go,d65d36d,,cloud container,pass,2,0,0,Go node unit tests incl. contributor proof
 2026-12-12_132224Z_gateway_bf3bc4f,2026-12-12T13:22:24Z,gateway,bf3bc4f,,cloud container,pass,10,0,4,Gateway module suite after merging main into the contributor-accounts work
 2026-12-12_132500Z_gateway_bd38f02,2026-12-12T13:25:00Z,gateway,bd38f02,,cloud container,pass,11,0,5,Go gateway full suite after PRC-B-11 run-output artifacts
+2026-12-12_132812Z_gateway_8f3a91e,2026-12-12T13:28:12Z,gateway,8f3a91e,,cloud container,pass,11,0,5,Go gateway full suite after merging main into batch-3 work
