@@ -506,6 +506,11 @@ type Config struct {
 	// served on the chat path (api_dialects.go): anthropic = POST /v1/messages (+ /count_tokens), responses =
 	// POST /v1/responses. Same auth, rate limits and caps as /v1/chat/completions; a dialect not listed is 404.
 	APIDialects []string
+	// ToolOutputReducers (GATEWAY_TOOL_OUTPUT_REDUCERS, default off; "all" or a list of go_test, pytest,
+	// git_status, build_log, dedup) shortens what run_tests, run_command, run_python and git_status hand back to the
+	// model in agent runs (tool_output_reducers.go): passing-test, progress and repeated lines go, every error and
+	// failure line stays (a fail-safe sends the original when one would be lost). Changes only what the model reads.
+	ToolOutputReducers []string
 	// NetTools (GATEWAY_NET_TOOLS: "off" default, "admin" or "all") turns on the internet tools
 	// (net_tools.go, docs/features/web-fetch.md): web_fetch asks an approved node's web runner for
 	// one public page. "admin" = admin keys only, "all" = every key. Needs GATEWAY_NODE_LISTEN and
@@ -1394,6 +1399,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	if v := splitList(strings.ToLower(g("API_DIALECTS", ""))); len(v) > 0 {
 		c.APIDialects = v
 	}
+	c.ToolOutputReducers = parseToolReducers(g("TOOL_OUTPUT_REDUCERS", "off"))
 	switch strings.ToLower(g("OFFLINE_LAB_PUBLIC", "false")) {
 	case "1", "true", "yes", "on":
 		c.OfflineLabPublic = true
@@ -2030,6 +2036,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validDialectConfig(c); err != nil {
+		return err
+	}
+	if err := validToolReducerConfig(c); err != nil {
 		return err
 	}
 	if err := validNetConfig(c); err != nil {

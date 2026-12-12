@@ -1,3 +1,25 @@
+## 2026-12-12 - Tool-output reducers for agent runs (B3, opt-in)
+
+### Added
+- `GATEWAY_TOOL_OUTPUT_REDUCERS` (default `off`; `all` or a list of `go_test`, `pytest`, `git_status`, `build_log`,
+  `dedup`): in agent runs the model reads a shortened copy of what `run_tests`, `run_command`, `run_python` and
+  `git_status` return. Passing-test, progress and repeated lines are dropped, every error and failure line is kept,
+  and a fail-safe sends the original when one would be lost
+  ([features/tool-output-reducers.md](features/tool-output-reducers.md)).
+- Results that were shortened carry `output_reduced` (reducers, lines before/after, a fixed note). The run object
+  has `reduced_tool_bytes`; `tool.completed` events have `reduced_bytes` and, when the fail-safe stepped in,
+  `reduce_fallback` ([features/agent-runs.md](features/agent-runs.md)).
+- A corpus of real tool output (17 fixtures: go test, pytest, unittest, cargo, node:test, make + gcc, git status,
+  grep, a log-writing program) in `internal/gateway/testdata/reducers`, the gate test `TestToolReducerCorpus`, and
+  `scripts/tool_reducer_bench.py` (`capture`, `tokens`)
+  ([commands/tool-reducer-bench.md](commands/tool-reducer-bench.md)). Gate met: 56.1% fewer o200k_base tokens,
+  every hand-labelled failure line kept.
+
+### Security
+- The reducers only drop lines and never shorten the output of data commands (`cat`, `grep`, scripts) beyond exact
+  repeats. A fuzz test checks that they never invent text, and a faulty-reducer test checks the fail-safe
+  ([SECURITY-LOG](SECURITY-LOG.md)).
+
 ## 2026-12-12 - Gateway API dialects: Anthropic Messages and OpenAI Responses (B2, EXPERIMENTAL)
 
 ### Added

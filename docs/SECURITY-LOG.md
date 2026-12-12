@@ -1,3 +1,26 @@
+## 2026-12-12 — Tool-output reducers for agent runs (opt-in)
+- **Type:** hardening (a new transformation of untrusted tool output, built with its controls)
+- **CVE / CWE / advisory:** none. Controls address CWE-345, CWE-400, CWE-532, CWE-693, CWE-1333; OWASP LLM01.
+- **Severity:** not applicable (no vulnerability fixed); KEV listed: no.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/tool_output_reducers.go` (new), `agent_runs_exec.go`
+  (`agentToolCall` hook), `agent_runs.go` (`reduced_tool_bytes`), `config.go` (`GATEWAY_TOOL_OUTPUT_REDUCERS`),
+  `admin_ui.go` (schema row).
+- **What changed:** with the setting on, the model reads a shortened copy of exec tool output: passing tests,
+  progress and repeated lines are dropped, untracked files are folded by folder, and long non-failure lines are clipped.
+- **Why it is secure now:** a fail-safe sends the original stream whenever a failure line would be lost outside a
+  proven-passing test or a folded file name (CWE-693); reducers only drop lines and add fixed markers, checked by
+  `FuzzToolReducers` (CWE-345); output of programs not on the build/test allow-list, `run_python`, `rerun_failures`,
+  diffs and read tools is never shortened beyond exact repeats, so data the model asked for arrives whole; work is
+  bounded to 30 to 50,000 lines with RE2 patterns only (CWE-400, CWE-1333); the text stays `untrusted: true` (OWASP
+  LLM01); events and the run carry byte counts only (CWE-532); off by default and a typo fails the start (NIST
+  CM-6, CM-7).
+- **Verification:** `go test ./...` in `P2P-AI-Gateways/Go` with the new unit, agent-run and corpus tests; the corpus gate
+  counted with tiktoken 0.14.0 `o200k_base` (56.1% fewer tokens, 0 failure lines lost); `FuzzToolReducers` for
+  45 s. Run folders are linked from [features/tool-output-reducers.md](features/tool-output-reducers.md) section 8.
+  tiktoken 0.14.0 and its dependencies (regex 2026.12.10, requests 2.34.2, urllib3 2.8.0, idna 3.22, certifi
+  2026.11.20, charset-normalizer 3.5.3) were checked against OSV.dev on 2026-12-12: no advisories. They are dev
+  tools only and never shipped.
+
 ## 2026-12-12 — Gateway API dialects: Anthropic Messages and OpenAI Responses
 - **Type:** hardening (new input surface, built with its controls)
 - **CVE / CWE / advisory:** none. Controls address CWE-20, CWE-74, CWE-117, CWE-200, CWE-209, CWE-285, CWE-639,
