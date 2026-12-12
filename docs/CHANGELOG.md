@@ -1,3 +1,8 @@
+## 2026-12-12 - `internal/api` leaf slice: rate limits and lockout (ADR-051 R-3, PRC-F-28c1)
+
+### Changed
+- Moved `TokenBucket`, `RateLimiter`, `AuthFailTracker` and the ADR-053 helpers `evictOldest`/`rateKey` from package gateway to `internal/api/ratelimit.go`; aliases and forwarders stay behind. No behaviour change. New `AuthFailTracker.Sizes()` replaces a test's access to unexported maps.
+
 ## 2026-12-12 - `internal/registry` leaf slice: model catalog, UMD, recommender (ADR-051 R-3, PRC-F-28a1)
 
 ### Changed
