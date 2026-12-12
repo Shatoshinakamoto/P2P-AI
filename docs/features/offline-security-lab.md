@@ -189,5 +189,14 @@ Runs that verified this feature (2026-12-09, commit `730613a`):
 - [runs/2026-12-09_015704Z_gateway_730613a](../../HistoryTest/runs/2026-12-09_015704Z_gateway_730613a) — gateway
   unit tests `internal/gateway` (labs.go intake + attestation verify + settings, config-schema match). **pass**.
 
-The full gateway→node→lab-runner container path (with a real no-network container and live egress canaries) is a
-PC/cloud container run, tracked as a follow-up.
+ARTEX engine increment 1 (2026-12-12, commit `51d839f`):
+
+- [runs/2026-12-12_122111Z_labartex_51d839f](../../HistoryTest/runs/2026-12-12_122111Z_labartex_51d839f) — unit
+  tests `internal/labartex` (broker→OpenAI bridge: translation, token/content clamps, role coercion, streaming
+  rejected, auth gate, loopback-only bind) + `internal/sandbox` (artex-mode advert and job-env injection). **pass**.
+- [runs/2026-12-12_122133Z_node-go_51d839f](../../HistoryTest/runs/2026-12-12_122133Z_node-go_51d839f) — nodes
+  `go build ./...` for GOOS linux/windows/darwin. **pass**.
+
+The full gateway→node→lab-runner container path (with a real no-network container and live egress canaries), and the
+ARTEX image + server orchestration + full e2e, are PC/cloud container runs tracked as follow-ups. ARTEX end-to-end is
+**not** verified yet.
