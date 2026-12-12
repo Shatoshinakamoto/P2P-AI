@@ -1753,6 +1753,33 @@ which never compiled and was removed; see [MASTER-TODO.md](docs/MASTER-TODO.md) 
 | Control proto | `protocol/control/proto/p2p/v1/control.proto` | Control-plane schema; compiles and passes `buf lint` and `buf breaking` ([proto-lint](docs/commands/proto-lint.md)) |
 | Web app | `P2P-AI-Web/TypeScript/` | User-facing website and admin pages |
 
+#### Gateway package seams (ADR-051 R-3, in progress 2026-12-12)
+
+The gateway is one Go package (`internal/gateway`, 255 non-test files). R-3 splits it along trust lines. It is done
+one leaf package per commit, with forwarding aliases left behind so other work keeps compiling.
+
+| Package | Status | Holds | Allowed imports |
+|---|---|---|---|
+| `internal/sched` | built | until-solved-index ladder maths (`ladder_index.go`) | standard library only |
+| `internal/federation` | built (leaf slice) | nested-hub limits, `hub_path` check, request chain, id pattern (`nested.go`) | standard library only |
+| `internal/master` | built (leaf slice) | signed opt-in, released-profile verifier, master origin constants (`owner.go`) | standard library only |
+| `internal/registry` | not built (PRC-F-28a) | `Registry`, `Node`, `routeSnapshot`, reputation | none |
+| `internal/attach` | not built (PRC-F-28b) | `node_attach`, heartbeats, streams | `registry`, `sched` |
+| `internal/api` | not built (PRC-F-28c) | `api_*` endpoints, auth, rate limits | `sched`, `attach` |
+| `internal/agent` | not built (PRC-F-28d) | `agent_runs*`, tools, missions | `api` |
+
+**Trust-line rule** (checked by `TestImportBoundaries` in `internal/gateway/import_boundary_test.go`, which parses the
+imports of every sub-package): `sched` and `registry` import nothing of the gateway; `api` and `attach` never import
+`master` or `federation` (nor `agent`); `federation` never imports `api`, `attach`, `agent` or
+`master`; no sub-package imports package `gateway` (that would be a cycle). The public binary therefore cannot reach
+master-only code by construction (NIST AC-6, SC-3; CWE-1057).
+
+**Why the rest is blocked.** A decl-level analysis (2026-12-12) shows that 250 of 255 files reference `Server`,
+`Registry`, `Node` or `Config` (all in `core.go` / `server.go`). Only code that does not touch them can move first:
+that is what the three packages above hold. The next step is to move `Node`, `Registry` and `Config` into `registry`
+(exporting their unexported fields behind accessors, R-1 already removed the outside lock sites), after which `attach`,
+`api` and `agent` can move without a cycle. Remaining cost is the field renames across the package, not new logic.
+
 #### Key Design Decisions
 
 The full list is in [DECISIONS.md](docs/DECISIONS.md) (one copy for the whole repository since 2026-11-08).
@@ -3408,6 +3435,7 @@ when a node is busy.
 * **Status:** Proposed 2026-12-03 (Pass 6). Nothing is built. Design: [brainstorm/17-restructure-registry-snapshot-and-packages.md](docs/brainstorm/17-restructure-registry-snapshot-and-packages.md).
 * **Status update 2026-12-08:** D38 groundwork built: `BenchmarkRank1024` and the R-1 guard as a ratchet test.
 * **Status update 2026-12-08 (later, owner choice "Registry restructure (ADR-051)"):** R-1 built (41 direct sites -> 0, `Reg.View`, hard grep guard); R-2 built opt-in (`GATEWAY_ROUTE_SNAPSHOT=on`, `route_snapshot.go`; the lease "CAS" is `AcquireKV`'s live re-check); RS-1 built (public `ext` + `gatewayrun` packages); RS-2 built in P2P-AI-Private (PR 32, `master/gateway` pins this repository's gateway). R-3 and R-4 are not built ([features/gateway-extensions.md](docs/features/gateway-extensions.md)).
+* **Status update 2026-12-12 (R-3 started, incremental):** three leaf sub-packages exist under `P2P-AI-Gateways/Go/internal/`: `sched` (until-solved-index ladder maths), `federation` (nested-hub limits, hub_path check, request chain, id pattern) and `master` (signed opt-in builder, released-profile verifier, master origin constants). Each is a pure move (`git mv`, then export) with forwarding aliases in package gateway (`sched_forward.go`, `federation_forward.go`, wrappers in `master_owner.go`), so no caller changed and behaviour is identical. `import_boundary_test.go` enforces the trust-line import rule. `registry`, `attach`, `api` and `agent` are NOT built: they need the `Server`/`Registry`/`Node` types (core.go) moved first, because 250 of 255 files reference them. Residual plan and measurements: [architecture.md](docs/architecture.md) "Gateway package seams (R-3)". Tracked as PRC-F-28a..d in [page F](docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md).
 
 #### Context
 
@@ -26367,7 +26395,7 @@ Three ADR-051 steps, built 2026-12-08 (owner choice that day: "Registry restruct
   RS-2) imports the public gateway module at a pinned commit, registers extra routes and read-only hooks, and runs the
   same gateway. The public binary registers nothing.
 
-R-3 (moving the gateway into sub-packages) and R-4 are not built.
+R-3 (moving the gateway into sub-packages) is started (leaf packages `sched`, `federation`, `master`, see [architecture.md](docs/architecture.md)); R-4 is not built.
 
 ### 2. How it works
 
@@ -26454,7 +26482,7 @@ None added (Go standard library: `sync/atomic.Pointer`, `regexp`).
   load more acquires lose the race and fall to the next candidate (each costs one short locked check).
 - Snapshot rebuild is O(nodes + residents) under the lock, at most once per interval.
 - Extension handlers run with the gateway's privileges in the same process: only compile in code you trust.
-- R-3 (sub-packages) is not built, so `ext` cannot reach gateway internals beyond the events and the caller.
+- R-3 is only partly built (three leaf packages), so `ext` still cannot reach gateway internals beyond the events and the caller.
 
 ### 7. Troubleshooting
 
@@ -91379,15 +91407,17 @@ Code built in this pass: one (A7, `setup.sh` / entrypoint `P2P_NODE_CONCURRENCY_
 - [x] PRC-F-11 (BUILD) Cancellation from the caller over the network. Built 2026-12-12: cancel from the caller wired end to end: `stage_head_main.cpp` (SIGINT/SIGTERM during a session, serve `P2PHEAD1 CANCEL` or EOF on stdin through a bounded watcher thread, exit 3) into `StageHead` and the sealed Cancel over the existing mTLS session; `test_mtls.cpp` 25b cancels through `run_stage_worker` over mTLS (`test_mtls` 407/407, ctest 21/21, [run](HistoryTest/runs/2026-12-12_141005Z_cpp-distributed_0000000)). Not run: the binary itself (needs llama.cpp and a model); Windows watcher branch not compiled; the gateway-to-caller HTTP leg is not part of the C++ runtime.
 
 #### Agentic IDE (line 290, row stays open)
-- [ ] PRC-F-12 (BUILD, P2P-AI-IDE) I6 extensions.
-- [ ] PRC-F-13 (BUILD, P2P-AI-IDE) I7 TandemForge engine.
-- [ ] PRC-F-14 (BUILD, P2P-AI-IDE) The VS Code extension side track.
+- [x] PRC-F-12 (BUILD, P2P-AI-IDE) I6 extensions. Built (already, before 2026-12-12) in P2P-AI-IDE I6; remaining live Open VSX install/webview check is PC (IDE ROADMAP I8g).
+- [x] PRC-F-13 (BUILD, P2P-AI-IDE) I7 TandemForge engine. Built (already) in P2P-AI-IDE I7; remaining TandemForge real-model run is PC (IDE ROADMAP).
+- [x] PRC-F-14 (BUILD, P2P-AI-IDE) The VS Code extension side track. Built (already) in P2P-AI-IDE; remaining VSCodium run is PC (IDE ROADMAP I8g).
 
 #### NEXUS Engine network runtime (line 296)
 The row text was stale: E4 (Nexus stage worker) and E5 (gateway `engine`) were built 2026-12-07, E9a to E9c too ([features/nexus-network-runtime-plan.md](docs/features/nexus-network-runtime-plan.md)).
 - [ ] PRC-F-15 (BUILD) E0b: advert fields `offers` and `tls_pin_sha256` in the IDE, TandemForge and Nexus parsers, shared vectors.
-- [ ] PRC-F-16 (BUILD) E6: P2P-AI core crate and setup pages shared as packages; NEXUS Desktop "P2P-AI Network" pages (needs the X3 and X5 choices, OWNER).
-- [ ] PRC-F-17 (BUILD) E7: NEXUS Desktop gateway and both roles, all 15 pages, sidecar binaries in the installers.
+- [x] PRC-F-16 (BUILD) E6: P2P-AI core crate and setup pages shared as packages; NEXUS Desktop "P2P-AI Network" pages (needs the X3 and X5 choices, OWNER). Built 2026-12-12 in nexus-engine (231337a5, 9e75f44c): reuses nexus-p2p-core; NEXUS Desktop "P2P-AI Network" workspace; X3 = shared code with Go sidecars, X5 = option A separate workspace, decided under the owner's auto-decide rule. Shared page package cut in P2P-AI is PRC-F-16a.
+- [ ] PRC-F-16a (BUILD) Shared page package cut in P2P-AI (its pages are tied to Tauri; NEXUS pages are native today).
+- [x] PRC-F-17 (BUILD) E7: NEXUS Desktop gateway and both roles, all 15 pages, sidecar binaries in the installers. Built 2026-12-12 in nexus-engine (231337a5..74e0b66f): role switch Node/Both/Gateway and all 15 pages over /v1/nexus/p2p/control/*; claude-ui 475 pass. Screen check in the real shell + signed installers with sidecars are PC (PRC-F-17a).
+- [ ] PRC-F-17a (PC) NEXUS Desktop P2P-AI Network screen check in the real shell and signed installers with sidecars.
 - [ ] PRC-F-18 (BUILD, PC) E8: dynamic re-slicing between sessions, more than two stages, two machines (S4).
 - [ ] PRC-F-19 (BUILD) E9d: shared `.nxu` training (X4 choice, OWNER).
 - [ ] PRC-F-20 (BUILD) E10: Nexus swarm protocol, gateway swarm grants, `nexus-swarm` engine, MoE expert slices across nodes.
@@ -91395,14 +91425,21 @@ The row text was stale: E4 (Nexus stage worker) and E5 (gateway `engine`) were b
 - [ ] PRC-F-22 (OWNER) Upstream asks U1 to U3 in nexus-engine.
 
 #### Multi-Upstream Go nodes and Dev-Orchestrators (line 297)
-- [ ] PRC-F-23 (BUILD, P2P-AI-IDE) M7: IDE Dev-Orchestrator (sidecar, slot board, sandbox pages).
-- [ ] PRC-F-24 (BUILD, P2P-AI-IDE) IDE Routing pages.
-- [ ] PRC-F-25 (BUILD, P2P-AI-IDE) M8 macOS sandbox in the IDE and M12 IDE Codex runner.
+- [x] PRC-F-23 (BUILD, P2P-AI-IDE) M7: IDE Dev-Orchestrator (sidecar, slot board, sandbox pages). Built 2026-12-12 in P2P-AI-IDE: core/src/dev_orch.rs + Tauri devorch_* + DevOrchView (opt-in), commits b7ffa4d..0075284; core 235 pass, tauri check clean; live gateway run is PC.
+- [x] PRC-F-24 (BUILD, P2P-AI-IDE) IDE Routing pages. Built 2026-12-12 in P2P-AI-IDE: core/src/routing_pages.rs + Tauri routing_pages_* + RoutingPagesView (opt-in), 7721de9..0075284; live gateway run is PC.
+- [x] PRC-F-25 (BUILD, P2P-AI-IDE) M8 macOS sandbox in the IDE and M12 IDE Codex runner. Built 2026-12-12 in P2P-AI-IDE: core/src/codexbox.rs (macOS Seatbelt profile + runner, Linux codexbox) + Tauri codexbox_* + CodexboxPanel; Mac run is HW (PRC-F-25a), Windows sidecar launch is PRC-F-25b.
+- [ ] PRC-F-25a (HW) Live run of the IDE macOS sandbox and Codex runner on a Mac.
+- [ ] PRC-F-25b (BUILD) Windows sidecar launch for the IDE Dev-Orchestrator.
 - [ ] PRC-F-26 (HW) `codex-macos` backend (needs a Mac).
 - [ ] PRC-F-27 (PC) One full PC local-ci pass of the merged M-work.
 
 #### A7 (line 360) closed by PRC-F-00. Registry restructure (line 364)
 - [ ] PRC-F-28 (BUILD) R-3: split the gateway package along trust lines (`registry`, `sched`, `attach`, `api`, `agent`, `federation`, `master`) (ADR-051).
+  Progress 2026-12-12: `sched`, `federation` and `master` leaf packages built (pure moves, forwarding aliases, `import_boundary_test.go` trust-line test; see [architecture.md](docs/architecture.md)). Four packages remain, blocked on moving `Node`/`Registry`/`Config` out of `core.go` first:
+- [ ] PRC-F-28a (BUILD) R-3: `internal/registry` (`Registry`, `Node`, `Config`, `routeSnapshot`, reputation; export fields behind accessors).
+- [ ] PRC-F-28b (BUILD) R-3: `internal/attach` (`node_attach`, heartbeats, streams) on top of `registry` and `sched`.
+- [ ] PRC-F-28c (BUILD) R-3: `internal/api` (`api_*` endpoints, auth, rate limits).
+- [ ] PRC-F-28d (BUILD) R-3: `internal/agent` (`agent_runs*`, tools, missions); then grow `federation` and `master` from leaf slices to the full hub/member and grant code.
 - [ ] PRC-F-29 (BUILD) R-4: a node `jobstream` type owns the ADR-048 changes (ADR-051).
 
 ### docs/production-readiness.md

@@ -1357,14 +1357,14 @@ func (h *fedHub) dispatch(ctx context.Context, n *Node, body Map, j *job) (*http
 	// hub's user pseudonym. SECURITY: refuse before queueing when forwarding would loop or pass
 	// four hubs (CWE-835).
 	chain := fedChainFrom(ctx)
-	if loops(chain.path, h.hubID) {
+	if loops(chain.Path, h.hubID) {
 		return errResponse(503, "request would loop between federation hubs"), nil
 	}
-	path := append(slices.Clone(chain.path), h.hubID)
+	path := append(slices.Clone(chain.Path), h.hubID)
 	user := h.pseudonym(j.Owner)
-	if chain.user != "" {
+	if chain.User != "" {
 		// One upstream user stays one user here (per-user slot limits), still pseudonymous.
-		user = h.pseudonym("fed\x00" + chain.user)
+		user = h.pseudonym("fed\x00" + chain.User)
 	}
 	reqID := j.ID + "." + randHex(4)
 	infer := Map{"request_id": reqID, "model": model, "messages": msgs, "min_trust": lvl.String(), "stream": false,

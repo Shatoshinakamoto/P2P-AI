@@ -160,6 +160,15 @@
   Re-check at every semgrep bump. Follow-up: the other images still build with Go 1.27.4 (golang:1.27.4 pins in 30+
   Dockerfiles); moving them to 1.27.5 is a separate change.
 
+## 2026-12-12 - Import-boundary test for the gateway sub-packages (ADR-051 R-3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-1057 (data access outside the intended layer); NIST AC-6, SC-3
+- **Severity:** not a vulnerability fix; no CVSS/EPSS; KEV: no
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/import_boundary_test.go`, `internal/sched`, `internal/federation`, `internal/master`
+- **What changed:** a Go test parses the imports of every sub-package and fails if a leaf imports anything of the gateway, if `api`/`attach` import `master`/`federation`, or if any sub-package imports package `gateway`.
+- **Why it is secure now:** the public binary cannot grow a path to master-only code unnoticed (least privilege by construction, ADR-051 item 3). Not a compliance claim.
+- **Verification:** `cd P2P-AI-Gateways/Go && go test ./internal/gateway -run TestImportBoundaries|TestSubPackages` and the full suite (HistoryTest run linked in the CHANGELOG commit).
+
 ## 2026-12-12 — Running-job failover bounded by trust, digest and move cap (PRC-E-26, PRC-F-06)
 - **Type:** hardening (availability), opt-in
 - **CVE / CWE / advisory:** none; controls for CWE-284, CWE-494, CWE-400, CWE-754, CWE-345, CWE-200, CWE-636

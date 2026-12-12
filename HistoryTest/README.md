@@ -157,6 +157,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-12-12 15:46:14 | gateway-agent-clis | `64761af` | invalid | [INVALID (The recorder's --env flag only writes environment.md lines; it does not set environment variables, so P2P_AGENT_CLI_BIN was unset and TestAgentCLIsThroughGateway SKIPPED. The real CLIs did no](runs/2026-12-12_154614Z_gateway-agent-clis_64761af/RUN.md) |
 | 2026-12-12 15:45:52 | desktop-core | `64761af` | pass | [Desktop core cargo test with the B4 usage and agents modules](runs/2026-12-12_154552Z_desktop-core_64761af/RUN.md) |
 | 2026-12-12 15:42:44 | gateway | `64761af` | pass | [Go gateway full test suite with the B4 usage summary and tokens-saved ledger](runs/2026-12-12_154244Z_gateway_64761af/RUN.md) |
+| 2026-12-12 15:18:48 | gateway | `c701fbb` | pass | [Gateway suite after R-3 steps 1-3 (sched, federation, master leaf packages, import-boundary test)](runs/2026-12-12_151848Z_gateway_c701fbb/RUN.md) |
 | 2026-12-12 14:57:13 | gateway-reducers-fuzz | `18edd1d` | pass | [FuzzToolReducers for 45 s](runs/2026-12-12_145713Z_gateway-reducers-fuzz_18edd1d/RUN.md) |
 | 2026-12-12 14:57:07 | gateway-reducers-tokens | `18edd1d` | pass | [Tool-output reducer corpus counted with a real tokenizer (o200k_base)](runs/2026-12-12_145707Z_gateway-reducers-tokens_18edd1d/RUN.md) |
 | 2026-12-12 14:56:58 | gateway-reducers | `18edd1d` | pass | [Tool-output reducers: unit, agent-run and corpus gate tests](runs/2026-12-12_145658Z_gateway-reducers_18edd1d/RUN.md) |
