@@ -7,6 +7,26 @@
   (`check_api_docs` 6 missing -> 0; PC run `2026-12-12_124344Z_docs_b2e46d6`). The 10 Windows-only gateway test
   failures from the same PC run (`2026-12-12_123859Z_gateway_b2e46d6`) are fixed by PR 721.
 
+## 2026-12-12 - codex-linux: installed Codex CLI opt-in (ADR-039 choice O10 B)
+
+### Added
+- `p2p-codexbox-linux --codex-cli PATH` and runner setting `P2P_SANDBOX_CODEX_CLI`: run Codex's sandbox stage from
+  the owner's installed Codex CLI ("your Codex install (not pinned)") instead of the pinned helper. The helper keeps
+  every other control and re-checks the CLI on each call (owner and mode, not in the workspace, `codex --version` in
+  the tested range 0.177.x, no bundled bubblewrap beside it); when a check fails the pinned stage runs. The probe
+  reports `confinement.stage`. See [features/codex-linux-sandbox.md](features/codex-linux-sandbox.md) §4a.
+- Runs: [helper unit + clippy](../HistoryTest/runs/2026-12-12_125014Z_codexbox-linux_0aac111/RUN.md),
+  [non-root e2e 7/7](../HistoryTest/runs/2026-12-12_125015Z_codexbox-linux_0aac111/RUN.md),
+  [Go node + real helper](../HistoryTest/runs/2026-12-12_125028Z_node-go_0aac111/RUN.md), all pass.
+
+## 2026-12-12 - Windows-only gateway test fixes (PC local-ci red on main)
+
+### Fixed
+- Gateway Go tests that failed only on the Windows PC run (main's `local-ci/test-all` was red at step 2 since
+  2026-12-07): file-mode checks in the connectors, coord queues, schedules, settings shares, channels, embodied
+  commons and chat memory tests now skip on Windows (no Unix mode bits there; Go reports 0666), and the connector
+  catalog tests put the temp secret path into JSON with forward slashes (a `C:\Users\...` path made an invalid
+  `\U` escape). Product code is unchanged.
 ## 2026-12-12 - Opt-in JSON logs in the Rust, Python, TypeScript and C++ nodes and the web app (PRC-B-17, PRC-B-18)
 
 ### Added

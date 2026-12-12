@@ -1,3 +1,21 @@
+## 2026-12-12 — codex-linux: owner opt-in for an installed Codex CLI, checked every call
+- **Type:** hardening (new opt-in, off by default)
+- **CVE / CWE / advisory:** CVE-2026-87766 (bubblewrap, bundled copy refused); CWE-426, CWE-732, CWE-88, CWE-59, CWE-400
+- **Severity:** n/a (off unless `P2P_SANDBOX_CODEX_CLI` is set)
+- **Affected:** `P2P-AI-Nodes/codexbox-linux/src/{cli.rs,main.rs,linux.rs,probe.rs}`, `P2P-AI-Nodes/Go/cmd/p2psandbox/main.go`
+- **What changed:** the helper can hand Codex's sandbox stage to an installed Codex CLI. The CLI path comes only from
+  the runner's configuration as a leading owner option (CWE-88); it must be absolute, named `codex`, owned by root or
+  the runner's user and not group/other-writable (CWE-426, CWE-732), outside the workspace, answer `codex --version`
+  (empty environment, 10 s, 4 KiB) inside the tested range, and have no bundled bubblewrap beside it (npm ships one:
+  CVE-2026-87766). Any failure uses the pinned stage; the probe and runner log say why. The helper still builds the
+  restricted profile, limits and bubblewrap choice, so only the stage program changes.
+- **Why it is secure now:** fail-safe default to the pinned, scanned stage (NIST SA-10, SI-7, CM-14); same end-to-end
+  probe as the pinned stage before the runner serves (NIST CA-7). Accepted risk: the installed CLI is not built or
+  scanned by us; its stage interface is internal to Codex, hence the narrow tested range.
+- **Verification:** [2026-12-12_125014Z_codexbox-linux_0aac111](../HistoryTest/runs/2026-12-12_125014Z_codexbox-linux_0aac111/RUN.md),
+  [2026-12-12_125015Z_codexbox-linux_0aac111](../HistoryTest/runs/2026-12-12_125015Z_codexbox-linux_0aac111/RUN.md) (e2e 7/7),
+  [2026-12-12_125028Z_node-go_0aac111](../HistoryTest/runs/2026-12-12_125028Z_node-go_0aac111/RUN.md), all pass.
+
 ## 2026-12-12 — Embodied network: verified pack commons, deny-by-default remote-hands scopes, receipt log verifier
 - **Type:** hardening (new opt-in features, off by default)
 - **CVE / CWE / advisory:** none (controls for CWE-20, CWE-59, CWE-117, CWE-200, CWE-294, CWE-345, CWE-347, CWE-359, CWE-367, CWE-400, CWE-436, CWE-532, CWE-613, CWE-636, CWE-639, CWE-732, CWE-770; OWASP LLM06)
