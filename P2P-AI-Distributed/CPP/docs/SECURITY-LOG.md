@@ -1,4 +1,12 @@
 # Security Log
+## 2026-12-12 -- Model TOCTOU closed (same open file), compressed activations negotiated and bounded
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-367 (TOCTOU), CWE-409 / CWE-770 (decompression bomb, resource limits), CWE-345.
+- **Severity:** not scored (local-attacker race; compression is off by default).
+- **Affected:** `verified_model.cpp`, `gguf_inference.cpp`, `ggml_stage.cpp`, `stage_protocol.cpp`, `framing.hpp`.
+- **What changed:** hash, parse and load use one open file; frame type 13 only after the tail's signed Ack announces it, decompression capped at the largest legal activation body, signature covers the frame type.
+- **Why it is secure now:** the swap-between-hash-and-load race is closed for rename/replace; compression is deny-by-default and bounded. In-place rewrite by a writer is detected best effort only (accepted risk, THREAT-MODEL.md).
+- **Verification:** `ctest` in a Release build, 21 of 21 passed on 2026-12-12 (Linux, g++, llama.cpp not built). No HistoryTest run folder was archived in this session.
 ## 2026-11-23 -- Session slots: several sessions per tail worker
 - See the root docs/SECURITY-LOG.md entry "Sharded inference session slots (rank 10)" (KV isolation per slot, CWE-226/CWE-200; atomic plan replay check, CWE-294/CWE-362; bounded slots and memory check, CWE-770; no accept while busy, CWE-400).
 

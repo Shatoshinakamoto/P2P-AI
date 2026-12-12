@@ -1,5 +1,9 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+### Added (2026-12-12, PRC-D-02/03/04/06)
+- `verified_model.hpp/.cpp`: model opened once, hashed from the open descriptor, loaded via `stable_path()` or `read_at()`; `validate_gguf_for_inference` has a `VerifiedModelFile` overload and `GgufInferenceEngine::load`, `GgmlStageExecutor::load` and `ggml_stage_layer_count` use it (CWE-367). Test `verified_model_toctou`.
+- `cluster_runtime.hpp/.cpp`: `build_cluster_execution_plan` (cluster_planner to a signed `ExecutionPlan`) and `climb_ladder` (PromptVerifier after every rung, drift blocked by default). Test `cluster_runtime`.
+- Frame type 13 `CompressedActivation`, `StageServerConfig::accept_activation_compression`, `StageHeadConfig::activation_compression`; negotiated through a 9-byte signed Ack, default off, bounded decompression. `framing.hpp` `known_type` now allows 13. Tests: `sharded_inference` (round trip, refusal without announcement, 40 MiB bomb, relabelled type).
 ### Added (2026-11-23, session slots, rank 10)
 - `GgmlStageConfig::sessions` (1-16) and `GgmlStageExecutor::session(i)`: one KV cache per slot, weights once, graph runs serialized. Thread-safe `StageServer::serve_session(ch, compute, &steps)`. `run_stage_worker` with a slot list and `p2p_stage_worker --sessions`. Tests: `mtls_loopback` case 32, real-model slot interleaving in `sharded_inference`. Root docs/CHANGELOG.md, 2026-11-23.
 ### Added (2026-11-17, Qwen3 MoE stages)

@@ -22,8 +22,11 @@ the code and tests already in the repo.
 - [ ] PRC-C-08 (PC) R-051: run the mTLS two-stage head and worker on Windows (today POSIX only, skipped on MinGW) and on two machines.
 - [ ] PRC-C-09 (PC) R-055: Docker run on Linux Docker Engine plus a current green CI run recorded.
 - [ ] PRC-C-10 (PC) R-055: real browser (Playwright) run through the P2P route.
-- [ ] PRC-C-11 (BUILD) R-055: node-execution attribution and stable error-code assertions in the P2P smoke.
-- [ ] PRC-C-12 (BUILD) R-056: verify scanner signatures with cosign in CI.
+- [x] PRC-C-11 (BUILD) R-055: node-execution attribution and stable error-code assertions in the P2P smoke.
+  Built 2026-12-12: deploy/smoke.py: attribution_checks (X-P2P-Job-Id, admin GET /v1/jobs/{id} `schedule.node` must equal the attached node, owner view names no node, unknown model is 404 `model_not_found`) and a stable-code check in the provider-outage path (`no_capacity` or `upstream_error`). `ast.parse` OK; the smoke itself was NOT run (needs the Docker stack). Docker run stays under PRC-C-09.
+- [x] PRC-C-12 (BUILD) R-056: verify scanner signatures with cosign in CI.
+  Built 2026-12-12: nothing new this pass: cosign verification already exists in scripts/ci-install-scanners.sh (trivy archive's Sigstore bundle checked against trivy's release-workflow identity for the pinned tag, cosign itself hash-pinned; since 2026-11-23, wired in .github/workflows/ci-cd.yml). gitleaks publishes no signature, so it stays hash-pinned (accepted risk, docs/features/ci-security-scanning.md). Script not run here.
+- [ ] PRC-C-12b (PC) First green GitHub Actions run with the cosign step (blocked by PRC-A-25, Actions minutes).
 
 ## OWNER-GOALS-2026-12-05.md (closed rows)
 
@@ -34,7 +37,8 @@ the code and tests already in the repo.
 
 ## brainstorm/01 (closed row)
 
-- [ ] PRC-C-17 (BUILD) WIP limits: the "per-node rate" limit named in the row is a limit on request rate, not on slots; confirm it exists or write it (slot caps and `JobLimit` exist in `shared_relay.go`, `orchestrator_slots.go`).
+- [x] PRC-C-17 (BUILD) WIP limits: the "per-node rate" limit named in the row is a limit on request rate, not on slots; confirm it exists or write it (slot caps and `JobLimit` exist in `shared_relay.go`, `orchestrator_slots.go`).
+  Built 2026-12-12: confirmed, no new code. Per-node request rate limit exists: `RateLimiter` in P2P-AI-Nodes/Go/internal/node (config `rate_limit_per_min`, default 60, reported in capabilities limits). `go test ./internal/node -run 'TestRateLimiter|TestLimits|TestLabBrokerRateLimit'` PASS.
 
 ## Left partial (not actually built here, or built elsewhere and unverifiable from this repo)
 

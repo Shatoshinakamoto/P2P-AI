@@ -920,6 +920,7 @@ func (g *Gateway) maintainLoop() {
 			g.attach.slotSweep()            // Dev-Orchestrator slot leases and promotions (orchestrator_slots.go); no-op otherwise
 			g.trainingGrantTick(time.Now()) // ADR-038 E9d training groups (nexus_swarm.go); no-op unless switched on
 			g.Reg.SaveReputation()          // reputation records, when changed (reputation.go)
+			g.replaceExpiredPlans(time.Now().Unix()) // PRC-A-22: re-place auto plans whose lease expired (plan_place.go); no-op without a journal
 			if g.credits != nil {
 				g.credits.save() // credits ledger, when changed (credits.go)
 			}

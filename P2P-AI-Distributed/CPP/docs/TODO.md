@@ -21,11 +21,11 @@
       (`tcp_channel.hpp`/`tcp_channel.cpp` written: Transport abstraction,
       PlainTcpTransport DEV ONLY, `mtls_transport.hpp/cpp` written: OpenSSL TLS 1.3 mTLS) Closed 2026-12-12; remaining work: PRC-D-01.
 - [x] Cluster-aware runtime (cluster_planner.hpp/cpp): 3-way tiers + apex
-      cluster planning, stage placement across clusters Closed 2026-12-12; remaining work: PRC-D-02.
+      cluster planning, stage placement across clusters Closed 2026-12-12; plan path wired 2026-12-12 (`build_cluster_execution_plan` in `cluster_runtime.hpp` emits the signed `ExecutionPlan` the head and worker already authorize; test `cluster_runtime`). Remaining: no gateway process calls it yet (the Go gateway signs plans), PRC-D-02 residual.
 - [x] Compression layer (compression.hpp/cpp): zstd/lz4/no-compression,
-      decompression bomb protection, savings calculation Closed 2026-12-12; remaining work: PRC-D-03.
+      decompression bomb protection, savings calculation Closed 2026-12-12; on the activation path since 2026-12-12 (type 13 `CompressedActivation`, negotiated per session through the signed Ack, default off; tests in `sharded_inference`). Remaining: not measured on a real two-machine link.
 - [x] Prompt verifier (prompt_verifier.hpp/cpp): original prompt vs cluster
-      response drift check as messages climb the ladder Closed 2026-12-12; remaining work: PRC-D-04.
+      response drift check as messages climb the ladder Closed 2026-12-12; called per rung by `climb_ladder` (`cluster_runtime.hpp`, blocks drifted responses, test `cluster_runtime`) since 2026-12-12. Remaining: no network transport between clusters exists yet, so the rungs are callbacks.
 - [ ] Control channel to gateway (Protobuf/gRPC)
 - [x] Local KV-cache ownership per stage (done 2026-11-23 via session slots, `p2p_stage_worker --sessions 1-16`, weights loaded once and one isolated KV cache per slot per stage; verified on RX 7900 XT Vulkan in `HistoryTest/runs/2026-11-23_110642Z_sharded_c685296`, `test_sharded` 156/156 + `test_mtls` 378/378, tail KV 18,874,368 bytes for 2 interleaved slots)
 - [ ] Token streaming, cancellation over network
@@ -53,7 +53,7 @@
 - [x] Real signatures (Ed25519 via libsodium): linked and tested; plans, stage messages and stage Error frames are signed (2026-11-08)
 - [x] Real transport (mTLS 1.3 via OpenSSL): linked and tested (`test_mtls`). Peer identity from the certificate's SPIFFE ID (URI SAN) since 2026-11-08 (`spiffe_id.hpp`). Windows build done 2026-11-23 Closed 2026-12-12; remaining work: PRC-D-01.
 - [x] Replay protection for plans (bounded cache), negative test suite
-- [x] Model digest verification of on-disk weights, resource limits/cgroups: the whole file is hashed before load, and the Docker test's containers have memory and PID caps (2026-11-08). Open: hash and load the same open file (today llama.cpp reopens the path; THREAT-MODEL.md, Accepted Risks) Closed 2026-12-12; remaining work: PRC-D-06.
+- [x] Model digest verification of on-disk weights, resource limits/cgroups: the whole file is hashed before load, and the Docker test's containers have memory and PID caps (2026-11-08). Hash and load the same open file done 2026-12-12 (`verified_model.hpp`: one open descriptor is hashed, then loaded via `/proc/self/fd/N` or `read_at`; test `verified_model_toctou`). Residual: in-place rewrite by a user with write access is only detected best effort (`recheck`); the llama.cpp-gated wiring was not compiled in that session.
 - [x] Fuzzing of decoders: fuzz targets for plans, frames, message bodies, GGUF files, decompression, plan_b64 and trust files, and the stage binaries' command lines, run as ctest replays and with libFuzzer + ASan + UBSan (2026-11-08, features/fuzzing.md). It found a GGUF over-allocation, now fixed.
 
 ## Definition of done (first real prototype) -- all still open

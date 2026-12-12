@@ -380,6 +380,10 @@ Status StageServer::serve_session(Channel& ch, StageCompute* compute, uint64_t* 
   const auto phash = plan_hash(P);
   std::vector<uint8_t> ack_body;
   put_u64(ack_body, sid);
+  // PRC-D-03: negotiation. Ninth byte = 1 announces "I accept CompressedActivation frames this session". Absent
+  // (legacy 8-byte Ack) when disabled. The Ack is signed by the tail, so the head can trust the announcement.
+  const bool compression_on = cfg_.accept_activation_compression;
+  if (compression_on) ack_body.push_back(1);
   if (auto s = ch.send_frame(MsgType::Ack, 0,
                              seal_message(*cfg_.identity, StageDir::TailToHead, MsgType::Ack, sid, 0, phash, ack_body),
                              cfg_.send_timeout_ms);
@@ -403,10 +407,25 @@ Status StageServer::serve_session(Channel& ch, StageCompute* compute, uint64_t* 
       if (!b.ok()) return fail(b.error());
       return Ok();
     }
-    if (f.header.type != MsgType::Activation) return fail(Err(ErrorCode::InvalidTransition, "unexpected type"));
-    auto body = open_message(*cfg_.verifier, head_id, StageDir::HeadToTail, MsgType::Activation, sid,
+    // SECURITY: a compressed frame is accepted only when THIS tail announced it in the signed Ack (CWE-345/CWE-20).
+    const bool is_compressed = f.header.type == MsgType::CompressedActivation;
+    if (f.header.type != MsgType::Activation && !(is_compressed && compression_on))
+      return fail(Err(ErrorCode::InvalidTransition, "unexpected type"));
+    auto body = open_message(*cfg_.verifier, head_id, StageDir::HeadToTail, f.header.type, sid,
                              f.header.sequence, phash, f.payload);
     if (!body.ok()) return fail(body.error());
+    if (is_compressed) {
+      // SECURITY: the signature was verified first, then the output is capped at the largest legal activation
+      // body (header + max_tokens * max_embd floats) so a malicious compressed body cannot balloon (CWE-409,
+      // CWE-770). decode_activation below still checks the exact length and finite floats.
+      CompressionConfig cc;
+      cc.max_decompressed_bytes = static_cast<uint32_t>(
+          12 + static_cast<uint64_t>(cfg_.limits.max_tokens_per_frame) * cfg_.limits.max_embd * 4);
+      CompressionEngine engine;
+      auto raw = engine.decompress(body.value(), cc);
+      if (!raw.ok()) return fail(raw.error());
+      body = std::move(raw.value().data);
+    }
     auto act = decode_activation(body.value(), cfg_.limits);
     if (!act.ok()) return fail(act.error());
     ActivationMsg& a = act.value();
@@ -482,7 +501,15 @@ Status StageHead::open(Channel& ch) {
   auto b = open_message(*cfg_.verifier, cfg_.plan.stages[1].peer_id, StageDir::TailToHead, MsgType::Ack, sid, 0,
                         phash_, f.payload);
   if (!b.ok()) return b.error();
-  if (b.value().size() != 8 || get_u64(b.value().data()) != sid) return Err(ErrorCode::InvalidArgument, "ack body");
+  // 8 bytes (legacy) or 9: the ninth byte announces compressed-activation support and must be exactly 1.
+  if ((b.value().size() != 8 && b.value().size() != 9) || get_u64(b.value().data()) != sid)
+    return Err(ErrorCode::InvalidArgument, "ack body");
+  tail_accepts_compression_ = false;
+  if (b.value().size() == 9) {
+    if (b.value()[8] != 1) return Err(ErrorCode::InvalidArgument, "ack capability byte");
+    tail_accepts_compression_ = true;
+  }
+  compressed_sent_ = 0;
   seq_ = 1;
   return Ok();
 }
@@ -496,8 +523,23 @@ Result<int32_t> StageHead::step(Channel& ch, const StageInput& in) {
   const uint64_t sid = cfg_.plan.session_id;
   const uint64_t seq = seq_;
   auto body = encode_activation(in.n_past, nt, cfg_.compute->n_embd(), out.value().hidden);
-  auto sealed = seal_message(*cfg_.identity, StageDir::HeadToTail, MsgType::Activation, sid, seq, phash_, body);
-  if (auto s = ch.send_frame(MsgType::Activation, seq, sealed, cfg_.send_timeout_ms); !s.ok()) return s.error();
+  MsgType wire_type = MsgType::Activation;
+  if (tail_accepts_compression_ && cfg_.activation_compression != CompressionAlgorithm::NONE) {
+    // Both sides opted in for this session. compress() falls back to the NONE tag when the body is small or
+    // incompressible; then the plain Activation frame is sent instead (no pointless tag byte).
+    CompressionConfig cc;
+    cc.min_compress_bytes = cfg_.activation_compression_min_bytes;
+    CompressionEngine engine;
+    auto z = engine.compress(body.data(), body.size(), cfg_.activation_compression, cc);
+    if (z.ok() && !z.value().data.empty() && z.value().data[0] != static_cast<uint8_t>(CompressionAlgorithm::NONE)) {
+      body = std::move(z.value().data);
+      wire_type = MsgType::CompressedActivation;
+      ++compressed_sent_;
+    }
+  }
+  // SECURITY: the signature covers the frame type, so a compressed body cannot be replayed as a plain one.
+  auto sealed = seal_message(*cfg_.identity, StageDir::HeadToTail, wire_type, sid, seq, phash_, body);
+  if (auto s = ch.send_frame(wire_type, seq, sealed, cfg_.send_timeout_ms); !s.ok()) return s.error();
   ++seq_;
   auto r = ch.recv_frame(cfg_.recv_timeout_ms);
   if (!r.ok()) return r.error();

@@ -567,7 +567,7 @@ def docker_node(keep: bool, logs_dir: Path | None = None) -> int:
 
 MULTI_COMPOSE = ["-f", str(ROOT / "deploy/compose.yml"), "-f", str(ROOT / "deploy/compose.multi.yml")]
 # The phases of deploy/smoke_multi.py, in the order docker_multi runs them.
-MULTI_PHASES = ("both", "b-ollama-down", "b-node-down", "b-back")
+MULTI_PHASES = ("both", "b-ollama-down", "b-node-down", "b-back", "overload", "three-nodes")
 NEGATIVE_COMPOSE = ["-f", str(ROOT / "deploy/compose.yml"), "-f", str(ROOT / "deploy/compose.negative.yml")]
 RESTART_COMPOSE = ["-f", str(ROOT / "deploy/compose.yml"), "-f", str(ROOT / "deploy/compose.restart.yml")]
 # The gateway's node-signing key on its volume, as the keytool service mounts it (deploy/compose.restart.yml).
@@ -760,9 +760,24 @@ def docker_multi(keep: bool, node_lang: str = "python", logs_dir: Path | None = 
         if code:
             return code
         code, _ = phase("b-back", ["-e", "SMOKE_PEER_B=" + peers[-1]])
+        if code:
+            return code
+        # PRC-B-04: node B at its in-flight limit (GATEWAY_NODE_MAX_INFLIGHT=1 in compose.multi.yml).
+        code, _ = phase("overload")
+        if code:
+            return code
+        # PRC-B-04: a third node, started only now (compose profile multi3) so the phases above saw two nodes.
+        code = run(base + ["--profile", "multi3", "up", "--no-build", "--no-deps", "--wait", "--wait-timeout", "120", "-d",
+                           "mock-ollama-c", "node-c"], env=env)
+        if code:
+            run(base + ["--profile", "multi3", "logs", "--tail=100", "node-c", "mock-ollama-c"], env=env)
+            return code
+        code, _ = phase("three-nodes")
         return code
     finally:
-        isolated_teardown(base, env, project, env_file, "test-multi", logs_dir, keep, "Multi-node stack")
+        # "--profile multi3" so a node C started for the last phase is removed with its volume (PRC-B-04).
+        isolated_teardown(base + ["--profile", "multi3"], env, project, env_file, "test-multi", logs_dir, keep,
+                          "Multi-node stack")
 
 
 # Settings of the self-training Docker test (docker_selftrain). Fixed values, not secrets.
