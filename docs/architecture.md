@@ -170,7 +170,7 @@ one leaf package per commit, with forwarding aliases left behind so other work k
 | `internal/registry` | built (leaf slice, PRC-F-28a1) | model catalog and digest pinning (`catalog.go`), UMD block (`umd.go`), recommender (`recommend.go`); `Registry`/`Node` still in gateway (PRC-F-28a) | standard library and the leaf `licence` only |
 | `internal/attach` | not built (PRC-F-28b) | `node_attach`, heartbeats, streams | `registry`, `sched` |
 | `internal/api` | built (leaf slice, PRC-F-28c1) | token bucket, keyed rate limiter, auth-failure lockout, bounded-map helpers (`ratelimit.go`); endpoints and auth still in gateway (PRC-F-28c) | standard library only |
-| `internal/agent` | not built (PRC-F-28d) | `agent_runs*`, tools, missions | `api` |
+| `internal/agent` | built (leaf slice, PRC-F-28d1) | `WorkspaceTool`, tool-argument cleaning/checking, repair format, text tool-call reader, environment note, examples; run loop and missions still in gateway (PRC-F-28d) | standard library only |
 
 **Trust-line rule** (checked by `TestImportBoundaries` in `internal/gateway/import_boundary_test.go`, which parses the
 imports of every sub-package): `sched` and `registry` import nothing of the gateway; `api` and `attach` never import

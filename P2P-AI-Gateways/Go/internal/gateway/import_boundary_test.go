@@ -33,7 +33,7 @@ var forbiddenImports = map[string][]string{
 	"master":     {"api", "attach", "agent"},
 	"attach":     {"master", "federation", "api", "agent"},
 	"api":        {"master", "federation", "agent"},
-	"agent":      {"master", "federation"},
+	"agent":      {"master", "federation", "api", "attach", "registry", "sched", "accounts", "sharedindex", "syncfabric", "flow", "guardrail", "uploads", "contextpool", "backupcrypt", "licence"}, // leaf slice: parses model-written tool arguments, so it imports nothing of the gateway
 }
 
 // subPackages are the R-3 targets; a directory that does not exist yet is simply skipped.

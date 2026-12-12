@@ -1,3 +1,9 @@
+## 2026-12-12 - `internal/agent` leaf slice: tool-argument checks and helpers (ADR-051 R-3, PRC-F-28d1)
+
+### Changed
+- Moved `workspaceTool` (now `agent.WorkspaceTool`), `agent_args.go`, `agent_repair.go`, `agent_environment.go`, `agent_runs_texttools.go`, the tool-example table and the name allow-list/`safeField`/`capUTF8` helpers to `internal/agent`. `agent_forward.go` in package gateway keeps the old names. No behaviour change. Constants `agentMaxCallsPerStep` and `maxToolArgBytes` now take their value from `agent` (one definition).
+- `import_boundary_test.go`: `agent` imports nothing of the gateway.
+
 ## 2026-12-12 - `internal/api` leaf slice: rate limits and lockout (ADR-051 R-3, PRC-F-28c1)
 
 ### Changed

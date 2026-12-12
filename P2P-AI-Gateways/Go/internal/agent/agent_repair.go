@@ -1,4 +1,4 @@
-// agent_repair.go -- the schema-constrained repair step of agent runs.
+// agent_repair.go -- (moved from package gateway by ADR-051 R-3 step 6, 2026-12-12; no behaviour change) the schema-constrained repair step of agent runs.
 //
 // Purpose (docs/features/tool-capability-plan.md, section 3, item 2, "constrain late, not early"): research on
 // small models finds that forcing a JSON schema from the first token costs accuracy and hurts the decision NOT to
@@ -18,17 +18,17 @@
 //     structural keywords (type, properties, required, enum, items, additionalProperties): no descriptions, no
 //     length or range bounds. That keeps the grammar a node has to compile small and predictable; nodes bound it
 //     again (CWE-400, CWE-770).
-//   - At most agentMaxRepairs constrained calls per run, each replacing a normal step, so the run's step, token and
+//   - At most AgentMaxRepairs constrained calls per run, each replacing a normal step, so the run's step, token and
 //     time limits are unchanged (OWASP LLM10).
 //   - A node that does not know `format` ignores it; the step is then an ordinary retry with the refusal's hint.
 //
 // Dependencies: standard library only.
-package gateway
+package agent
 
 import "encoding/json"
 
-// agentMaxRepairs is the most schema-constrained model calls in one run.
-const agentMaxRepairs = 2
+// AgentMaxRepairs is the most schema-constrained model calls in one run.
+const AgentMaxRepairs = 2
 
 // slimSchema copies a JSON Schema keeping only its structural keywords.
 func slimSchema(s Map) Map {
@@ -53,9 +53,9 @@ func slimSchema(s Map) Map {
 	return out
 }
 
-// repairFormat is the JSON Schema for one constrained call of tool t: an object naming exactly that tool, with
+// RepairFormat is the JSON Schema for one constrained call of tool t: an object naming exactly that tool, with
 // arguments shaped by the tool's own schema.
-func repairFormat(t workspaceTool) Map {
+func RepairFormat(t WorkspaceTool) Map {
 	args := slimSchema(t.Params)
 	if args["type"] == nil {
 		args["type"] = "object"
@@ -64,11 +64,11 @@ func repairFormat(t workspaceTool) Map {
 		"properties": Map{"name": Map{"type": "string", "enum": []string{t.Name}}, "arguments": args}}
 }
 
-// isArgRefusal reports whether a tool message is the gateway's own invalid_arguments refusal.
+// IsArgRefusal reports whether a tool message is the gateway's own invalid_arguments refusal.
 //
 // SECURITY: it decodes the message's top level, which the gateway wrote (agentToolErrorHint); text inside a tool's
 // result is a nested, escaped string there and cannot imitate it.
-func isArgRefusal(content string) bool {
+func IsArgRefusal(content string) bool {
 	var m struct {
 		IsError bool `json:"is_error"`
 		Error   struct {
