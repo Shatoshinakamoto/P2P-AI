@@ -392,13 +392,35 @@ entry the lab job runs — the native Go `p2plab` stays native-only) that, insid
 5. drives ARTEX's API under the guardrail budgets to completion, then exports findings into the lab's standard
    `findings.json` + SARIF 2.1.0 + redacted `report.md` (reusing `internal/lab/report.go`'s shape), and stops.
 
-**Build status (be precise).** Increment 1 (this PR) builds and tests the parts that do not need the heavy image: the
-run-mode settings and capability/attestation plumbing (runner + `info`), and the `internal/labartex` broker→OpenAI
-bridge (unit-tested with a fake broker — loopback bind, clamps, role coercion, auth gate). Increment 2 (its own PR,
-needs the ARTEX image build and likely the Windows PC for a full run) builds the `artex` lab image (fork source +
-PostgreSQL + the driver, AGPL source/notices shipped), the orchestration steps 1/3/4/5 above, the `dynamic`-mode
-target-app runner, and the full gateway→node→lab e2e. Nothing in increment 2 is claimed working until its HistoryTest
-evidence exists.
+**Build status (be precise).** This PR covers increments 1 and 2.
+
+*Increment 1* builds and tests the parts that do not need the heavy image: the run-mode settings and
+capability/attestation plumbing (runner + `info`), and the `internal/labartex` broker→OpenAI bridge (unit-tested
+with a fake broker — loopback bind, clamps, role coercion, auth gate).
+
+*Increment 2* adds the rest of the `artex` lab driver as code, unit-tested against fakes but **not yet verified end
+to end**:
+
+- `internal/labartex/artexclient.go` — a bounded ARTEX HTTP API client (auth init/login, create task, set scope,
+  poll, list findings) with a response size cap and a budget-aware wait that returns the last good status at the
+  deadline;
+- `internal/labartex/convert.go` — translates ARTEX findings into the lab's standard finding shape (severity→SARIF
+  level, CWE extraction), capped at `max_findings`;
+- `internal/labartex/driver.go` — the fixed Init→Login→CreateTask→SetScope→Wait→ListFindings→BuildReport sequence,
+  with a goal/scope the caller cannot influence (scope pinned to `127.0.0.1`/`localhost`);
+- `internal/labartex/supervise.go` — hardened ARTEX environment (`ARTEX_SANDBOX=off`, LLM pointed at the bridge,
+  update check off, streaming off, PostgreSQL over a Unix socket) and the stderr setup-token parser;
+- `cmd/p2plab-artex/main.go` — the `p2plab` entry baked into the ARTEX image: starts PostgreSQL (Unix socket, no
+  TCP), the bridge, the optional target app (dynamic), and `./artex`, then runs the driver and writes the report via
+  the exported `lab.WriteReport`;
+- `deploy/Dockerfile.sandbox.lab-artex-debian12` — the multi-stage image (fork source pinned by commit + PostgreSQL +
+  the driver as `p2plab`), shipping the ARTEX `LICENSE` and a source pointer under `/usr/share/doc/artex/`.
+
+What is **still unverified and needs the Windows PC / a real image build**: the image actually building, ARTEX coming
+up in degraded mode and answering the driver, a real target app running under `dynamic`, findings exporting, and the
+full gateway→node→lab e2e. Nothing in that list is claimed working until its HistoryTest evidence exists. Until then
+the `artex` engine is **not runnable** and stays off by default (`GATEWAY_OFFLINE_LAB_ENGINES` / the runner image must
+opt it in).
 
 ### 8.4 Model privacy
 

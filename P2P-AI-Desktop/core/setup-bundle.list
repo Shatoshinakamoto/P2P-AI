@@ -578,6 +578,7 @@
 644 P2P-AI-Nodes/Go/cmd/p2pegress/main_test.go
 644 P2P-AI-Nodes/Go/cmd/p2pegress/socket.go
 644 P2P-AI-Nodes/Go/cmd/p2pegress/socket_test.go
+644 P2P-AI-Nodes/Go/cmd/p2plab-artex/main.go
 644 P2P-AI-Nodes/Go/cmd/p2plab/main.go
 644 P2P-AI-Nodes/Go/cmd/p2pnode/main.go
 644 P2P-AI-Nodes/Go/cmd/p2preach/main.go
@@ -630,6 +631,16 @@
 644 P2P-AI-Nodes/Go/internal/lab/report.go
 644 P2P-AI-Nodes/Go/internal/lab/scan.go
 644 P2P-AI-Nodes/Go/internal/lab/triage.go
+644 P2P-AI-Nodes/Go/internal/labartex/artexclient.go
+644 P2P-AI-Nodes/Go/internal/labartex/artexclient_test.go
+644 P2P-AI-Nodes/Go/internal/labartex/bridge.go
+644 P2P-AI-Nodes/Go/internal/labartex/bridge_test.go
+644 P2P-AI-Nodes/Go/internal/labartex/convert.go
+644 P2P-AI-Nodes/Go/internal/labartex/driver.go
+644 P2P-AI-Nodes/Go/internal/labartex/driver_test.go
+644 P2P-AI-Nodes/Go/internal/labartex/serve.go
+644 P2P-AI-Nodes/Go/internal/labartex/supervise.go
+644 P2P-AI-Nodes/Go/internal/labartex/supervise_test.go
 644 P2P-AI-Nodes/Go/internal/node/activity.go
 644 P2P-AI-Nodes/Go/internal/node/activity_test.go
 644 P2P-AI-Nodes/Go/internal/node/activity_vectors_test.go
@@ -1097,6 +1108,7 @@
 644 deploy/Dockerfile.sandbox.dev-systems-ubi9
 644 deploy/Dockerfile.sandbox.dev-systems-ubuntu2604
 644 deploy/Dockerfile.sandbox.dev-web-debian12
+644 deploy/Dockerfile.sandbox.lab-artex-debian12
 644 deploy/Dockerfile.sandbox.lab-debian12
 644 deploy/Dockerfile.sandbox.universal-lite-debian12
 644 deploy/Dockerfile.web

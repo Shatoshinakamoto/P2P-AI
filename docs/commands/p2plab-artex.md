@@ -1,0 +1,98 @@
+# `p2plab-artex` — ARTEX offline-security-lab engine driver
+
+`p2plab-artex` is the lab driver for the **ARTEX** engine of the offline security lab (ADR-063,
+[features/offline-security-lab.md](../features/offline-security-lab.md), design §8.3). It is the `p2plab`
+entry baked into the **ARTEX lab image only**
+(`deploy/Dockerfile.sandbox.lab-artex-debian12`, described in
+[features/offline-security-lab-design.md](../features/offline-security-lab-design.md) §8.3.3); the native Go
+`p2plab` ([p2plab.md](./p2plab.md)) stays native-only and is unchanged.
+
+ARTEX is a separate AGPL-3.0 program (server-only: an HTTP backend with a PostgreSQL store, driven over a JSON API).
+It cannot drop into the lab the way the native scanner does, so this driver brings ARTEX up **inside the one
+no-network container** and drives one task, instead of exec-ing a CLI. No ARTEX code is linked into our Go
+(design §8.3.1); the driver talks to ARTEX only over loopback.
+
+> **Status:** the driver, API client, converter and env assembly are unit-tested
+> ([`internal/labartex`](../../P2P-AI-Nodes/Go/internal/labartex)), but the image build and a live end-to-end run
+> are **not yet verified** (they need a real image build and the Windows PC). Until that evidence exists the `artex`
+> engine is not runnable and stays off by default.
+
+A person never calls `p2plab-artex` directly. The lab runner (`p2psandbox` in lab mode) sets its argv and
+environment and runs it with no network. It is documented here so a reviewer can audit it and reproduce a run.
+
+## Synopsis
+
+```
+p2plab-artex
+```
+
+Required privileges: **non-root**. The lab runner runs it as UID 10002 inside a container with `network_mode: none`,
+`cap_drop: ALL`, `no-new-privileges`. It must not be run as root. There are no flags; everything is configured by
+the environment the lab runner sets.
+
+## What it does (fixed sequence)
+
+1. Starts the **broker→OpenAI bridge** (`internal/labartex`) on a free loopback port, so ARTEX has a model. The
+   bridge opens no network socket (it only dials the broker Unix socket), binds `127.0.0.1` only, requires a
+   per-run bearer token, and clamps to the broker's limits.
+2. Starts a local **PostgreSQL** on a Unix socket only (`-h ''` disables TCP), for ARTEX's graph stores.
+3. In `dynamic` mode, optionally starts the person's **own** app on loopback (`P2P_LAB_TARGET_CMD`) and waits for
+   it to listen.
+4. Starts **ARTEX** in the sealed degraded config (`ARTEX_SANDBOX=off`, recording proxy / update check off, LLM
+   pointed at the bridge), reading ARTEX's one-time setup token from its stderr (the token line is consumed, never
+   re-logged — CWE-532).
+5. Drives one ARTEX task (init → login → create task → set scope to `127.0.0.1` → wait within the budget →
+   list findings) and writes the standard lab report (`findings.json` + SARIF 2.1.0 + redacted `report.md`) via
+   `internal/lab.WriteReport`.
+
+## Environment (set by the lab runner, never by the job)
+
+| Variable | Type / allowed values | Default | Description | Security |
+|---|---|---|---|---|
+| `P2P_LAB_ENGINE` | must be `artex` | — (required) | Guard: refuses to run unless the engine is `artex`. | Fixed word, not attacker-controlled |
+| `P2P_LAB_ARTEX_MODE` | `dynamic` \| `static` | `dynamic` | `dynamic` runs the person's app on loopback and lets ARTEX exercise it; `static` is source review only, no running app. | Validated allow-list; any other value is rejected |
+| `P2P_LAB_INFER_SOCKET` | absolute path, ≤ 100 bytes | — (required) | The node's chat-only model-broker Unix socket. ARTEX needs a model, so this is required. | The only path to a model; chat text only, no network (CWE-918) |
+| `P2P_LAB_INFER_MODEL` | model label | `p2p-lab-broker` | Model name reported to ARTEX via the bridge. | Cosmetic; the broker chooses the real model |
+| `P2P_LAB_OUT` | absolute path | `/work/out` | Folder the report is written to. | Written as data (mode 0700), never rendered |
+| `P2P_LAB_TARGET` | short label | `your own code` | Target name/path, used in the task description and report. | Escaped in the report (CWE-79) |
+| `P2P_LAB_TARGET_URL` | loopback URL | `http://127.0.0.1:8080` | `dynamic` mode: where the person's app listens. | Must be loopback; scope is pinned to `127.0.0.1` regardless |
+| `P2P_LAB_TARGET_CMD` | shell command | empty | `dynamic` mode: optional command to start the app inside the lab. | Executes the person's **own** code; only safe because the container has no egress + canaries (design §8.3) |
+| `P2P_LAB_MAX_FINDINGS` | integer 1–10000 | 2000 | Cap on findings kept. | Bounds memory/output (CWE-400, CWE-770) |
+| `P2P_LAB_MAX_WALL_S` | integer 1–86400 | 1800 | Wall-clock budget for the whole run. | Hard deadline; cancels ARTEX and returns partial findings (CWE-400) |
+| `P2P_LAB_ARTEX_BIN` | absolute path | `/usr/local/bin/artex` | Path to the ARTEX binary in the image. | Fixed by the image |
+
+## Output
+
+- `findings.json` — ARTEX findings translated to the lab's structured JSON (severity → SARIF level, CWE extracted
+  from the finding text where present).
+- `findings.sarif` — SARIF 2.1.0 for CI / code-scanning tools.
+- `report.md` — a human report. Secret-like strings are redacted (CWE-532) and all finding text is escaped
+  (CWE-79), because ARTEX output and any model answer are untrusted.
+
+Exit codes: `0` the task completed and the report was written; `1` a runtime failure (message on stderr, no
+secrets, password, setup token or source in it — CWE-532).
+
+## Examples
+
+```bash
+# How the lab runner invokes the ARTEX image (no network, as UID 10002), dynamic mode:
+P2P_LAB_ENGINE=artex P2P_LAB_ARTEX_MODE=dynamic \
+  P2P_LAB_INFER_SOCKET=/run/p2p-lab-infer/infer.sock \
+  P2P_LAB_TARGET_CMD='python -m myapp --port 8080' \
+  P2P_LAB_TARGET_URL=http://127.0.0.1:8080 \
+  P2P_LAB_OUT=/work/out p2plab-artex
+
+# Static source-review mode (no app is run):
+P2P_LAB_ENGINE=artex P2P_LAB_ARTEX_MODE=static \
+  P2P_LAB_INFER_SOCKET=/run/p2p-lab-infer/infer.sock \
+  P2P_LAB_OUT=/work/out p2plab-artex
+```
+
+## Dependencies
+
+Go standard library + `internal/labartex` + `internal/lab`. The runtime image also needs `initdb`/`pg_ctl`/`createdb`
+(PostgreSQL) and the ARTEX binary on `PATH`. ARTEX itself is the AGPL-3.0 fork
+[`Shatoshinakamoto/ARTEX`](https://github.com/Shatoshinakamoto/ARTEX), shipped as source + `LICENSE` under
+`/usr/share/doc/artex/` in the image (design §8.3.1). See
+[features/offline-security-lab.md](../features/offline-security-lab.md) for the engine's place in the lab and its
+threat model.

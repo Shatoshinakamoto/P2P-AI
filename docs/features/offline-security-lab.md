@@ -155,10 +155,14 @@ No new third-party Go modules are added to the gateway or node; the gateway/runn
   `Shatoshinakamoto/ARTEX`) is being built as an opt-in, arm's-length engine with three capabilities as a setting —
   `dynamic` (default: ARTEX + your app on loopback), `static` (source review), and native-only (no ARTEX) — see design
   [§8.3.2](offline-security-lab-design.md#832-artex-run-modes-all-three-as-settings-dynamic-is-the-default). **What is
-  built so far:** the run-mode settings/attestation plumbing and the loopback broker→OpenAI bridge
-  (`internal/labartex`) that the ARTEX engine talks to. The ARTEX lab image, the server orchestration and the full
-  e2e are the next increment; ARTEX is **not yet runnable** as a lab engine. Its AGPL-3.0 compliance and the
-  no-network/no-Docker-socket (degraded `ARTEX_SANDBOX=off`) hardening are in design
+  built so far (code, cloud-unit-tested):** the run-mode settings/attestation plumbing, the loopback broker→OpenAI
+  bridge, the ARTEX API client/finding-converter/driver and env hardening (`internal/labartex`), the `p2plab-artex`
+  image entry ([command page](../commands/p2plab-artex.md)), and the ARTEX lab image Dockerfile
+  (`deploy/Dockerfile.sandbox.lab-artex-debian12`, fork pinned by commit, AGPL source/licence shipped). **What is
+  NOT yet verified (needs a real image build / the Windows PC):** the image actually building, ARTEX coming up in
+  degraded mode and answering the driver, a real target app under `dynamic`, findings exporting, and the full
+  gateway→node→lab e2e. Until that evidence exists ARTEX is **not runnable** as a lab engine and stays off by default.
+  Its AGPL-3.0 compliance and the no-network/no-Docker-socket (degraded `ARTEX_SANDBOX=off`) hardening are in design
   [§8.3 / §8.3.1 / §8.3.3](offline-security-lab-design.md#83-artex-engine-l1-allowed-build-in-progress).
 - ARTEX `dynamic` mode **runs your app** inside the sealed container (the native engine never runs your code); it is
   contained by the no-egress seal and the pre/post canaries, an accepted trade recorded in the security log. The lab

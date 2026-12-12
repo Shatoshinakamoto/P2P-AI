@@ -16,6 +16,12 @@ import (
 	"strings"
 )
 
+// WriteReport writes findings.json, findings.sarif (SARIF 2.1.0) and report.md for rep into the
+// out folder, the same format every lab engine produces. The ARTEX engine driver (internal/labartex)
+// uses it so an ARTEX run and a native run yield identical report shapes. SECURITY: the Markdown is
+// escaped and secret evidence redacted exactly as for the native engine (CWE-79/CWE-532).
+func WriteReport(out string, rep *Report) error { return writeReport(out, rep) }
+
 func writeReport(out string, rep *Report) error {
 	if err := writeJSONFile(filepath.Join(out, "findings.json"), rep); err != nil {
 		return err
@@ -48,8 +54,8 @@ func sarif(rep *Report) map[string]any {
 			msg += " (" + f.CWE + ")"
 		}
 		results = append(results, map[string]any{
-			"ruleId": f.Source + "/" + f.RuleID,
-			"level":  level,
+			"ruleId":  f.Source + "/" + f.RuleID,
+			"level":   level,
 			"message": map[string]any{"text": msg},
 			"locations": []any{map[string]any{"physicalLocation": map[string]any{
 				"artifactLocation": map[string]any{"uri": f.File},

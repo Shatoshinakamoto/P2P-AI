@@ -1,3 +1,32 @@
+## 2026-12-12 — Offline lab ARTEX engine, increment 2: image + server orchestration (code)
+- **Type:** hardening (opt-in capability code, off by default) — the degraded-mode accepted risk from increment 1
+  is now implemented but not yet exercised
+- **CVE / CWE / advisory:** none (CWE-20, CWE-78, CWE-79, CWE-88, CWE-200, CWE-250, CWE-400, CWE-494, CWE-532,
+  CWE-668, CWE-770, CWE-918 addressed by design; AGPL-3.0 licence hygiene per design §8.3.1; NIST CM-2/CM-5, SLSA)
+- **Severity:** n/a (ARTEX still not runnable — image build + e2e unverified; artex engine is opt-in behind
+  `GATEWAY_OFFLINE_LAB_ENGINES` and a runner image that carries it)
+- **Affected:** `P2P-AI-Nodes/Go/internal/labartex/{artexclient,convert,driver,supervise}.go` (+ tests),
+  `P2P-AI-Nodes/Go/cmd/p2plab-artex/main.go`, `P2P-AI-Nodes/Go/internal/lab/report.go` (exported `WriteReport`),
+  `deploy/Dockerfile.sandbox.lab-artex-debian12`
+- **What changed:** implemented the ARTEX lab driver that brings ARTEX up inside the one no-network container and
+  drives a single task. The driver talks to ARTEX only over loopback; no ARTEX code is linked into our Go
+  (separate AGPL-3.0 program, design §8.3.1). Controls: ARTEX runs with `ARTEX_SANDBOX=off`, recording proxy /
+  update check / DNS enrichment off, scope pinned to `127.0.0.1`/`localhost` and a goal the caller cannot influence
+  (CWE-918, CWE-20); PostgreSQL listens on a Unix socket only (`-h ''` = no TCP, CWE-668); the per-run admin
+  password and ARTEX setup token use a CSPRNG and are never logged (CWE-532); the API client bounds response bodies
+  and the whole run is bounded by a wall-clock budget (CWE-400, CWE-770); ARTEX findings and any model answer are
+  escaped/redacted in the report (CWE-79, CWE-532). The image clones the fork at a **pinned commit**, builds it
+  unmodified, installs APT packages from a dated Debian snapshot (CWE-494, NIST CM-2), runs as UID 10002 with
+  root-owned read-only binaries (NIST CM-5), and ships ARTEX `LICENSE` + a corresponding-source pointer (AGPL-3.0).
+- **Why it is secure now:** every ARTEX network/socket behaviour the lab forbids is turned off in code, and the
+  no-egress seal + pre/post canaries remain the backstop; the driver cannot be steered at a non-loopback target.
+  Degraded mode is acceptable **only** inside that seal (NIST SC-7, IR-4, SI-4). `dynamic` mode executes the
+  person's own app, contained by the seal (accepted risk carried from increment 1).
+- **Verification:** `go vet` + `go test ./internal/labartex/ ./internal/lab/ ./internal/sandbox/`; `go build` for
+  GOOS linux/windows/darwin; `scripts/check-dockerfile-pins.py` clean (0 violations). HistoryTest run folder linked
+  from the PR. The ARTEX **image build and live end-to-end are NOT verified** here and are not claimed working —
+  they are flagged for a real image build / the Windows PC.
+
 ## 2026-12-12 — Offline lab ARTEX engine, increment 1: run modes + broker bridge
 - **Type:** hardening (new opt-in capability, off by default) + one documented accepted risk
 - **CVE / CWE / advisory:** none (CWE-20, CWE-200, CWE-208, CWE-400, CWE-668, CWE-770, CWE-918 addressed by design;

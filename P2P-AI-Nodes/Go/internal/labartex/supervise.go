@@ -1,0 +1,92 @@
+// supervise.go -- pure helpers the ARTEX lab driver (cmd/p2plab-artex) uses to launch ARTEX in the
+// sealed, no-network, degraded configuration (ADR-063 section 8.3.3). The process launching itself
+// lives in the command; these helpers (setup-token parsing, the hardened environment assembly) are
+// kept here so they can be unit-tested without a real ARTEX.
+//
+// Security: ArtexEnv turns off every ARTEX feature that reaches the network or the Docker socket and
+// points ARTEX only at the loopback inference bridge (CWE-918, NIST SC-7, AC-4). The setup token is
+// read from ARTEX's own stderr (it mints one per run) and is never logged by the driver (CWE-532).
+package labartex
+
+import (
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+// setupTokenRe matches the line ARTEX prints to stderr when no admin password is set:
+//
+//	... [auth] no admin password is set. Setup token for the /setup page: <32 hex>
+//
+// RE2, linear time (CWE-1333).
+var setupTokenRe = regexp.MustCompile(`Setup token for the /setup page:\s*([0-9a-fA-F]{8,64})`)
+
+// ParseSetupToken returns the setup token from an ARTEX stderr line, or "" if the line has none.
+func ParseSetupToken(line string) string {
+	m := setupTokenRe.FindStringSubmatch(line)
+	if len(m) == 2 {
+		return m[1]
+	}
+	return ""
+}
+
+// ArtexEnvInput is what ArtexEnv needs to build the sealed environment.
+type ArtexEnvInput struct {
+	Addr        string // ARTEX HTTP listen addr, always loopback, e.g. 127.0.0.1:8787
+	BridgeURL   string // the broker->OpenAI bridge base URL, e.g. http://127.0.0.1:34567/v1
+	BridgeToken string // bearer token the bridge requires
+	Model       string // model label to report to ARTEX
+	PGSocketDir string // directory of the local PostgreSQL unix socket (no TCP)
+	PGDBName    string // database name
+}
+
+// ArtexEnv returns the environment variables for the ARTEX process in the lab. SECURITY: this is the
+// whole hardening surface — every value that disables a networked/Docker feature is set here, so a
+// review of this one function shows the lab ARTEX can only reach the loopback bridge and the local
+// socketed PostgreSQL.
+func ArtexEnv(in ArtexEnvInput) []string {
+	// A libpq DSN over the unix socket only (host=<dir>): no TCP, so ARTEX's DB never touches the
+	// network even on loopback.
+	dsn := "postgres:///" + in.PGDBName + "?host=" + in.PGSocketDir + "&sslmode=disable"
+	env := []string{
+		// Degraded single-process mode: no artex-runner, so no per-task worker container and no
+		// Docker socket. Safe ONLY because the lab container has no egress + the canaries (section 8.3).
+		"ARTEX_SANDBOX=off",
+		// Inference goes only to the loopback bridge, as an OpenAI-compatible endpoint.
+		"ARTEX_LLM_PROVIDER=openai",
+		"ARTEX_LLM_BASE_URL=" + in.BridgeURL,
+		"ARTEX_LLM_API_KEY=" + in.BridgeToken,
+		"ARTEX_LLM_MODEL=" + in.Model,
+		// Allow the private loopback endpoint explicitly (ARTEX blocks private/loopback by default).
+		"ARTEX_LLM_PRIVATE_ENDPOINTS=" + loopbackHostPort(in.BridgeURL),
+		// The chat-only broker cannot stream; make ARTEX use non-streamed calls.
+		"ARTEX_LLM_STREAM=false",
+		// No outbound update check.
+		"ARTEX_UPDATE_CHECK=0",
+		// Local, socketed PostgreSQL only.
+		"ARTEX_PG_DSN=" + dsn,
+		// Loopback HTTP listener; the traffic-recording proxy is disabled by the driver's -proxy "".
+		"ARTEX_ADDR=" + in.Addr,
+	}
+	return env
+}
+
+// loopbackHostPort extracts host:port from a base URL like http://127.0.0.1:34567/v1 for
+// ARTEX_LLM_PRIVATE_ENDPOINTS. Falls back to 127.0.0.1 if it cannot parse.
+func loopbackHostPort(baseURL string) string {
+	s := baseURL
+	s = strings.TrimPrefix(s, "http://")
+	s = strings.TrimPrefix(s, "https://")
+	if i := strings.IndexByte(s, '/'); i >= 0 {
+		s = s[:i]
+	}
+	if s == "" {
+		return "127.0.0.1"
+	}
+	return s
+}
+
+// LoopbackURL builds http://127.0.0.1:<port>/v1 for the bridge.
+func LoopbackURL(port int) string {
+	return "http://127.0.0.1:" + strconv.Itoa(port) + "/v1"
+}

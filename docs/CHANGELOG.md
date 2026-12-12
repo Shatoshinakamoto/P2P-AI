@@ -1,3 +1,34 @@
+## 2026-12-12 - Offline security lab: ARTEX engine, increment 2 (image + server orchestration, code)
+
+### Added
+- ARTEX lab **driver code** (`internal/labartex`, unit-tested against fakes): `artexclient.go` (bounded ARTEX HTTP
+  API client — auth init/login, create task, set scope, poll, list findings, 8 MiB response cap, budget-aware wait
+  that returns the last good status at the deadline); `convert.go` (ARTEX findings → the lab's finding shape:
+  severity→SARIF level, CWE extraction, capped at `max_findings`); `driver.go` (the fixed
+  Init→Login→CreateTask→SetScope→Wait→ListFindings→BuildReport sequence, goal/scope the caller cannot influence,
+  scope pinned to `127.0.0.1`/`localhost`); `supervise.go` (hardened ARTEX env — `ARTEX_SANDBOX=off`, LLM pointed at
+  the bridge, update check off, streaming off, PostgreSQL over a Unix socket — and the stderr setup-token parser).
+- `cmd/p2plab-artex` ([command page](commands/p2plab-artex.md)): the `p2plab` entry baked into the ARTEX image.
+  Starts PostgreSQL (Unix socket, no TCP), the bridge, the optional target app (`dynamic`), and `./artex`, then runs
+  the driver and writes the standard report via the new exported `lab.WriteReport`. Reads `P2P_LAB_ENGINE`,
+  `P2P_LAB_ARTEX_MODE`, `P2P_LAB_INFER_SOCKET`/`_MODEL`, `P2P_LAB_OUT`, `P2P_LAB_TARGET`/`_URL`/`_CMD`,
+  `P2P_LAB_MAX_FINDINGS`/`_MAX_WALL_S`, `P2P_LAB_ARTEX_BIN`.
+- `deploy/Dockerfile.sandbox.lab-artex-debian12`: multi-stage ARTEX lab image — fork `Shatoshinakamoto/ARTEX` cloned
+  at a pinned commit and built unmodified (server + embedded Next.js UI), `p2plab-artex` installed as `p2plab`,
+  PostgreSQL added from the dated Debian snapshot (`apt-install-pinned.sh`), runs as UID 10002. Ships ARTEX `LICENSE`
+  + a corresponding-source pointer under `/usr/share/doc/artex/` (AGPL-3.0, design §8.3.1). Passes
+  `check-dockerfile-pins.py` (all bases digest-pinned, apt via the snapshot installer).
+- `internal/lab/report.go`: exported `WriteReport` wrapper so the ARTEX driver reuses the exact
+  `findings.json` + SARIF 2.1.0 + redacted `report.md` writer.
+- Design [features/offline-security-lab-design.md](features/offline-security-lab-design.md) §8.3.3 build-status
+  rewritten to list increment 2's code and the still-unverified image-build/e2e items; feature-page limitations
+  updated to match.
+
+### Note
+- Increment 2 is **code only**: the ARTEX image build and a live end-to-end run are **not yet verified** (they need a
+  real image build and the Windows PC). ARTEX is still **not runnable** as a lab engine and stays off by default; the
+  lab envelope (no network, canaries, attestation, allow-list intake) is unchanged.
+
 ## 2026-12-12 - Offline security lab: ARTEX engine, increment 1 (modes + broker bridge)
 
 ### Added
