@@ -66,6 +66,19 @@ func run() error {
 		}
 		handler.EnableHub(hubKey)
 	}
+	if cfg.FeedKeysFile != "" {
+		// PRC-B-39: revocation feed for gateways that pin this service without a hub (internal/accounts/feed.go).
+		// SECURITY: a bad, shared or world-readable key file stops start-up (fail closed, CWE-636).
+		hubKey := ""
+		if cfg.HubKeyFile != "" {
+			hubKey, _ = accounts.LoadHubKey(cfg.HubKeyFile, adminKey)
+		}
+		fk, err := accounts.LoadFeedKeys(cfg.FeedKeysFile, cfg.Issuer, adminKey, hubKey)
+		if err != nil {
+			return fmt.Errorf("ACCOUNTS_GATEWAY_FEED_KEYS_FILE: %w", err)
+		}
+		handler.EnableFeed(fk)
+	}
 	srv := &http.Server{
 		Addr:              cfg.Listen,
 		Handler:           handler,

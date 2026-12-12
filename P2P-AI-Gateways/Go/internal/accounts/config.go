@@ -64,6 +64,9 @@ type Config struct {
 	// AudiencesHub (ACCOUNTS_AUDIENCES=hub) issues gateway tokens only for the gateways the hub
 	// listed; "any" (default) issues them for any valid gateway id. hub needs ACCOUNTS_HUB_KEY_FILE.
 	AudiencesHub bool
+	// FeedKeysFile (ACCOUNTS_GATEWAY_FEED_KEYS_FILE, owner-only) lists "<gateway id> <sha256 of its feed key>" for
+	// gateways that pin this service without a hub and poll GET /v1/revocations (feed.go, PRC-B-39). Empty = off.
+	FeedKeysFile string
 }
 
 // NativeClients are the built-in public clients. They use PKCE and loopback redirects only.
@@ -88,6 +91,7 @@ func ConfigFromEnv(getenv func(string) string) (Config, error) {
 		TLSKey:       getenv("ACCOUNTS_TLS_KEY"),
 		AdminKeyFile: getenv("ACCOUNTS_ADMIN_KEY_FILE"),
 		HubKeyFile:   getenv("ACCOUNTS_HUB_KEY_FILE"),
+		FeedKeysFile: getenv("ACCOUNTS_GATEWAY_FEED_KEYS_FILE"),
 		AccessTTL:    5 * time.Minute,
 		WebClients:   map[string]string{},
 	}

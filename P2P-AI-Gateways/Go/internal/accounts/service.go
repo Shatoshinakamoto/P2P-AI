@@ -253,7 +253,7 @@ func (s *Service) NewSession(a *Account, client, device string, scopes []string,
 	if len(mine) >= maxSessionsEach {
 		sort.Slice(mine, func(i, j int) bool { return mine[i].LastUsed < mine[j].LastUsed })
 		for _, o := range mine[:len(mine)-maxSessionsEach+1] {
-			s.Store.dropSessionLocked(o)
+			s.Store.endSessionLocked(o, now) // PRC-B-39: its gateway tokens are revoked too
 		}
 	}
 	s.Store.addSessionLocked(x)
@@ -291,7 +291,7 @@ func (s *Service) Refresh(rt, client, ip, audience string, scopes []string) (*Se
 	if x.Digest != d {
 		// SECURITY: an old, already rotated token came back: someone copied it. End the session for
 		// both the thief and the real app (RFC 9700 4.14.2).
-		s.Store.dropSessionLocked(x)
+		s.Store.endSessionLocked(x, now) // PRC-B-39: the thief's live gateway tokens are revoked too
 		_ = s.Store.saveLocked()
 		s.audit("refresh_reuse_detected", "account", x.AccountID, "session", x.ID, "ip", ip)
 		return nil, "", bad
@@ -328,7 +328,7 @@ func (s *Service) RevokeRefresh(rt, client, ip string) {
 	s.Store.mu.Lock()
 	defer s.Store.mu.Unlock()
 	if x := s.Store.byDigest[digest(rt)]; x != nil && x.Client == client {
-		s.Store.dropSessionLocked(x)
+		s.Store.endSessionLocked(x, s.Now()) // PRC-B-39: sign-out also revokes the session's gateway tokens
 		_ = s.Store.saveLocked()
 		s.audit("session_ended", "account", x.AccountID, "session", x.ID, "ip", ip)
 	}
@@ -393,7 +393,8 @@ func (s *Service) IssueAccess(x *Session, audience string, want []string) (strin
 	}
 	scopes := s.scopesFor(x, audience, want)
 	sub := s.Keys.PairwiseSubject(x.AccountID, audience)
-	sid := ""
+	// PRC-B-39: gateway tokens carry the pairwise session id, so ending this session revokes them (CWE-613).
+	sid := s.Keys.PairwiseSession(x.ID, audience)
 	if audience == s.Cfg.Issuer {
 		sub, sid = x.AccountID, x.ID
 	}
@@ -451,7 +452,7 @@ func (s *Service) EndSession(accountID, sid, ip string) bool {
 	if x == nil || x.AccountID != accountID {
 		return false
 	}
-	s.Store.dropSessionLocked(x)
+	s.Store.endSessionLocked(x, s.Now()) // PRC-B-39
 	_ = s.Store.saveLocked()
 	s.audit("session_ended", "account", accountID, "session", sid, "ip", ip)
 	return true

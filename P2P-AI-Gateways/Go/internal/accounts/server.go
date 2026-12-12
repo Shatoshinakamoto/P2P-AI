@@ -63,6 +63,8 @@ type Server struct {
 	// hubSum and hubOn: the hub API key digest (hub.go); off unless EnableHub was called.
 	hubSum [32]byte
 	hubOn  bool
+	// feedKeys are the per-gateway revocation feed key digests (feed.go, PRC-B-39); nil = feed off.
+	feedKeys []FeedKey
 	// Passkeys (passkeys.go): sign-in challenges by CSRF cookie digest, pending additions by token digest.
 	signInChallenges *ttlMap[[]byte]
 	pendingAdds      *ttlMap[*pendingAdd]
