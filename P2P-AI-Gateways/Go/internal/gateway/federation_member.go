@@ -85,6 +85,8 @@ import (
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/federation"
 )
 
 const (
@@ -131,9 +133,9 @@ var (
 	// uses P2PNODE-*): neither can be replayed as the other.
 	fedAuthTag = []byte("P2PFED-AUTH-V1")
 	fedCmdTag  = []byte("P2PFED-CMD-V1")
-	// fedIDRe is the pattern of the hub id, command ids, request ids and user pseudonyms. It keeps
-	// hub-supplied values short and printable before they reach a log (CWE-117).
-	fedIDRe = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,64}$`)
+	// fedIDRe is the pattern of the hub id, command ids, request ids and user pseudonyms (CWE-117). It now lives in
+	// internal/federation (ADR-051 R-3); this name forwards to it.
+	fedIDRe = federation.IDRe
 	// fedTokenRe is a bearer token as it may appear in an Authorization header (CWE-113).
 	fedTokenRe = regexp.MustCompile(`^[\x21-\x7e]{16,512}$`)
 )
@@ -1093,7 +1095,7 @@ func (m *fedMember) runInfer(ctx context.Context, cid string, req *fedInferReq, 
 	}
 	// Slice 7g: when this gateway is also a hub, its dispatch to its own members appends its id to
 	// the path and keeps the upstream user one pseudonymous user.
-	ctx = withFedChain(ctx, fedChain{path: req.hubPath, user: req.user})
+	ctx = withFedChain(ctx, fedChain{Path: req.hubPath, User: req.user})
 	res, jobID, p, k, e := m.g.completeOnce(ctx, m.key, need, req.model, req.msgs, nil, req.opts, false)
 	m.mu.Lock()
 	cancelled := j.cancelled
