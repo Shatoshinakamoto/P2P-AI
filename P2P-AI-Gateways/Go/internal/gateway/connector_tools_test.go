@@ -245,7 +245,8 @@ func TestGitHubCatalogExample(t *testing.T) {
 		t.Fatal(err)
 	}
 	secret := writeTemp(t, "secret", []byte("s3cret\n"))
-	doc := strings.Replace(string(b), "/run/secrets/github-oauth-client-secret", secret, 1)
+	// SECURITY: the path goes in JSON-escaped (Windows paths hold backslashes), never spliced raw (CWE-116).
+	doc := strings.Replace(string(b), `"/run/secrets/github-oauth-client-secret"`, jsonText(t, secret), 1)
 	cat, err := loadConnectorCatalog(writeTemp(t, "github.json", []byte(doc)), false)
 	if err != nil {
 		t.Fatalf("example: %v", err)

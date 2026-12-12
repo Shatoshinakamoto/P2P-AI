@@ -1,3 +1,15 @@
+## 2026-12-12 - Windows test fixes and API docs gaps from the PC run
+
+### Fixed
+- Gateway tests: 8 file-mode checks (channels, connectors, coordinator queues, embodied commons, chat memory,
+  schedules, settings shares) now skip the Unix mode-bit assertion on Windows, like the older tests already did; two
+  connector catalog tests JSON-escape the temp secret path (Windows backslashes broke the JSON). PC run
+  `HistoryTest/runs/2026-12-12_123859Z_gateway_b2e46d6` had 10 failures, all test assumptions, no product bug.
+- Node `internal/lab` `TestRunWritesReport` uses `t.Chdir`, so the working directory is restored and Windows can delete
+  the temp tree (`2026-12-12_124356Z_node_b2e46d6`, 5/5 cleanup failures).
+- `docs/api/gateway.md`: documented `GET /v1/admin/recommend` and the seven embodied commons routes
+  (`check_api_docs` 6 missing -> 0; `2026-12-12_124344Z_docs_b2e46d6`).
+
 ## 2026-12-12 - Fuzz targets and opt-in JSON logs (PRC-A-26, PRC-B-05, PRC-B-17)
 
 ### Added

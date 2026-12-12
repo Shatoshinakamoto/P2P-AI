@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -227,7 +228,7 @@ func TestCommonsDeleteAndPersistence(t *testing.T) {
 		t.Fatalf("other key delete: want 404, got %d", r.status)
 	}
 	st, err := os.Stat(filepath.Join(dir, "packs", id+".json"))
-	if err != nil || st.Mode().Perm()&0o077 != 0 {
+	if err != nil || (runtime.GOOS != "windows" && st.Mode().Perm()&0o077 != 0) { // no Unix mode bits on Windows: the store relies on the per-user profile ACL there
 		t.Fatalf("pack file must be owner-only: %v %v", err, st)
 	}
 	// Restart on the same folder: pack and vote are back.

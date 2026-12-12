@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -160,7 +161,7 @@ func TestSettingsSharesSurviveRestart(t *testing.T) {
 	}
 	for _, f := range []string{shareID + ".nxe", shareID + ".json"} {
 		fi, err := os.Stat(filepath.Join(dir, f))
-		if err != nil || fi.Mode().Perm()&0o077 != 0 {
+		if err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm()&0o077 != 0) { // no Unix mode bits on Windows: the store relies on the per-user profile ACL there
 			t.Fatalf("%s: %v %v", f, err, fi)
 		}
 	}

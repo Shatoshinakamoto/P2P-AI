@@ -23,6 +23,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -163,7 +164,7 @@ func TestChannelsLinkAndAsk(t *testing.T) {
 	}
 	// The links file is owner-only and holds no message text.
 	st, err := os.Stat(e.gw.Cfg.ChannelsFile)
-	if err != nil || st.Mode().Perm() != 0o600 {
+	if err != nil || (runtime.GOOS != "windows" && st.Mode().Perm() != 0o600) { // no Unix mode bits on Windows: the store relies on the per-user profile ACL there
 		t.Fatalf("links file: %v %v", st, err)
 	}
 	raw, _ := os.ReadFile(e.gw.Cfg.ChannelsFile)
@@ -242,6 +243,9 @@ func TestChannelsDamagedFileStopsStart(t *testing.T) {
 	b := &channelBridge{path: f, links: map[string]*channelLink{}}
 	if b.load() == nil {
 		t.Fatal("damaged file accepted")
+	}
+	if runtime.GOOS == "windows" {
+		return // no Unix mode bits on Windows, so a "group-readable" file cannot be made there
 	}
 	_ = os.WriteFile(f, []byte(`{"version":1,"links":[]}`), 0o644)
 	_ = os.Chmod(f, 0o644)

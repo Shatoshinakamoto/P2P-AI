@@ -10,6 +10,7 @@ package gateway
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -169,7 +170,7 @@ func TestChatMemoryStore(t *testing.T) {
 	if strings.Contains(string(raw), "Q7-secret") || strings.Contains(string(raw), "metric") {
 		t.Fatal("memory text stored in the clear")
 	}
-	if st, _ := os.Stat(files[0]); st.Mode().Perm() != 0o600 {
+	if st, _ := os.Stat(files[0]); runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 { // no Unix mode bits on Windows: the store relies on the per-user profile ACL there
 		t.Fatalf("file mode %v", st.Mode().Perm())
 	}
 	// A file copied to another key's name does not open (key id is associated data).
