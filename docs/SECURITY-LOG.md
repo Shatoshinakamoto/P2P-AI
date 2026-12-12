@@ -18,9 +18,10 @@
   engine kind only (CWE-200); mid-stream errors carry fixed text (CWE-209); `GATEWAY_API_DIALECTS` is allow-listed
   at start-up (NIST CM-6) and `none` turns the routes off (CM-7).
 - **Verification:** `go test ./...` in `P2P-AI-Gateways/Go` (11 new tests in `api_dialects_test.go`, all existing
-  tests still pass); `TestDialectsWithOfficialSDKs` with anthropic 2.20.0 and openai 3.68.0: 25 of 25 checks;
-  HistoryTest run folders are linked from [features/gateway-api-dialects.md](features/gateway-api-dialects.md)
-  section 8.
+  tests still pass): [HistoryTest/runs/2026-12-12_141416Z_gateway_8bb311c](../HistoryTest/runs/2026-12-12_141416Z_gateway_8bb311c/RUN.md)
+  pass; `TestDialectsWithOfficialSDKs` with anthropic 2.20.0 and openai 3.68.0, 25 of 25 checks:
+  [HistoryTest/runs/2026-12-12_141707Z_gateway-dialects_8bb311c](../HistoryTest/runs/2026-12-12_141707Z_gateway-dialects_8bb311c/RUN.md)
+  pass.
 
 ## 2026-12-12 — Offline lab: secret values in findings.json, silent tool failures, offline semgrep
 - **Type:** patch + hardening (offline lab, ADR-063; off by default)

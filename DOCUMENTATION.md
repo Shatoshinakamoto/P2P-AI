@@ -25549,8 +25549,13 @@ that time). They run only against the in-process test gateway on 127.0.0.1.
 - Go tests `P2P-AI-Gateways/Go/internal/gateway/api_dialects_test.go` (11 tests: translation, non-streaming and
   streaming answers event by event, tool use, reasoning, refusals, dropped declarations, sanitised errors, auth and
   allow-list parity, the setting) and `api_dialects_sdk_test.go` (the official SDKs; skipped unless
-  `P2P_DIALECT_SDK_PYTHON` is set). Run folders are listed in the CHANGELOG entry of 2026-12-12 and added here when
-  recorded.
+  `P2P_DIALECT_SDK_PYTHON` is set; [commands/dialect-sdk-check.md](docs/commands/dialect-sdk-check.md)).
+- [runs/2026-12-12_141416Z_gateway_8bb311c](HistoryTest/runs/2026-12-12_141416Z_gateway_8bb311c) — every Go
+  gateway package at commit `8bb311c`, including the 11 dialect tests. **pass** (11 of 11 packages with tests ok).
+- [runs/2026-12-12_141707Z_gateway-dialects_8bb311c](HistoryTest/runs/2026-12-12_141707Z_gateway-dialects_8bb311c)
+  — the official `anthropic` 2.20.0 and `openai` 3.68.0 SDKs against two in-process gateways. **pass** (25 of 25
+  checks).
+- Not yet run: Claude Code and Codex CLI themselves against a gateway (PC step, section 6).
 
 
 <!-- source: docs/features/gateway-api-routes.md -->

@@ -1988,3 +1988,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_134850Z_lab-toolbox-scan_25eb672,2026-12-12T13:48:50Z,lab-toolbox-scan,25eb672,claude/project-thread-iq0mie,cloud container,fail,,,,"toolbox dependency scans after the rardecode fix: pip-audit (Python lock) and govulncheck (gosec, gitleaks)"
 2026-12-12_134938Z_p2p-runner_9fc1930,2026-12-12T13:49:38Z,p2p-runner,9fc1930,,cloud container,pass,62,0,0,p2p.py runner incl. --backend gpu (docker faked)
 2026-12-12_134939Z_deploy_9fc1930,2026-12-12T13:49:39Z,deploy,9fc1930,,cloud container,pass,48,0,0,node entrypoint + volunteer hardware (concurrency from Ollama)
+2026-12-12_141416Z_gateway_8bb311c,2026-12-12T14:14:16Z,gateway,8bb311c,claude/project-thread-iq0mie,cloud container,pass,11,0,6,Go gateway full test suite with the Anthropic Messages and OpenAI Responses dialects
+2026-12-12_141707Z_gateway-dialects_8bb311c,2026-12-12T14:17:07Z,gateway-dialects,8bb311c,claude/project-thread-iq0mie,cloud container,pass,1,0,0,Gateway dialect conformance with the official anthropic 2.20.0 and openai 3.68.0 Python SDKs
