@@ -1940,3 +1940,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_131441Z_node-cpp_4eb6be7,2026-12-12T13:14:41Z,node-cpp,4eb6be7,,cloud container,pass,,,,C++ node logjson standalone (protocol edit not built: full CMake needs GitHub)
 2026-12-12_131448Z_backup_4eb6be7,2026-12-12T13:14:48Z,backup,4eb6be7,,cloud container,pass,1,0,0,Backup -> seal -> open -> restore -> verify runbook test
 2026-12-12_131449Z_toolkits_4eb6be7,2026-12-12T13:14:49Z,toolkits,4eb6be7,,cloud container,pass,,,,"Jazzer.js coverage-guided fuzz, 5 toolkit parsers, 60 s each"
+2026-12-12_132500Z_gateway_bd38f02,2026-12-12T13:25:00Z,gateway,bd38f02,,cloud container,pass,11,0,5,Go gateway full suite after PRC-B-11 run-output artifacts

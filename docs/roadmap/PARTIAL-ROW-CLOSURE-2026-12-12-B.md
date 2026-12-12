@@ -52,7 +52,7 @@ No code was built in this pass and no tests were run; nothing here is new test e
 ### Artifact registry and exports (MASTER-TODO line 144)
 
 - [x] PRC-B-11 (BUILD) Slice D: jobs that produce artifacts.
-  Built 2026-12-12: `internal/gateway/runs.go` (POST /v1/runs registers each collected file via `registerJobOutputs`; answer carries `outputs` with id, sha256, bytes, download_url), `job_artifacts.go` (`runOutputsFromZip`), tests `runs_test.go` (`TestRunsOutputsAsArtifacts`, `TestRunOutputsFromZipRefusals`: fake node, download, other tenant, oversize, hostile names, type), [features/job-artifacts.md](../features/job-artifacts.md). `go test ./...` in P2P-AI-Gateways/Go PASS.
+  Built 2026-12-12: `internal/gateway/runs.go` (POST /v1/runs registers each collected file via `registerJobOutputs`; answer carries `outputs` with id, sha256, bytes, download_url), `job_artifacts.go` (`runOutputsFromZip`), tests `runs_test.go` (`TestRunsOutputsAsArtifacts`, `TestRunOutputsFromZipRefusals`: fake node, download, other tenant, oversize, hostile names, type), [features/job-artifacts.md](../features/job-artifacts.md). `go test ./...` in P2P-AI-Gateways/Go PASS. Evidence: HistoryTest/runs/2026-12-12_132500Z_gateway_bd38f02.
 - [ ] PRC-B-12 (PC) Real-gateway check of the web Results download button.
 
 ### Text extraction, search, retention (MASTER-TODO line 149)
