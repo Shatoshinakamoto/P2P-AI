@@ -1990,3 +1990,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_141052Z_cpp-distributed-sanitizers_0000000,2026-12-12T14:10:52Z,cpp-distributed-sanitizers,0000000,,cloud container,invalid,21,0,,INVALID (Recorded without a commit id on uncommitted changes; re-recorded at 3994464.): P2P-AI-Distributed/CPP ctest under ASan + UBSan (P2PGPU_SANITIZE=ON)
 2026-12-12_141129Z_node-cpp_0000000,2026-12-12T14:11:29Z,node-cpp,0000000,,cloud container,invalid,181,0,,INVALID (Recorded without a commit id on uncommitted changes; re-recorded at 3994464.): P2P-AI-Nodes/CPP p2pnode_tests (hello protocol range and answer check)
 2026-12-12_141236Z_gateway-caps_9654735,2026-12-12T14:12:36Z,gateway-caps,9654735,,cloud container,invalid,11,0,6,"INVALID (Recorded on uncommitted working-tree changes (commit 9654735 lacks the tested code); re-recorded at 3994464.): Gateway caps, tier prompt check, ETA (PRC-F-35, F-38, G-06, G-08)"
+2026-12-12_141714Z_gateway_3994464,2026-12-12T14:17:14Z,gateway,3994464,,cloud container,pass,11,0,6,"Go gateway suite: caps, ETA, tier prompt check, zstd"
+2026-12-12_141953Z_node-go_a0e1f03,2026-12-12T14:19:53Z,node-go,a0e1f03,,cloud container,pass,24,0,7,"Go node suite: zcodec, pull_on_assign, job-log fields"
+2026-12-12_142049Z_node-python_a0e1f03,2026-12-12T14:20:49Z,node-python,a0e1f03,,cloud container,pass,14,0,0,Python node tests
+2026-12-12_142050Z_distributed-cpp_a0e1f03,2026-12-12T14:20:50Z,distributed-cpp,a0e1f03,,cloud container,pass,,,,"C++ runtime Release ctest (shim configs, see run 124508Z)"
+2026-12-12_142050Z_scripts_a0e1f03,2026-12-12T14:20:50Z,scripts,a0e1f03,,cloud container,pass,33,0,0,skip gate + status schema tests
+2026-12-12_142220Z_distributed-cpp-sanitizers_a0e1f03,2026-12-12T14:22:20Z,distributed-cpp-sanitizers,a0e1f03,,cloud container,pass,,,,C++ runtime ASan+UBSan ctest
