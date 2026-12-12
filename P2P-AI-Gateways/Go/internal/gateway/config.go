@@ -792,6 +792,11 @@ type Config struct {
 	// _STUN on | off; _MAX_GATEWAYS 1-10000 (64); _DIALS_PER_MIN 1-6000 (120); _ALLOW_IDS_FILE (gateway id allow-list).
 	ReachRelayOffer, ReachRelayListen, ReachRelayName, ReachRelayStateDir, ReachRelaySTUN, ReachRelayAllowIDsFile string
 	ReachRelayPublicPort, ReachRelayMaxGateways, ReachRelayDialsPerMin                                            int
+	// ReachMode (GATEWAY_REACH_MODE, PRC-B-38, 2026-12-12, reach_mode.go): auto (default, settings as configured) |
+	// public (no agent, no relays in the advert) | off (also no LAN discovery, relay offer or rendezvous). A ceiling:
+	// it only turns settings off. ReachModeOff lists the GATEWAY_* names it turned off (filled by applyReachMode).
+	ReachMode    string
+	ReachModeOff []string
 	// NEXUS settings share codes relay (settings_shares.go): off | open | keys, and the share cap.
 	SettingsShares    string
 	SettingsSharesMax int
@@ -870,7 +875,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, ReachServe: "off", ReachServeMaxConns: 64, ReachRelayOffer: "off", ReachRelayMaxGateways: 64, ReachRelayDialsPerMin: 120, SettingsShares: "off", SettingsSharesMax: 2048, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
+		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, ReachServe: "off", ReachServeMaxConns: 64, ReachRelayOffer: "off", ReachMode: "auto", ReachRelayMaxGateways: 64, ReachRelayDialsPerMin: 120, SettingsShares: "off", SettingsSharesMax: 2048, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
 		Role: roleGateway, OrchSlots: defaultOrchSlots(),
 	}
 }
@@ -1568,6 +1573,15 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ReachRelayMaxGateways = int(num("REACH_RELAY_MAX_GATEWAYS", float64(c.ReachRelayMaxGateways)))
 	c.ReachRelayDialsPerMin = int(num("REACH_RELAY_DIALS_PER_MIN", float64(c.ReachRelayDialsPerMin)))
 	c.ReachRelayAllowIDsFile = strings.TrimSpace(g("REACH_RELAY_ALLOW_IDS_FILE", ""))
+	// SECURITY: allow-listed reach mode, then applied as a ceiling over the settings above (reach_mode.go, NIST CM-7).
+	if m, err := parseReachMode(g("REACH_MODE", "")); err != nil {
+		if firstErr == nil {
+			firstErr = err
+		}
+	} else {
+		c.ReachMode = m
+		applyReachMode(&c)
+	}
 	c.SettingsShares = strings.ToLower(strings.TrimSpace(g("SETTINGS_SHARES", "off")))
 	c.SettingsSharesMax = int(num("SETTINGS_SHARES_MAX", float64(c.SettingsSharesMax)))
 	c.SettingsSharesDir = strings.TrimSpace(g("SETTINGS_SHARES_DIR", ""))

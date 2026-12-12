@@ -1,3 +1,18 @@
+## 2026-12-12 - Reach mode switch and LAN paths in link statistics (PRC-B-38)
+
+### Added
+- Gateway: `GATEWAY_REACH_MODE` = `auto` (default, unchanged behaviour) | `public` | `off`, a ceiling that only turns reach
+  settings off (`reach_mode.go`); in the admin settings schema, so the desktop Gateway settings page offers it; one start
+  log line names what it turned off; `GET /v1/admin/reach/stats` gains `mode` and `mode_off` (names only).
+- Go node: node.json `reach_mode` (same three words); drops reach blocks (main and upstreams, also `upstreams_file`),
+  refuses a relay-name `gateway_url`, skips relay-only adverts in discovery, and `off` also stops LAN discovery.
+- Reach dialer: `net=lan|wan` at the end of `p2preach dial outcome=ok ...` and `reach dial kind=punch ... outcome=ok`
+  lines (`internal/reach/netscope.go`); fixed words, never addresses.
+- Desktop: per-link **LAN (direct, QUIC / TLS over TCP)** badge; Connectivity page shows the gateway's reach mode and the
+  settings it turned off.
+- Docs: [features/reach-mode.md](features/reach-mode.md); nat-traversal-design 4.9, desktop-app, native-reach,
+  lan-discovery, commands/p2preach updated.
+
 ## 2026-12-12 - Opt-in JSON logs in the Rust, Python, TypeScript and C++ nodes and the web app (PRC-B-17, PRC-B-18)
 
 ### Added

@@ -795,6 +795,8 @@ func (g *Gateway) Serve(ln net.Listener) error {
 	if g.fed != nil {
 		g.fed.start() // outbound link to the hub (federation_member.go); no listener is opened
 	}
+	// PRC-B-38: say once which reach settings GATEWAY_REACH_MODE turned off (reach_mode.go).
+	logReachMode(&g.Cfg)
 	// ADR-026 phase 6: the connectivity agent in-process (outbound relay tunnel, punch socket); off by default.
 	if err := g.startReachServe(); err != nil {
 		return refuse(err)

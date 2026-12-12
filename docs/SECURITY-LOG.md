@@ -1,3 +1,20 @@
+## 2026-12-12 — Reach mode switch: one ceiling over NAT-traversal features (PRC-B-38)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-441, CWE-636, CWE-1188, CWE-200, CWE-532, CWE-79
+- **Severity:** n/a (new opt-in control; no vulnerability fixed)
+- **Affected:** Go gateway (`reach_mode.go`, `config.go`, `admin_ui.go`, `reach_stats.go`, `server.go`), Go node
+  (`internal/node/reach_mode.go`, `config.go`, `discovery.go`, `upstreams.go`), reach dialer (`internal/reach/netscope.go`,
+  `punch.go`, `cmd/p2preach/relaycmds.go`), desktop (`connectivity.rs`, `reach_ops.rs`, `Connectivity.tsx`)
+- **What changed:** `GATEWAY_REACH_MODE` and node.json `reach_mode` (auto | public | off) turn the relay tunnel, punching,
+  TURN, router mapping, advertised relays and (off) LAN discovery, the offered relay and the rendezvous off in one place.
+  Unknown words fail closed. The mode never turns anything on; `auto` keeps the old behaviour. Turned-off settings are
+  logged and reported by name only. Dialer log lines gain `net=lan|wan` (no addresses).
+- **Why it is secure now:** least functionality with a single, auditable switch (NIST CM-7, SC-7), allow-listed
+  configuration (NIST CM-6), audit of what the switch changed (NIST AU-12), no address disclosure (CWE-532).
+- **Verification:** gateway `go test ./internal/gateway` (incl. `TestReachMode*`), node `go test ./internal/node
+  ./internal/reach ./cmd/p2preach`, desktop `cargo test` and `ui-smoke.mjs`; HistoryTest runs listed in the PRC-B-38 row
+  of `docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md`.
+
 ## 2026-12-12 — Embodied network: verified pack commons, deny-by-default remote-hands scopes, receipt log verifier
 - **Type:** hardening (new opt-in features, off by default)
 - **CVE / CWE / advisory:** none (controls for CWE-20, CWE-59, CWE-117, CWE-200, CWE-294, CWE-345, CWE-347, CWE-359, CWE-367, CWE-400, CWE-436, CWE-532, CWE-613, CWE-636, CWE-639, CWE-732, CWE-770; OWASP LLM06)
