@@ -167,7 +167,7 @@ one leaf package per commit, with forwarding aliases left behind so other work k
 | `internal/sched` | built | until-solved-index ladder maths (`ladder_index.go`) | standard library only |
 | `internal/federation` | built (leaf slice) | nested-hub limits, `hub_path` check, request chain, id pattern (`nested.go`) | standard library only |
 | `internal/master` | built (leaf slice) | signed opt-in, released-profile verifier, master origin constants (`owner.go`) | standard library only |
-| `internal/registry` | not built (PRC-F-28a) | `Registry`, `Node`, `routeSnapshot`, reputation | none |
+| `internal/registry` | built (leaf slice, PRC-F-28a1) | model catalog and digest pinning (`catalog.go`), UMD block (`umd.go`), recommender (`recommend.go`); `Registry`/`Node` still in gateway (PRC-F-28a) | standard library and the leaf `licence` only |
 | `internal/attach` | not built (PRC-F-28b) | `node_attach`, heartbeats, streams | `registry`, `sched` |
 | `internal/api` | not built (PRC-F-28c) | `api_*` endpoints, auth, rate limits | `sched`, `attach` |
 | `internal/agent` | not built (PRC-F-28d) | `agent_runs*`, tools, missions | `api` |

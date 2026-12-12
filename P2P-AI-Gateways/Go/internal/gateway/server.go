@@ -413,7 +413,7 @@ func New(cfg Config) *Gateway {
 		if g.Cfg.ModelVRAMGB == nil {
 			g.Cfg.ModelVRAMGB = map[string]float64{}
 		}
-		for _, m := range cat.byKey {
+		for _, m := range cat.Entries() {
 			if _, set := g.Cfg.ModelVRAMGB[m.Name]; !set && m.VRAMGB > 0 {
 				g.Cfg.ModelVRAMGB[m.Name] = m.VRAMGB
 			}
@@ -1593,7 +1593,7 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		cat := g.Reg.catalog
 		out := Map{"enabled": cat != nil, "auto_provision": g.Cfg.ModelAutoProvision, "models": cat.List(), "allowed_sources": []string{}}
 		if cat != nil {
-			out["allowed_sources"] = cat.sources
+			out["allowed_sources"] = cat.Sources()
 		}
 		g.provisioner.mu.Lock()
 		prov := []Map{}

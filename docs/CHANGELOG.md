@@ -1,3 +1,10 @@
+## 2026-12-12 - `internal/registry` leaf slice: model catalog, UMD, recommender (ADR-051 R-3, PRC-F-28a1)
+
+### Changed
+- Moved the model catalog (load, validation, `Lookup`, `PinnedDigest`, `List`), the UMD block and the recommendation engine from package gateway to `internal/registry` (`catalog.go`, `umd.go`, `recommend.go`). Package gateway keeps type aliases and forwarding funcs; no behaviour change. New exported accessors `Entries()`/`Sources()` replace cross-package reads of unexported fields.
+- `import_boundary_test.go`: `registry` may import only the leaf `licence`.
+- `Node`/`Registry` stay in gateway (see PRC-F-28a residual in [page F](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md)).
+
 ## 2026-12-12 - Gateway package split begins: `sched`, `federation`, `master` leaf packages (ADR-051 R-3, PRC-F-28)
 
 ### Added
