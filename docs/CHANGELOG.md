@@ -1,6 +1,8 @@
 ## 2026-12-12 - Windows lab test fix and API docs gaps from the PC run
 
 ### Fixed
+- Gateway `TestPlacementFiltersByTrust` closes the plan journal like its sibling tests, so Windows can delete the temp
+  dir (PC re-run `HistoryTest/runs/2026-12-12_130429Z_gateway_032ccd4`, 20/20 cleanup failures).
 - Node `internal/lab` `TestRunWritesReport` uses `t.Chdir`, so the working directory is restored and Windows can delete
   the temp tree (PC run `HistoryTest/runs/2026-12-12_124356Z_node_b2e46d6`, 5/5 cleanup failures).
 - `docs/api/gateway.md`: documented `GET /v1/admin/recommend` and the seven embodied commons routes
