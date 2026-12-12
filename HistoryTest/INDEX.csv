@@ -1973,3 +1973,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_132500Z_gateway_bd38f02,2026-12-12T13:25:00Z,gateway,bd38f02,,cloud container,pass,11,0,5,Go gateway full suite after PRC-B-11 run-output artifacts
 2026-12-12_132505Z_gateway_d5e4940,2026-12-12T13:25:05Z,gateway,d5e4940,claude/project-thread-3srx2a,cloud container,pass,10,0,4,Gateway Go suite after the heartbeat allowance change
 2026-12-12_132812Z_gateway_8f3a91e,2026-12-12T13:28:12Z,gateway,8f3a91e,,cloud container,pass,11,0,5,Go gateway full suite after merging main into batch-3 work
+2026-12-12_133829Z_gateway_e7ca9e2,2026-12-12T13:38:29Z,gateway,e7ca9e2,,cloud container,pass,11,0,5,Go gateway suite: G5 workspace versions
+2026-12-12_134105Z_node-go_e7ca9e2,2026-12-12T13:41:05Z,node-go,e7ca9e2,,cloud container,pass,23,0,7,Go node suite: G3 readings in /status
