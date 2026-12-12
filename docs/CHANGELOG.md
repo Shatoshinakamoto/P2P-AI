@@ -1,3 +1,12 @@
+## 2026-12-12 - Windows-only gateway test fixes (PC local-ci red on main)
+
+### Fixed
+- Gateway Go tests that failed only on the Windows PC run (main's `local-ci/test-all` was red at step 2 since
+  2026-12-07): file-mode checks in the connectors, coord queues, schedules, settings shares, channels, embodied
+  commons and chat memory tests now skip on Windows (no Unix mode bits there; Go reports 0666), and the connector
+  catalog tests put the temp secret path into JSON with forward slashes (a `C:\Users\...` path made an invalid
+  `\U` escape). Product code is unchanged.
+
 ## 2026-12-12 - Embodied network: commons, remote-hands scopes, receipt log verifier (EXPERIMENTAL)
 
 ### Added
