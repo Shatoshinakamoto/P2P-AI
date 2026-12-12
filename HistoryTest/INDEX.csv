@@ -1981,3 +1981,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_134105Z_node-go_e7ca9e2,2026-12-12T13:41:05Z,node-go,e7ca9e2,,cloud container,pass,23,0,7,Go node suite: G3 readings in /status
 2026-12-12_134201Z_gateway_7497182,2026-12-12T13:42:01Z,gateway,7497182,,cloud container,pass,10,0,4,PRC-B-39 rerun after the sid test fix: gateway module vet and full tests
 2026-12-12_134438Z_gateway-race_7497182,2026-12-12T13:44:38Z,gateway-race,7497182,,cloud container,pass,2,0,0,PRC-B-39 race detector on accounts + feed/session tests
+2026-12-12_134800Z_gateway_21aeec0,2026-12-12T13:48:00Z,gateway,21aeec0,,cloud container,pass,11,0,6,PRC-B-39 after merging main: gateway module vet and full tests
