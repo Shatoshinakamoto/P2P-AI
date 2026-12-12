@@ -161,6 +161,9 @@ type Gateway struct {
 	checks *outputChecks
 	// credits is the contribution ledger (GATEWAY_CREDITS, credits.go, rank 9c); nil = off.
 	credits *creditLedger
+	// contrib holds contributor bindings node key -> account (GATEWAY_CONTRIBUTOR_ACCOUNTS, contributor_accounts.go,
+	// PRC-B-31); nil = off.
+	contrib *contribStore
 	// conns are the remote MCP connectors (GATEWAY_CONNECTORS, connectors.go, ADR-058); nil = off.
 	conns *connectorService
 	// plans signs execution plans (GATEWAY_PLAN_KEY_FILE, plan_sign.go); nil when it is off.
@@ -354,7 +357,8 @@ func New(cfg Config) *Gateway {
 		}
 		g.checks = oc
 	}
-	// Contributor credits (rank 9c). Config.Validate made sure reputation and approval are on and Redis is off.
+	// Contributor credits (rank 9c). Config.Validate made sure reputation and approval are on; with Redis the ledger
+	// moves there in UseSharedState (credits_shared.go, PRC-B-32).
 	if cfg.Credits {
 		g.credits = newCreditLedger(cfg.CreditsHoldDays, cfg.CreditsFile)
 		// SECURITY: an unreadable or invalid ledger stops start-up (CWE-636).
@@ -362,6 +366,13 @@ func New(cfg Config) *Gateway {
 			g.initErr = fmt.Errorf("credits (GATEWAY_CREDITS_FILE): %w", err)
 		}
 		g.Reg.onStrike = g.credits.void // a strike or quarantine voids the node's pending credits
+	}
+	// Contributor accounts (PRC-B-31). SECURITY: an invalid bindings file stops start-up (CWE-636).
+	if cfg.ContributorAccounts != "off" {
+		g.contrib = newContribStore(cfg.ContributorAccountsFile)
+		if err := g.contrib.load(); err != nil && g.initErr == nil {
+			g.initErr = fmt.Errorf("contributor accounts (GATEWAY_CONTRIBUTOR_ACCOUNTS_FILE): %w", err)
+		}
 	}
 	// Approval windows (ADR-060 BW1): memory only, so a restart closes every window (fail closed).
 	if g.Cfg.ApprovalWindow {
@@ -671,6 +682,16 @@ func (g *Gateway) UseSharedState(s *SharedState) error {
 			ident = id
 		}
 		g.relay = newReplicaRelay(g, s, ident)
+	}
+	// PRC-B-32: one contribution ledger for every replica (credits_shared.go). SECURITY: fail closed (CWE-636).
+	if g.credits != nil {
+		if err := g.credits.useShared(s); err != nil {
+			return err
+		}
+	}
+	// PRC-B-31: contributor bindings shared by every replica (contributor_accounts.go).
+	if g.contrib != nil {
+		g.contrib.useShared(s)
 	}
 	g.ipLimit = NewSharedLimiter(s, "ip", NewRateLimiter(g.Cfg.IPRateRPS, g.Cfg.IPRateBurst, MonoClock, 50000), g.Cfg.IPRateRPS, g.Cfg.IPRateBurst)
 	g.keyLimit = NewSharedLimiter(s, "key", NewRateLimiter(g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst, MonoClock, 50000), g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst)
@@ -1393,6 +1414,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleEmbodied(w, r, ip)
 	case isToolShareRoute(p):
 		return g.handleToolShares(w, r, ip)
+	case isContributorRoute(p):
+		return g.handleContributor(w, r, ip) // PRC-B-31 contributor accounts (contributor_accounts.go)
 	case isMissionRoute(p):
 		return g.handleMissions(w, r, ip)
 	case p == "/v1/projects" || strings.HasPrefix(p, "/v1/projects/") || strings.HasPrefix(p, "/v1/sessions/"):

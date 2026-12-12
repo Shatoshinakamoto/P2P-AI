@@ -153,8 +153,12 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-12 13:25:05 | gateway | `d5e4940` | pass | [Gateway Go suite after the heartbeat allowance change](runs/2026-12-12_132505Z_gateway_d5e4940/RUN.md) |
+| 2026-12-12 13:22:24 | gateway | `bf3bc4f` | pass | [Gateway module suite after merging main into the contributor-accounts work](runs/2026-12-12_132224Z_gateway_bf3bc4f/RUN.md) |
+| 2026-12-12 13:18:28 | node-go | `d65d36d` | pass | [Go node unit tests incl. contributor proof](runs/2026-12-12_131828Z_node-go_d65d36d/RUN.md) |
+| 2026-12-12 13:17:44 | gateway-race | `d65d36d` | pass | [Race detector on contributor accounts, shared ledger and credits tests](runs/2026-12-12_131744Z_gateway-race_d65d36d/RUN.md) |
 | 2026-12-12 13:17:12 | gateway | `9bfb8b0` | pass | [PC: go test, Go gateway, second full run after PR 723](runs/2026-12-12_131712Z_gateway_9bfb8b0/RUN.md) |
 | 2026-12-12 13:15:47 | gateway | `9bfb8b0` | pass | [PC: TestWorkspaceToolsNodeAnswers 20 times, TestPlacementFiltersByTrust 20 times](runs/2026-12-12_131547Z_gateway_9bfb8b0/RUN.md) |
+| 2026-12-12 13:13:48 | gateway | `d65d36d` | pass | [Go gateway + account service full unit suite with contributor accounts and shared ledger](runs/2026-12-12_131348Z_gateway_d65d36d/RUN.md) |
 | 2026-12-12 13:11:19 | gateway | `9bfb8b0` | fail | [PC: go test, Go gateway, after PR 723](runs/2026-12-12_131119Z_gateway_9bfb8b0/RUN.md) |
 | 2026-12-12 13:09:42 | desktop | `c7c4fd1` | pass | [Desktop ui-smoke: Connectivity LAN badge and reach mode row (PRC-B-38)](runs/2026-12-12_130942Z_desktop_c7c4fd1/RUN.md) |
 | 2026-12-12 13:09:37 | desktop | `c7c4fd1` | pass | [Desktop core cargo tests: connectivity LAN links and reach_ops reach mode (PRC-B-38)](runs/2026-12-12_130937Z_desktop_c7c4fd1/RUN.md) |

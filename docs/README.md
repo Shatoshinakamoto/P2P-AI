@@ -370,6 +370,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/discovery-advertise.md](features/discovery-advertise.md) | Phase 1c: the Go gateway publishes a signed advertisement to discovery directories and answers a signed latency probe (off by default); settings, routes, security |
 | [features/discovery-client-access.md](features/discovery-client-access.md) | ADR-028 C1: a gateway lists itself for users with a signed `client_access` block in its advert (off by default); block rules, settings, security |
 | [features/node-output-checks.md](features/node-output-checks.md) | Rank 9b: known-answer canaries and duplicate checks of public nodes' output, strikes into reputation. |
+| [features/contributor-accounts.md](features/contributor-accounts.md) | PRC-B-31..33: contributor accounts with MFA bound to node keys (`GATEWAY_CONTRIBUTOR_ACCOUNTS`, off by default), combined score, credits ledger shared by replicas in Redis. |
 | [features/contributor-credits.md](features/contributor-credits.md) | Rank 9c: contributor credits with no money (ledger, holding period, voided by strikes, spent past the cap) and the contributor terms version in approvals. |
 | [features/node-reputation.md](features/node-reputation.md) | Rank 9a: reputation of public nodes, slow start and quarantine of a bad record (`GATEWAY_REPUTATION`, off by default). |
 | [features/open-enrollment.md](features/open-enrollment.md) | Phase 3a: nodes may attach without the enrollment token, at public trust only and capped (off by default). |

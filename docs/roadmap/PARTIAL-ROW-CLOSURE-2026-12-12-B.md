@@ -116,12 +116,15 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Malicious-output and Sybil defences (MASTER-TODO line 252)
 
-- [ ] PRC-B-31 (BUILD) Contributor web accounts with MFA bound to node keys. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
-- [ ] PRC-B-32 (BUILD) Shared contribution ledger for replicas. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+- [x] PRC-B-31 (BUILD) Contributor web accounts with MFA bound to node keys. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+  Built 2026-12-12 (commit d65d36d3): account scope `contribute` granted only to passkey or password+TOTP sign-ins; gateway `GATEWAY_CONTRIBUTOR_ACCOUNTS=off|on|require` with `/v1/contributor/*` (Ed25519 proof of the node key over a single-use challenge), approvals book bound nodes to the account; Go node `p2pnode --contributor-proof`. [features/contributor-accounts.md](../features/contributor-accounts.md). Evidence: HistoryTest/runs/2026-12-12_131348Z_gateway_d65d36d (gateway module vet + test, 10 packages pass), 2026-12-12_131744Z_gateway-race_d65d36d (race, 16 tests pass), 2026-12-12_131828Z_node-go_d65d36d (node, pass). Not done: email verification (the Go account service has none yet), desktop/CLI contributor screen, live passkey/TOTP run (single PC pass).
+- [x] PRC-B-32 (BUILD) Shared contribution ledger for replicas. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+  Built 2026-12-12 (commit d65d36d3): `credits_shared.go`, ledger in Redis with optimistic per-record transactions and a node index for voiding; `GATEWAY_CREDITS` + `GATEWAY_REDIS_URL` allowed, `GATEWAY_CREDITS_FILE` refused with Redis. Tested with miniredis incl. a concurrent two-replica spend (race detector). Evidence: same runs. Not done: real two-replica run on a real Redis (single PC pass).
 
 ### Reputation, quotas, accounting (MASTER-TODO line 253)
 
-- [ ] PRC-B-33 (BUILD) Contributor's combined score (needs contributor accounts). Note: the ledger and credits (9c) are built per `features/contributor-credits.md` and the row above; the 'Open' text in this row is stale. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+- [x] PRC-B-33 (BUILD) Contributor's combined score (needs contributor accounts). Note: the ledger and credits (9c) are built per `features/contributor-credits.md` and the row above; the 'Open' text in this row is stale. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+  Built 2026-12-12 (commit d65d36d3): `GET /v1/contributor/score` and `GET /v1/admin/contributors` (pooled reputation of bound nodes x credit quality, held below the quarantine threshold while a node is quarantined); report only. [features/contributor-accounts.md](../features/contributor-accounts.md) section 2.3. Evidence: same runs.
 
 ### Abuse policy and consent (MASTER-TODO line 254)
 
