@@ -375,10 +375,14 @@ var configSchema = []configSetting{
 	{"DUPLICATE_SHARE", "trust", "number", "0", fp(0), fp(0.5), nil, "Share of temperature-0 answers from public nodes that are re-run on a trusted or private node and compared; 0 = off. Uses capacity on your trusted nodes. Needs REPUTATION."},
 	{"DUPLICATE_MIN_SIMILARITY", "trust", "number", "0.5", fp(0.05), fp(1), nil, "Word overlap (0 to 1) below which the two answers count as a mismatch."},
 	// Contributor credits, no money (credits.go, rank 9c); they need REPUTATION and NODE_REQUIRE_APPROVAL.
-	{"CREDITS", "trust", "bool", "false", nil, nil, nil, "Tokens an approved node serves become credits for the contributor key named in its approval, after a holding period, if the node passes its checks. Credits only let that key go past its monthly cap; there is no money. Needs REPUTATION and NODE_REQUIRE_APPROVAL; not with REDIS_URL."},
+	{"CREDITS", "trust", "bool", "false", nil, nil, nil, "Tokens an approved node serves become credits for the contributor key named in its approval, after a holding period, if the node passes its checks. Credits only let that key go past its monthly cap; there is no money. Needs REPUTATION and NODE_REQUIRE_APPROVAL. With REDIS_URL the ledger is shared by all replicas in Redis."},
 	{"CREDITS_HOLD_DAYS", "trust", "number", "7", fp(0.01), fp(90), nil, "How long served tokens wait before they become credits. A strike against the node in that time voids them."},
 	{"CREDITS_SOLVED_BONUS_PCT", "trust", "number", "0", fp(0), fp(50), nil, "Bonus for agent runs that end with passing tests: this percent of the run's model tokens, split 21/63/16 over small-model, top-tier and tools-node contributors. 0 = off. Needs CREDITS."},
-	{"CREDITS_FILE", "trust", "string", "", nil, nil, nil, "Owner-only file that keeps the credits ledger across restarts. Empty = in memory only."},
+	{"CREDITS_FILE", "trust", "string", "", nil, nil, nil, "Owner-only file that keeps the credits ledger across restarts. Empty = in memory only (or in Redis with REDIS_URL; not both)."},
+	// Contributor accounts with MFA bound to node keys (contributor_accounts.go, PRC-B-31).
+	{"CONTRIBUTOR_ACCOUNTS", "trust", "enum", "off", nil, nil, []string{"off", "on", "require"}, "Let people who signed in with an account and a passkey or authenticator code bind their node keys to that account; a bound node's credits go to the account. require: a public node must be bound before it can be approved. Needs ACCOUNTS_ACCEPT=on and NODE_REQUIRE_APPROVAL."},
+	{"CONTRIBUTOR_ACCOUNTS_FILE", "trust", "string", "", nil, nil, nil, "Owner-only file that keeps node-to-account bindings across restarts. Empty = in memory only (or in Redis with REDIS_URL; not both)."},
+	{"CONTRIBUTOR_MAX_NODES", "trust", "integer", "8", fp(1), fp(1000), nil, "Most nodes one contributor account may bind here."},
 	{"CONTRIBUTOR_TERMS_VERSION", "trust", "string", "", nil, nil, nil, "Version of your contributor terms. Approvals must record it; after you change it, nodes approved under the old terms get no work until approved again. Needs NODE_REQUIRE_APPROVAL."},
 	{"NODE_APPROVALS_FILE", "trust", "string", "", nil, nil, nil, "Owner-only file that keeps approvals across restarts."},
 	{"NODE_TRUST", "trust", "enum", "trusted", nil, nil, []string{"trusted", "public"}, "Trust level of enrolled nodes; public for an open network."},
@@ -607,6 +611,8 @@ var configSchema = []configSetting{
 	{"REACH_SERVE_TURN_LEND_ALLOW", "discovery", "list", "", nil, nil, nil, "Lend only to nodes whose public address is in these CIDR prefixes. Empty = any node."},
 	{"REACH_SERVE_TURN_PEERS", "discovery", "enum", "off", nil, nil, []string{"off", "on"}, "Accept nodes' own TURN relayed addresses without running TURN here (always on with TURN)."},
 	{"REACH_SERVE_TURN_PEER_ALLOW", "discovery", "list", "", nil, nil, nil, "Accept nodes' TURN relayed addresses only in these CIDR prefixes. Empty = any public address."},
+	// PRC-B-38 (reach_mode.go): the one reach mode switch; a ceiling that only turns reach settings off.
+	{"REACH_MODE", "discovery", "enum", "auto", nil, nil, []string{"auto", "public", "off"}, "Reach mode: auto uses the reach settings as configured; public turns off the connectivity agent and the advert's relays (reached at its own address only); off also turns off LAN discovery, the offered relay and the rendezvous."},
 	{"REACH_RELAY_OFFER", "discovery", "enum", "off", nil, nil, []string{"off", "on"}, "Volunteer relay: carry the relay traffic of gateways behind NAT on its own port (needs a public address or a forwarded TCP+UDP port). Its pinned URL is logged."},
 	{"REACH_RELAY_LISTEN", "discovery", "string", ":8444", nil, nil, nil, "TCP (relay) and UDP (STUN) address of the volunteer relay; its own port."},
 	{"REACH_RELAY_NAME", "discovery", "string", "", nil, nil, nil, "This relay's public host name or public IP address; the certificate names it."},

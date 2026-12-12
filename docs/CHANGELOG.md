@@ -18,6 +18,98 @@
 ### Changed
 - Node session and workspace grant lookups go through `sessionDigest` / `grantDigest` (same digests as before).
 - Tests: [race run](../HistoryTest/runs/2026-12-12_132714Z_gateway_3ec0670/RUN.md) 81 passed / 0 failed; [whole Go module](../HistoryTest/runs/2026-12-12_132751Z_gateway_3ec0670/RUN.md) 10 of 10 packages.
+## 2026-12-12 - Contributor accounts with MFA bound to node keys, combined score, shared credits ledger (PRC-B-31, PRC-B-32, PRC-B-33)
+
+### Added
+- Account service: scope `contribute` (never default, gateway audiences only), granted only to a passkey or
+  password + TOTP sign-in; password-only asks get 403 and the audit event `contribute_needs_mfa`.
+- Gateway (`GATEWAY_CONTRIBUTOR_ACCOUNTS=off|on|require`, off by default; `_FILE`, `GATEWAY_CONTRIBUTOR_MAX_NODES`):
+  `POST /v1/contributor/challenge`, `POST|GET /v1/contributor/nodes`, `DELETE /v1/contributor/nodes/{peer_id}`,
+  `GET /v1/contributor/score`, `GET /v1/admin/contributors`, `DELETE /v1/admin/contributors/nodes/{peer_id}`. A node is
+  bound by an Ed25519 proof of its identity key over a single-use challenge. Approvals book a bound node's credits to
+  the account; `require` refuses unbound public nodes. Combined score per contributor (pooled reputation x credit quality).
+- Go node: `p2pnode --contributor-proof KEYFILE --gateway-id ID --challenge C`.
+- Docs: [features/contributor-accounts.md](features/contributor-accounts.md).
+
+### Changed
+- `GATEWAY_CREDITS` now works with `GATEWAY_REDIS_URL`: the ledger is shared by replicas in Redis
+  (`credits_shared.go`); `GATEWAY_CREDITS_FILE` is refused together with Redis.
+
+## 2026-12-12 - Reach mode switch and LAN paths in link statistics (PRC-B-38)
+
+### Added
+- Gateway: `GATEWAY_REACH_MODE` = `auto` (default, unchanged behaviour) | `public` | `off`, a ceiling that only turns reach
+  settings off (`reach_mode.go`); in the admin settings schema, so the desktop Gateway settings page offers it; one start
+  log line names what it turned off; `GET /v1/admin/reach/stats` gains `mode` and `mode_off` (names only).
+- Go node: node.json `reach_mode` (same three words); drops reach blocks (main and upstreams, also `upstreams_file`),
+  refuses a relay-name `gateway_url`, skips relay-only adverts in discovery, and `off` also stops LAN discovery.
+- Reach dialer: `net=lan|wan` at the end of `p2preach dial outcome=ok ...` and `reach dial kind=punch ... outcome=ok`
+  lines (`internal/reach/netscope.go`); fixed words, never addresses.
+- Desktop: per-link **LAN (direct, QUIC / TLS over TCP)** badge; Connectivity page shows the gateway's reach mode and the
+  settings it turned off.
+- Docs: [features/reach-mode.md](features/reach-mode.md); nat-traversal-design 4.9, desktop-app, native-reach,
+  lan-discovery, commands/p2preach updated.
+
+## 2026-12-12 - Windows lab test fix and API docs gaps from the PC run
+
+### Fixed
+- Gateway `TestWorkspaceToolsNodeAnswers` gives its fake node a 3 s heartbeat allowance (was 1 s), so a stalled
+  Windows PC no longer drops the node before the "never answers" case times out (PC run
+  `HistoryTest/runs/2026-12-12_131119Z_gateway_9bfb8b0`: 409 instead of 504 once; 20/20 alone and the next full run passed).
+- Gateway `TestPlacementFiltersByTrust` closes the plan journal like its sibling tests, so Windows can delete the temp
+  dir (PC re-run `HistoryTest/runs/2026-12-12_130429Z_gateway_032ccd4`, 20/20 cleanup failures).
+- Node `internal/lab` `TestRunWritesReport` uses `t.Chdir`, so the working directory is restored and Windows can delete
+  the temp tree (PC run `HistoryTest/runs/2026-12-12_124356Z_node_b2e46d6`, 5/5 cleanup failures).
+- `docs/api/gateway.md`: documented `GET /v1/admin/recommend` and the seven embodied commons routes
+  (`check_api_docs` 6 missing -> 0; PC run `2026-12-12_124344Z_docs_b2e46d6`). The 10 Windows-only gateway test
+  failures from the same PC run (`2026-12-12_123859Z_gateway_b2e46d6`) are fixed by PR 721.
+
+## 2026-12-12 - codex-linux: installed Codex CLI opt-in (ADR-039 choice O10 B)
+
+### Added
+- `p2p-codexbox-linux --codex-cli PATH` and runner setting `P2P_SANDBOX_CODEX_CLI`: run Codex's sandbox stage from
+  the owner's installed Codex CLI ("your Codex install (not pinned)") instead of the pinned helper. The helper keeps
+  every other control and re-checks the CLI on each call (owner and mode, not in the workspace, `codex --version` in
+  the tested range 0.177.x, no bundled bubblewrap beside it); when a check fails the pinned stage runs. The probe
+  reports `confinement.stage`. See [features/codex-linux-sandbox.md](features/codex-linux-sandbox.md) §4a.
+- Runs: [helper unit + clippy](../HistoryTest/runs/2026-12-12_125014Z_codexbox-linux_0aac111/RUN.md),
+  [non-root e2e 7/7](../HistoryTest/runs/2026-12-12_125015Z_codexbox-linux_0aac111/RUN.md),
+  [Go node + real helper](../HistoryTest/runs/2026-12-12_125028Z_node-go_0aac111/RUN.md), all pass.
+
+## 2026-12-12 - Windows-only gateway test fixes (PC local-ci red on main)
+
+### Fixed
+- Gateway Go tests that failed only on the Windows PC run (main's `local-ci/test-all` was red at step 2 since
+  2026-12-07): file-mode checks in the connectors, coord queues, schedules, settings shares, channels, embodied
+  commons and chat memory tests now skip on Windows (no Unix mode bits there; Go reports 0666), and the connector
+  catalog tests put the temp secret path into JSON with forward slashes (a `C:\Users\...` path made an invalid
+  `\U` escape). Product code is unchanged.
+## 2026-12-12 - Sandbox runs register each collected file as an artifact (PRC-B-11)
+
+### Added
+- `internal/gateway/runs.go` calls `registerJobOutputs` for every file of a run's verified archive (`runOutputsFromZip` in `job_artifacts.go`); the `POST /v1/runs` answer carries `outputs` (`artifacts` with id, sha256, bytes, download_url; `artifacts_skipped` with fixed codes). Downloads use `GET /v1/artifacts/{id}/download`. Tests: `TestRunsOutputsAsArtifacts`, `TestRunOutputsFromZipRefusals`. See [job artifacts](features/job-artifacts.md).
+
+## 2026-12-12 - Gateway starts and supervises the head driver; plan-signed jobs routed (PRC-B-21, PRC-C-07)
+
+### Added
+- `internal/gateway/head_driver.go` (+ test): opt-in `GATEWAY_HEAD_DRIVER*` keys, supervised `p2p_stage_head --mode serve` child (fixed argv, allow-listed binary, bounded restarts), plan pool, `POST /v1/admin/head-driver/plans`, and a hook in `Gateway.infer` that serves a chat of a model with an approved signed plan through the head. See [gateway head driver](features/gateway-head-driver.md).
+- Surgical edits: `config.go` (field, env load, validation), `server.go` (field, init, route, infer hook, Close).
+
+## 2026-12-12 - Node protocol negotiation and node's own limits on register/heartbeat (PRC-B-52, PRC-B-54)
+
+### Added
+- Gateway: `protocol_min`/`protocol_max` in `hello` and `/v1/nodes/register`; highest common version answered as `protocol_version`, else 426 `unsupported_protocol_version`; nodes sending nothing are v1 (`internal/gateway/node_enrol.go`).
+- Gateway: `max_concurrent_jobs` and `rate_limit_per_min` on `/v1/nodes/register` and `/v1/nodes/heartbeat`, bounded; scheduled within min(`GATEWAY_NODE_MAX_INFLIGHT`, node's own).
+- Nodes (Go, Rust, Python, TypeScript, C++) send `protocol_min: 1, protocol_max: 1` in hello; the Go node refuses an answer other than 1.
+- Spec: NODE-SPEC 1.1 and 7.1. Tests: `node_enrol_test.go`.
+
+## 2026-12-12 - Job artifacts (slice D) and encrypted backups (PRC-B-11, PRC-B-57)
+
+### Added
+- `registerJobOutputs` (`internal/gateway/job_artifacts.go`): multi-output job helper over the artifact registry.
+- `p2p-backupcrypt` (`internal/backupcrypt`, `cmd/p2p-backupcrypt`): opt-in AES-256-GCM seal/open for backup directories.
+- `docs/runbooks/backup-restore.md` and `scripts/test_backup_runbook.py` (backup -> encrypt -> restore -> compare).
+- No new configuration keys: the helper uses the existing `GATEWAY_UPLOAD_*` and `GATEWAY_ARTIFACT_RETENTION_SEC`; the backup key comes from a 0600 file or `P2P_BACKUP_KEY_HEX`.
 
 ## 2026-12-12 - Opt-in JSON logs in the Rust, Python, TypeScript and C++ nodes and the web app (PRC-B-17, PRC-B-18)
 

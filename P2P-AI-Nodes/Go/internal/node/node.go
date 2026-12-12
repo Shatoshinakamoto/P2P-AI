@@ -263,13 +263,20 @@ func (n *Node) Register() error {
 	if _, err := rand.Read(cn); err != nil {
 		return err
 	}
-	hello, err := n.gw.JSON("POST", "/v1/node/hello", map[string]any{"protocol_version": 1, "client_nonce_hex": hex.EncodeToString(cn),
+	hello, err := n.gw.JSON("POST", "/v1/node/hello", map[string]any{"protocol_version": 1, "protocol_min": 1, "protocol_max": 1, "client_nonce_hex": hex.EncodeToString(cn),
 		"identity": map[string]any{"peer_id": n.Ident.PeerID, "public_key_hex": hex.EncodeToString(n.Ident.Pub), "key_algorithm": "ed25519"}}, n.helloHdr())
 	if err != nil {
 		return err
 	}
 	if str(hello, "gateway_id") != n.Cfg.GatewayID {
 		return errors.New("gateway identity mismatch") // SECURITY: CWE-345
+	}
+	// PRC-B-54: a gateway that negotiates answers the version it chose; this node speaks only v1. An older gateway
+	// sends none (treated as v1). SECURITY: any other answer is refused (CWE-20), never guessed at.
+	if v, has := hello["protocol_version"]; has {
+		if f, isNum := v.(float64); !isNum || f != 1 {
+			return errors.New("gateway chose an unsupported protocol version")
+		}
 	}
 	sn, err := hex.DecodeString(str(hello, "server_nonce_hex"))
 	if err != nil {

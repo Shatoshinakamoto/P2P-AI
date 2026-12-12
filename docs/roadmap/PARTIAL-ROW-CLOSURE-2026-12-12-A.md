@@ -64,7 +64,7 @@ credential. No code was built in this pass and no tests were run; nothing here i
 - Next: ROCm/HIP, Vulkan, Metal: ROCm and Metal not done.
 - Chaos tests: Docker daemon restart and disk/memory exhaustion not done.
 - Dependency/license review, SBOM, provenance: live GHCR publish, SLSA, multi-arch, decisions not done.
-- Public network abuse policy ...: MFA binding, shared ledger, operator policies not done.
+- Public network abuse policy ...: operator policies not done (MFA binding and shared ledger built 2026-12-12, PRC-B-31/32).
 - A7 (Windows and Linux P2P Docker run) and A9 (each node language against real Ollama): Linux host runs not done.
 - Node hot path first (queue 11-13): ctx buckets (A2) open.
 - `BenchmarkRank1024`, R-1 moves and R-2: R-1 moves and R-2 not done.

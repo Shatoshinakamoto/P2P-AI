@@ -106,7 +106,8 @@ type Config struct {
 	// (GATEWAY_CREDITS, default false) books tokens that approved nodes serve to the contributor key named in their
 	// approval; CreditsHoldDays (GATEWAY_CREDITS_HOLD_DAYS, default 7, 0.01..90) is how long they wait before they can
 	// be spent (a strike voids them); CreditsFile (GATEWAY_CREDITS_FILE, optional) keeps the ledger owner-only across
-	// restarts. Needs GATEWAY_REPUTATION and GATEWAY_NODE_REQUIRE_APPROVAL; refused with GATEWAY_REDIS_URL.
+	// restarts. Needs GATEWAY_REPUTATION and GATEWAY_NODE_REQUIRE_APPROVAL; with GATEWAY_REDIS_URL the ledger is shared
+	// in Redis (credits_shared.go, PRC-B-32) and CreditsFile is refused.
 	Credits         bool
 	CreditsHoldDays float64
 	CreditsFile     string
@@ -114,6 +115,16 @@ type Config struct {
 	// agent run that ends completed with its last test result passing adds a bonus of this percent of the model
 	// tokens it used, split over the small-model, top-tier and tools-node contributors that worked on it.
 	CreditsSolvedBonusPct float64
+	// Contributor accounts (contributor_accounts.go, PRC-B-31; docs/features/contributor-accounts.md):
+	// ContributorAccounts (GATEWAY_CONTRIBUTOR_ACCOUNTS, default "off") is off|on|require: "on" lets people who signed
+	// in with an account (MFA-only scope "contribute") bind node keys to it, and a bound node's credits go to that
+	// account; "require" also refuses to approve a public-level node that is not bound. Needs GATEWAY_ACCOUNTS_ACCEPT=on
+	// and GATEWAY_NODE_REQUIRE_APPROVAL=true. ContributorAccountsFile (GATEWAY_CONTRIBUTOR_ACCOUNTS_FILE, optional)
+	// keeps bindings owner-only across restarts (not with GATEWAY_REDIS_URL: then they live in Redis).
+	// ContributorMaxNodes (GATEWAY_CONTRIBUTOR_MAX_NODES, default 8, 1..1000) caps nodes per account.
+	ContributorAccounts     string
+	ContributorAccountsFile string
+	ContributorMaxNodes     int
 	// ContributorTermsVersion (GATEWAY_CONTRIBUTOR_TERMS_VERSION, optional, 1..32 of A-Z a-z 0-9 . _ -) is the
 	// version of the contributor terms in force: an approval must record it, and an approval that records another
 	// version no longer counts (the node gets no work until it is approved again). Needs node approval.
@@ -459,6 +470,9 @@ type Config struct {
 	// registered "distributed" head node and the plan template (sharded_pipelines.go). The gateway then signs a
 	// fresh single-use plan for every request it sends to that head. Needs PlanKeyFile. Empty = off.
 	ShardedPipelinesFile string
+	// HeadDriver (GATEWAY_HEAD_DRIVER*, default off) starts and supervises the C++ head driver and routes chats of models
+	// with an approved signed plan to it (head_driver.go, PRC-B-21 / PRC-C-07).
+	HeadDriver HeadDriverConfig
 	// NexusParityListFile (GATEWAY_NEXUS_PARITY_LIST_FILE, optional) is the NEXUS Engine parity pass list
 	// (nexus_parity.go, ADR-038 E3; the repository's copy is deploy/nexus/parity-pass-list.json). The gateway
 	// believes a node's parity-passed models only when this list confirms them. Empty = no list: no model counts as
@@ -810,6 +824,11 @@ type Config struct {
 	// _STUN on | off; _MAX_GATEWAYS 1-10000 (64); _DIALS_PER_MIN 1-6000 (120); _ALLOW_IDS_FILE (gateway id allow-list).
 	ReachRelayOffer, ReachRelayListen, ReachRelayName, ReachRelayStateDir, ReachRelaySTUN, ReachRelayAllowIDsFile string
 	ReachRelayPublicPort, ReachRelayMaxGateways, ReachRelayDialsPerMin                                            int
+	// ReachMode (GATEWAY_REACH_MODE, PRC-B-38, 2026-12-12, reach_mode.go): auto (default, settings as configured) |
+	// public (no agent, no relays in the advert) | off (also no LAN discovery, relay offer or rendezvous). A ceiling:
+	// it only turns settings off. ReachModeOff lists the GATEWAY_* names it turned off (filled by applyReachMode).
+	ReachMode    string
+	ReachModeOff []string
 	// NEXUS settings share codes relay (settings_shares.go): off | open | keys, and the share cap.
 	SettingsShares    string
 	SettingsSharesMax int
@@ -888,7 +907,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, ReachServe: "off", ReachServeMaxConns: 64, ReachRelayOffer: "off", ReachRelayMaxGateways: 64, ReachRelayDialsPerMin: 120, SettingsShares: "off", SettingsSharesMax: 2048, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
+		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, ReachServe: "off", ReachServeMaxConns: 64, ReachRelayOffer: "off", ReachMode: "auto", ReachRelayMaxGateways: 64, ReachRelayDialsPerMin: 120, SettingsShares: "off", SettingsSharesMax: 2048, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, ContributorAccounts: "off", ContributorMaxNodes: 8, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
 		Role: roleGateway, OrchSlots: defaultOrchSlots(),
 	}
 }
@@ -1156,6 +1175,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.CreditsSolvedBonusPct = num("CREDITS_SOLVED_BONUS_PCT", c.CreditsSolvedBonusPct)
 	// SECURITY: read verbatim and allow-listed in Validate (CWE-20).
 	c.ContributorTermsVersion = g("CONTRIBUTOR_TERMS_VERSION", "")
+	// SECURITY: exact allow-list in Validate; anything else is an error, never "on" (CWE-20).
+	c.ContributorAccounts = strings.ToLower(strings.TrimSpace(g("CONTRIBUTOR_ACCOUNTS", "off")))
+	c.ContributorAccountsFile = g("CONTRIBUTOR_ACCOUNTS_FILE", "")
+	c.ContributorMaxNodes = int(num("CONTRIBUTOR_MAX_NODES", float64(c.ContributorMaxNodes)))
 	// SECURITY: the three host runner switches are off unless set to a true word (fail closed).
 	switch strings.ToLower(g("ACCEPT_HOST_RUNNERS", "false")) {
 	case "1", "true", "yes", "on":
@@ -1339,6 +1362,11 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	c.PlanJournalFile = strings.TrimSpace(g("PLAN_JOURNAL_FILE", ""))
 	c.ShardedPipelinesFile = strings.TrimSpace(g("SHARDED_PIPELINES_FILE", ""))
+	if hd, err := loadHeadDriverConfig(g); err != nil && firstErr == nil {
+		firstErr = err
+	} else {
+		c.HeadDriver = hd
+	}
 	c.NexusParityListFile = strings.TrimSpace(g("NEXUS_PARITY_LIST_FILE", ""))
 	c.Exec = strings.ToLower(strings.TrimSpace(g("EXEC", c.Exec)))
 	c.RunMaxRequestBytes = int64(num("RUN_MAX_REQUEST_BYTES", float64(c.RunMaxRequestBytes)))
@@ -1599,6 +1627,15 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ReachRelayMaxGateways = int(num("REACH_RELAY_MAX_GATEWAYS", float64(c.ReachRelayMaxGateways)))
 	c.ReachRelayDialsPerMin = int(num("REACH_RELAY_DIALS_PER_MIN", float64(c.ReachRelayDialsPerMin)))
 	c.ReachRelayAllowIDsFile = strings.TrimSpace(g("REACH_RELAY_ALLOW_IDS_FILE", ""))
+	// SECURITY: allow-listed reach mode, then applied as a ceiling over the settings above (reach_mode.go, NIST CM-7).
+	if m, err := parseReachMode(g("REACH_MODE", "")); err != nil {
+		if firstErr == nil {
+			firstErr = err
+		}
+	} else {
+		c.ReachMode = m
+		applyReachMode(&c)
+	}
 	c.SettingsShares = strings.ToLower(strings.TrimSpace(g("SETTINGS_SHARES", "off")))
 	c.SettingsSharesMax = int(num("SETTINGS_SHARES_MAX", float64(c.SettingsSharesMax)))
 	c.SettingsSharesDir = strings.TrimSpace(g("SETTINGS_SHARES_DIR", ""))
@@ -1728,11 +1765,23 @@ func (c *Config) validateRules() error {
 	// SECURITY: credits reward only audited work from nodes an admin approved for a named contributor (design 5).
 	case c.Credits && (!c.Reputation || !c.NodeRequireApproval):
 		return errors.New("GATEWAY_CREDITS needs GATEWAY_REPUTATION=on and GATEWAY_NODE_REQUIRE_APPROVAL=true")
-	// SECURITY: the ledger is per process; with replicas a balance could be spent once per replica (CWE-362).
-	case c.Credits && c.RedisURL != "":
-		return errors.New("GATEWAY_CREDITS cannot be combined with GATEWAY_REDIS_URL yet (the ledger is not shared)")
+	// SECURITY (PRC-B-32): with replicas the ledger lives in Redis (credits_shared.go), so a file ledger would be a
+	// second source of balances; the two are never combined (CWE-362).
+	case c.Credits && c.RedisURL != "" && c.CreditsFile != "":
+		return errors.New("GATEWAY_CREDITS_FILE cannot be combined with GATEWAY_REDIS_URL (the shared ledger lives in Redis)")
 	case c.CreditsFile != "" && !c.Credits:
 		return errors.New("GATEWAY_CREDITS_FILE needs GATEWAY_CREDITS=on")
+	case c.ContributorAccounts != "off" && c.ContributorAccounts != "on" && c.ContributorAccounts != "require":
+		return errors.New("GATEWAY_CONTRIBUTOR_ACCOUNTS must be off, on or require")
+	// SECURITY (PRC-B-31): binding needs verified account sign-ins and approvals to act on (NIST IA-2, AC-3).
+	case c.ContributorAccounts != "off" && (c.AccountsAccept != "on" || !c.NodeRequireApproval):
+		return errors.New("GATEWAY_CONTRIBUTOR_ACCOUNTS needs GATEWAY_ACCOUNTS_ACCEPT=on and GATEWAY_NODE_REQUIRE_APPROVAL=true")
+	case c.ContributorAccountsFile != "" && c.ContributorAccounts == "off":
+		return errors.New("GATEWAY_CONTRIBUTOR_ACCOUNTS_FILE needs GATEWAY_CONTRIBUTOR_ACCOUNTS=on or require")
+	case c.ContributorAccountsFile != "" && c.RedisURL != "":
+		return errors.New("GATEWAY_CONTRIBUTOR_ACCOUNTS_FILE cannot be combined with GATEWAY_REDIS_URL (bindings live in Redis)")
+	case c.ContributorMaxNodes < 1 || c.ContributorMaxNodes > 1000:
+		return errors.New("GATEWAY_CONTRIBUTOR_MAX_NODES must be 1..1000")
 	case c.ContributorTermsVersion != "" && !termsVersionRe.MatchString(c.ContributorTermsVersion):
 		return errors.New("GATEWAY_CONTRIBUTOR_TERMS_VERSION must be 1..32 of A-Z a-z 0-9 . _ -")
 	case c.ContributorTermsVersion != "" && !c.NodeRequireApproval:
@@ -1947,6 +1996,9 @@ func (c *Config) validateRules() error {
 		if !peerIDRe.MatchString(p) {
 			return errors.New("GATEWAY_LOCAL_TOOL_PEERS must list 40-hex-character peer ids")
 		}
+	}
+	if err := c.HeadDriver.validate(c.PlanKeyFile); err != nil {
+		return err
 	}
 	if err := validPlanConfig(c); err != nil {
 		return err

@@ -55,16 +55,17 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Artifact registry and exports (MASTER-TODO line 144)
 
-- [ ] PRC-B-11 (BUILD) Slice D: jobs that produce artifacts.
+- [x] PRC-B-11 (BUILD) Slice D: jobs that produce artifacts.
+  Built 2026-12-12: `internal/gateway/runs.go` (POST /v1/runs registers each collected file via `registerJobOutputs`; answer carries `outputs` with id, sha256, bytes, download_url), `job_artifacts.go` (`runOutputsFromZip`), tests `runs_test.go` (`TestRunsOutputsAsArtifacts`, `TestRunOutputsFromZipRefusals`: fake node, download, other tenant, oversize, hostile names, type), [features/job-artifacts.md](../features/job-artifacts.md). `go test ./...` in P2P-AI-Gateways/Go PASS. Evidence: HistoryTest/runs/2026-12-12_132500Z_gateway_bd38f02.
 - [ ] PRC-B-12 (PC) Real-gateway check of the web Results download button.
 
 ### Text extraction, search, retention (MASTER-TODO line 149)
 
-- [ ] PRC-B-13 (BUILD) Coverage-guided fuzzing of the toolkit's JavaScript parsers.
-  Progress 2026-12-12: NOT coverage-guided yet. Added a dependency-free, fixed-seed, time-budgeted property fuzz
-  (`scripts/property_fuzz_toolkit.test.mjs`, `node --test`, 5 properties, 4 s, pass 5/0) for checkRel, editScript,
-  splitLines, detect, decodeText and htmlText. Jazzer.js 4.0.0 installed from npm in a temp dir but the run was
-  blocked by the session's permission gate, so no coverage-guided run happened. Stays open.
+- [x] PRC-B-13 (BUILD) Coverage-guided fuzzing of the toolkit's JavaScript parsers.
+  Built 2026-12-12: `fuzz/toolkit-js/` (Jazzer.js 4.0.0 pinned, lockfile, `npm audit` 0 after `tar` 8.1.7 override;
+  5 targets, seed corpora, README; `docs/features/fuzz-testing.md` section 8). Cmd: `cd fuzz/toolkit-js && npm ci &&
+  npm run paths|diff|glob|extract|html` (60 s each). Execs: paths 1,166,272; diff 265,046; glob 1,242,258; extract
+  599,388; html 422,333; no crash. Complements `scripts/property_fuzz_toolkit.test.mjs`.
 - [ ] PRC-B-14 (OWNER) Outside security review of the document parsers.
 
 ### Safe model provisioning (MASTER-TODO line 179)
@@ -87,7 +88,8 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 - [ ] PRC-B-19 (PC) First run of `scripts/p2p.py docker-sharded` with the real model on the maintainer's PC.
 - [ ] PRC-B-20 (HW) Real-model run on two machines.
-- [ ] PRC-B-21 (BUILD) Gateway starting the head driver for the distributed tier.
+- [x] PRC-B-21 (BUILD) Gateway starting the head driver for the distributed tier.
+  Built 2026-12-12: `internal/gateway/head_driver.go`, `head_driver_test.go` (fake head-driver helper process), edits in `config.go`, `server.go`; feature page `features/gateway-head-driver.md`. `go test ./internal/gateway -run 'TestHeadDriver|TestHeadHelper'` PASS (7 tests: success, crash/restart cap, crash at start, ERR answer, tampered/unsigned/expired plans, trust mismatch, config); full `go test ./...` in P2P-AI-Gateways/Go PASS. Real two-stage run still open: PRC-C-11b.
 
 ### Plan signing, leases, journal (MASTER-TODO line 221)
 
@@ -120,12 +122,15 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Malicious-output and Sybil defences (MASTER-TODO line 252)
 
-- [ ] PRC-B-31 (BUILD) Contributor web accounts with MFA bound to node keys.
-- [ ] PRC-B-32 (BUILD) Shared contribution ledger for replicas.
+- [x] PRC-B-31 (BUILD) Contributor web accounts with MFA bound to node keys. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+  Built 2026-12-12 (commit d65d36d3): account scope `contribute` granted only to passkey or password+TOTP sign-ins; gateway `GATEWAY_CONTRIBUTOR_ACCOUNTS=off|on|require` with `/v1/contributor/*` (Ed25519 proof of the node key over a single-use challenge), approvals book bound nodes to the account; Go node `p2pnode --contributor-proof`. [features/contributor-accounts.md](../features/contributor-accounts.md). Evidence: HistoryTest/runs/2026-12-12_131348Z_gateway_d65d36d (gateway module vet + test, 10 packages pass), 2026-12-12_131744Z_gateway-race_d65d36d (race, 16 tests pass), 2026-12-12_131828Z_node-go_d65d36d (node, pass). Not done: email verification (the Go account service has none yet), desktop/CLI contributor screen, live passkey/TOTP run (single PC pass).
+- [x] PRC-B-32 (BUILD) Shared contribution ledger for replicas. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+  Built 2026-12-12 (commit d65d36d3): `credits_shared.go`, ledger in Redis with optimistic per-record transactions and a node index for voiding; `GATEWAY_CREDITS` + `GATEWAY_REDIS_URL` allowed, `GATEWAY_CREDITS_FILE` refused with Redis. Tested with miniredis incl. a concurrent two-replica spend (race detector). Evidence: same runs. Not done: real two-replica run on a real Redis (single PC pass).
 
 ### Reputation, quotas, accounting (MASTER-TODO line 253)
 
-- [ ] PRC-B-33 (BUILD) Contributor's combined score (needs contributor accounts). Note: the ledger and credits (9c) are built per `features/contributor-credits.md` and the row above; the 'Open' text in this row is stale.
+- [x] PRC-B-33 (BUILD) Contributor's combined score (needs contributor accounts). Note: the ledger and credits (9c) are built per `features/contributor-credits.md` and the row above; the 'Open' text in this row is stale. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+  Built 2026-12-12 (commit d65d36d3): `GET /v1/contributor/score` and `GET /v1/admin/contributors` (pooled reputation of bound nodes x credit quality, held below the quarantine threshold while a node is quarantined); report only. [features/contributor-accounts.md](../features/contributor-accounts.md) section 2.3. Evidence: same runs.
 
 ### Abuse policy and consent (MASTER-TODO line 254)
 
@@ -139,11 +144,13 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### NAT traversal (MASTER-TODO line 288)
 
-- [ ] PRC-B-38 (BUILD) Reach settings switch and relay operator stats (with the native agent), TURN and mDNS, the native agent.
+- [x] PRC-B-38 (BUILD) Reach settings switch and relay operator stats (with the native agent), TURN and mDNS, the native agent. (Owner 2026-12-12: separate thread "relay servers + LAN discovery".)
+  Closed 2026-12-12. Already built 2026-12-07 (the row text was stale): native agent in the Go node and gateway ([native-reach.md](../features/native-reach.md)), operator stats (`GET /v1/admin/reach/stats`, "Relay you offer" and "Services this gateway runs for others" panels), operator-run TURN ([turn-relay.md](../features/turn-relay.md)), LAN discovery over mDNS ([lan-discovery.md](../features/lan-discovery.md)), volunteer relay ([volunteer-relay.md](../features/volunteer-relay.md)). Built now: the reach settings switch, `GATEWAY_REACH_MODE` and node.json `reach_mode` (auto, public, off; a ceiling that only turns settings off), shown on the desktop Connectivity page and offered on the Gateway settings page, and LAN told apart from direct in per-link stats (`net=lan|wan`); [reach-mode.md](../features/reach-mode.md), commit c7c4fd17. Evidence: [gateway](../../HistoryTest/runs/2026-12-12_130731Z_gateway_c7c4fd1/RUN.md) (`go test ./internal/gateway` ok), [node-go](../../HistoryTest/runs/2026-12-12_130731Z_node-go_c7c4fd1/RUN.md) (node, reach, p2preach ok), [desktop core](../../HistoryTest/runs/2026-12-12_130937Z_desktop_c7c4fd1/RUN.md) (117/0), [desktop ui-smoke](../../HistoryTest/runs/2026-12-12_130942Z_desktop_c7c4fd1/RUN.md) (80/0). Left: PRC-B-38-PC below.
+- [ ] PRC-B-38-PC (PC) Two machines on one LAN: a Go node with `discovery_lan` joins a gateway with `GATEWAY_DISCOVERY_LAN=on` and the Connectivity page shows the link as LAN; then `GATEWAY_REACH_MODE=off` on the gateway makes the node's next discovery round find nothing on the LAN, and `public` keeps the LAN join working.
 
 ### Universal accounts (MASTER-TODO line 291)
 
-- [ ] PRC-B-39 (BUILD) A3 IDE and TandemForge sign-in; one session's end revoking its tokens; push revocation for pinned-home gateways outside a hub.
+- [ ] PRC-B-39 (BUILD) A3 IDE and TandemForge sign-in; one session's end revoking its tokens; push revocation for pinned-home gateways outside a hub. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
 
 ### Master gateway (MASTER-TODO line 293)
 
@@ -196,14 +203,17 @@ All 11 checklist rows stay 🟡: each row is a requirement before public launch 
 
 - [ ] PRC-B-49 (OWNER) Build: Clean independent CI machine: turn Actions back on (see PRC-B-02); until then builds are checked by hand.
 - [ ] PRC-B-50 (PC) Tests: Full 24 h soak on a stable host; any test across two machines or a WAN.
-- [ ] PRC-B-51 (BUILD) AuthN/Z: Apps signing in through universal accounts (A3 remainder, see PRC-B-39).
-- [ ] PRC-B-52 (BUILD) Limits: Gateway does not yet know a node's own job and rate limits.
+- [ ] PRC-B-51 (BUILD) AuthN/Z: Apps signing in through universal accounts (A3 remainder, see PRC-B-39). (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+- [x] PRC-B-52 (BUILD) Limits: Gateway does not yet know a node's own job and rate limits.
+  Built 2026-12-12: attached nodes already sent `limits` in capabilities; added the HTTP register/heartbeat fields. Files: gateway `internal/gateway/node_enrol.go`, `node_enrol_test.go`, small edits in `server.go`; NODE-SPEC 7.1. `go test -run "NegotiateNode|RegisterNegotiates|EffectiveCap|JobLimit|Attach" ./internal/gateway` PASS. Not carried across Redis replicas for HTTP-registered nodes.
 - [ ] PRC-B-53 (PC) Transport: Run with real certificates over a WAN (two-host stages 2 and 3); C++ node on Windows has no native TLS (sidecar only).
-- [ ] PRC-B-54 (BUILD) Enrolment: Protocol version negotiation; attested hardware claims.
+- [ ] PRC-B-54 (HW) Enrolment: Attested hardware claims need real TPM/GPU attestation on real hardware; not faked.
+  Built 2026-12-12 (the version-negotiation part, now removed from this row): `node_enrol.go` (`negotiateNodeProtocol`), `node_attach.go` hello, `server.go` register; nodes Go/Rust/Python/TS/C++ send `protocol_min/max`; NODE-SPEC 1.1. Go node `go test ./internal/node` PASS, Rust `cargo test` PASS, Python unittest 13 OK, TS `npm test` 344 pass/0 fail; C++ one-line change not built.
 - [ ] PRC-B-55 (HW) Inference: Sharded inference routed in the live path; real GPU, ROCm and CUDA runs; two-machine run.
 - [x] PRC-B-56 (BUILD) API: `/api/show` on attached nodes.
   Built 2026-12-12: confirmed already built. Gateway node_model_info.go (+ `model_info` handler in P2P-AI-Nodes/Go/internal/node/model_info.go, NODE-SPEC 3.2). `go test -run ModelInfo` PASS in both gateway and Go node.
-- [ ] PRC-B-57 (BUILD) Ops: Still missing (tracing is built): structured logs in nodes and web app (PRC-B-17, PRC-B-18), encryption of stored backups, tested runbooks.
+- [x] PRC-B-57 (BUILD) Ops: Still missing (tracing is built): structured logs in nodes and web app (PRC-B-17, PRC-B-18), encryption of stored backups, tested runbooks.
+  Built 2026-12-12: `internal/backupcrypt`, `cmd/p2p-backupcrypt` (AES-256-GCM), `scripts/test_backup_runbook.py`, [runbooks/backup-restore.md](../runbooks/backup-restore.md), [features/backup-encryption.md](../features/backup-encryption.md). `go test ./...` PASS; runbook test OK. Run: [HistoryTest/runs/2026-12-12_130916Z_gateway_0ca2516](../../HistoryTest/runs/2026-12-12_130916Z_gateway_0ca2516/RUN.md).
 - [ ] PRC-B-58 (OWNER) Supply chain: Signed release in a registry, SLSA provenance, cosign verification of scanner downloads.
 - [ ] PRC-B-59 (HW) Containers: Run on a dedicated Linux Docker Engine host and with GPU passthrough.
 
