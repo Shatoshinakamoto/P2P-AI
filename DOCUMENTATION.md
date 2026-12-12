@@ -39118,9 +39118,17 @@ ARTEX engine increment 1 (2026-12-12, commit `51d839f`):
 - [runs/2026-12-12_122133Z_node-go_51d839f](HistoryTest/runs/2026-12-12_122133Z_node-go_51d839f) — nodes
   `go build ./...` for GOOS linux/windows/darwin. **pass**.
 
+ARTEX engine increment 2 (2026-12-12, commit `0b0d196`):
+
+- [runs/2026-12-12_124859Z_labartex_0b0d196](HistoryTest/runs/2026-12-12_124859Z_labartex_0b0d196) — unit
+  tests `internal/labartex` (ARTEX API client, finding converter, orchestration driver, env hardening, setup-token
+  parser) + `internal/lab` + `internal/sandbox`, with `go vet`, cross-OS `go build` (linux/windows/darwin) and
+  `check-dockerfile-pins.py` (clean) logs attached. **pass**.
+
 The full gateway→node→lab-runner container path (with a real no-network container and live egress canaries), and the
-ARTEX image + server orchestration + full e2e, are PC/cloud container runs tracked as follow-ups. ARTEX end-to-end is
-**not** verified yet.
+ARTEX **image build + server orchestration + live end-to-end** (ARTEX coming up in degraded mode, answering the
+driver, a real target app under `dynamic`, findings exporting), are PC / heavy-image-build runs tracked as
+follow-ups. ARTEX end-to-end is **not** verified yet and ARTEX is not claimed runnable.
 
 
 <!-- source: docs/features/onboarding.md -->
