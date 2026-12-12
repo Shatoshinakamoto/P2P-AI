@@ -57,6 +57,10 @@ No code was built in this pass and no tests were run; nothing here is new test e
 ### Text extraction, search, retention (MASTER-TODO line 149)
 
 - [ ] PRC-B-13 (BUILD) Coverage-guided fuzzing of the toolkit's JavaScript parsers.
+  Progress 2026-12-12: NOT coverage-guided yet. Added a dependency-free, fixed-seed, time-budgeted property fuzz
+  (`scripts/property_fuzz_toolkit.test.mjs`, `node --test`, 5 properties, 4 s, pass 5/0) for checkRel, editScript,
+  splitLines, detect, decodeText and htmlText. Jazzer.js 4.0.0 installed from npm in a temp dir but the run was
+  blocked by the session's permission gate, so no coverage-guided run happened. Stays open.
 - [ ] PRC-B-14 (OWNER) Outside security review of the document parsers.
 
 ### Safe model provisioning (MASTER-TODO line 179)
@@ -70,8 +74,10 @@ No code was built in this pass and no tests were run; nothing here is new test e
 ### Structured JSON logs (MASTER-TODO line 197)
 
 - [ ] PRC-B-17 (BUILD) JSON logs in the five nodes.
+  Progress 2026-12-12: Rust (`src/logjson.rs`, `cargo test --test logjson` 4/4 pass), Python (`p2pnode/logjson.py`, `python3 -m unittest tests.test_logjson` 4/4 pass) and TypeScript (`src/logjson.ts`, `npm run build` then `node --test dist/test/logjson.test.js` 5/5 pass) done with the same flag/env and fields ts, level, msg. C++ code and `tests/logjson.cpp` written (`src/logjson.cpp`) but the CMake test target NOT run: FetchContent cannot download its dependencies here; only `src/logjson.cpp` was compiled and checked with a throwaway g++ harness (pass). Row stays open until `p2pnode_tests logjson` runs.
   Partial 2026-12-12: Go node only: opt-in `--log-json` / `P2P_NODE_LOG_JSON=1` (P2P-AI-Nodes/Go/cmd/p2pnode/logjson.go, `go test ./cmd/p2pnode` PASS incl. log-injection test). Rust, Python, TypeScript and C++ nodes not done, so row stays open.
-- [ ] PRC-B-18 (BUILD) Structured logs in the web app.
+- [x] PRC-B-18 (BUILD) Structured logs in the web app.
+  Done 2026-12-12: `P2P-AI-Web/TypeScript/src/lib/log.ts`, opt-in `WEB_LOG_JSON=1` (fields ts, level, msg; control characters escaped, CWE-117; no stacks, CWE-532); the 8 `console.error` calls use `logError`. `npx vitest run tests/unit/log.test.ts` 5/5 pass; full `npx vitest run` 187/187; `npx tsc --noEmit` clean.
 
 ### Head-side stage driver (MASTER-TODO line 220)
 

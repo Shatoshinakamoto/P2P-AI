@@ -1,3 +1,21 @@
+## 2026-12-12 - Opt-in JSON logs in the Rust, Python, TypeScript and C++ nodes and the web app (PRC-B-17, PRC-B-18)
+
+### Added
+- Nodes: `--log-json` / `P2P_NODE_LOG_JSON=1` (exactly `1`) writes each log line to stderr as `{"ts","level","msg"}`; off by
+  default. Quotes, control characters, DEL and U+2028/2029 are escaped so one call is one line (CWE-117); no stacks (CWE-532).
+  Files: `Rust/src/logjson.rs`, `Python/p2pnode/logjson.py`, `TypeScript/src/logjson.ts`, `CPP/src/logjson.cpp`.
+- Web app: `P2P-AI-Web/TypeScript/src/lib/log.ts`, `WEB_LOG_JSON=1`; the 8 `console.error` calls now use `logError`.
+- Tests: Rust 4/4, Python 4/4, TypeScript 5/5, web 5/5 pass. C++ `tests/logjson.cpp` written, CMake target not run (dependencies could not be fetched); see roadmap B page.
+
+## 2026-12-12 - Property fuzz of toolkit parsers (PRC-B-13, partial)
+
+### Added
+- `scripts/property_fuzz_toolkit.test.mjs`: dependency-free fixed-seed property fuzz with a time budget
+  (`FUZZ_BUDGET_MS`, `FUZZ_SEED`) for the fs-workspace parsers; not coverage-guided. 5 properties, pass 5/0.
+
+### Notes
+- PRC-D-07 not built: the Python gateway was retired (ADR-031); see roadmap D page.
+
 ## 2026-12-12 - Fuzz targets and opt-in JSON logs (PRC-A-26, PRC-B-05, PRC-B-17)
 
 ### Added
