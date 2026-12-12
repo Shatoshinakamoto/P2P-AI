@@ -1,3 +1,62 @@
+## 2026-12-12 — Desktop contributor binding; contributor routes on the node port
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-214, CWE-522, CWE-613, CWE-400 addressed by design)
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** `P2P-AI-Desktop/core/src/contributor.rs`, `app/src-tauri/src/account_cmds.rs`, `app/src/pages/Account.tsx`,
+  `P2P-AI-Nodes/Go/internal/node/contributor_bind.go`, `cmd/p2pnode/main.go`, gateway `node_attach.go`, `contributor_accounts.go`
+- **What changed:** the desktop binds its built-in node through `p2pnode --contributor`; the account token goes over
+  stdin only, the node signs with its existing key (the app never reads it, no key is ever created), and the
+  `contribute` sign-in is kept in memory and signed out after each action. The node checks the challenge's gateway id
+  against its `node.json`. The gateway node port passes only the contributor's own routes to the main API handler,
+  which applies the same lock-out, per-IP limit and account-token checks; admin routes stay off that port.
+- **Why it is secure now:** least privilege and short-lived scoped tokens (NIST AC-6, AC-12, IA-2(1)), no secrets on
+  argv or in logs (CWE-214, CWE-532), bounded child output and time (CWE-400), deny-by-default routing (AC-3).
+- **Verification:** `scripts/contributor_desktop_e2e.py` 23/23 (HistoryTest/runs/2026-12-12_141343Z_contributor-e2e_aa93421),
+  gateway race tests (…_141400Z_gateway_aa93421), node tests (…_141454Z_node-go_aa93421), desktop core 5/5,
+  UI smoke 80/80, Tauri cargo check (…_141504Z/_141511Z/_141551Z).
+
+## 2026-12-12 — Gateway node session failover and home-less relayed jobs (PRC-B-01a)
+- **Type:** hardening (availability) with new shared state
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-362, CWE-639, CWE-294, CWE-256, CWE-770, CWE-636
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** P2P-AI-Gateways/Go `shared_node_failover.go`, `shared_node_sessions.go`, `node_attach.go`, `shared_relay.go`, `config.go`, `server.go`, `admin_ui.go`; P2P-AI-Nodes/Go `node.go`, `lifecycle.go`
+- **What changed:** `GATEWAY_NODE_SESSIONS=failover` stores a sealed session record (public key, capabilities; never the token) and lets another replica claim a stopped holder's session by compare-and-set; relayed chat commands and their events travel through sealed Redis records. Nodes number job events when the gateway lists `event_seq_v1`.
+- **Why it is secure now:** every value read back from Redis carries HMAC-SHA256 under the relay key bound to its purpose and key (CWE-345, NIST SC-8); a takeover is atomic, so one replica holds a session (CWE-362), and a replica back from silence drops taken sessions; events and command results are passed on only for jobs dispatched to that very peer (CWE-639); a takeover replays the capabilities through the same acceptance checks as a sign-in and honours the allow-list and session caps (CWE-20, CWE-284, CWE-770); tokens stay digests only (CWE-256); queued commands keep their Ed25519 envelope and expiry, and stale or orphaned entries are dropped (CWE-294); copies of numbered events are dropped, and nodes only resend to gateways that list the feature; Redis down means no takeover (401) and no home-less dispatch (fail over), never an unchecked path (CWE-636). Formal compliance needs an assessment.
+- **Verification:** `go test -race` of the replica-scaling tests: [HistoryTest/runs/2026-12-12_135948Z_gateway_17b20d2](../HistoryTest/runs/2026-12-12_135948Z_gateway_17b20d2/RUN.md) (18 passed, 0 failed, 1 skipped real-Redis); gateway module [2026-12-12_140034Z_gateway_17b20d2](../HistoryTest/runs/2026-12-12_140034Z_gateway_17b20d2/RUN.md); Go node module [2026-12-12_140326Z_node-go_17b20d2](../HistoryTest/runs/2026-12-12_140326Z_node-go_17b20d2/RUN.md). Multi-host check PC-RS-4 pending.
+
+## 2026-12-12 — Account service email verification (opt-in)
+- **Type:** hardening (new opt-in feature, off by default)
+- **CVE / CWE / advisory:** none (addresses CWE-93, CWE-117, CWE-256, CWE-319, CWE-330, CWE-352, CWE-532, CWE-640,
+  CWE-732, CWE-770, CWE-799 by design)
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `P2P-AI-Gateways/Go/internal/accounts/{email,config,server,service,store}.go`, `cmd/p2p-accounts/main.go`
+- **What changed:** confirmation links by mail (256-bit, single use, 24 h, SHA-256 only, bound to account and address),
+  GET-safe confirm page with an Origin-checked POST, 3 mails per account per hour, SMTP over TLS 1.2+ (STARTTLS required
+  off loopback) or an owner-only pickup folder; `require` mode gates the operate and contribute scopes on a confirmed
+  address (public-network design 5).
+- **Why it is secure now:** out-of-band address proof per NIST SP 800-63B 5.1.1.2 style links; transport protected per
+  NIST SC-8; secrets in owner-only files (AC-3); no secret in logs (AU-9). This is not a compliance assessment.
+- **Verification:** `go test -race ./internal/accounts` 39 tests pass (`HistoryTest/runs/2026-12-12_135611Z_accounts_d41c19c`);
+  real binary smoke 35 of 35 (`HistoryTest/runs/2026-12-12_135703Z_accounts_94afe16`).
+
+## 2026-12-12 — Session-end revocation at gateways; revocation feed for pinned homes (PRC-B-39)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (closes a design gap: CWE-613 insufficient session expiration at gateways; also
+  CWE-208, CWE-256, CWE-307, CWE-345, CWE-359, CWE-636, CWE-770 by design)
+- **Severity:** n/a (no published vulnerability; before this, a signed-out session's gateway tokens kept working for up
+  to 5 minutes everywhere, and a disabled account's tokens kept working for up to 5 minutes at gateways without a hub)
+- **Affected:** `P2P-AI-Gateways/Go/internal/accounts/{tokens,service,store,hub,feed,server,config}.go`,
+  `cmd/p2p-accounts/main.go`; `P2P-AI-Gateways/Go/internal/gateway/{accounts_accept,accounts_feed,federation_hub,federation_hub_accounts,federation_member,config,admin_ui,server}.go`
+- **What changed:** gateway tokens carry a pairwise session id; every session end becomes a session revocation; hubs pass
+  it on (`fed_acct_sessions`); gateways that pin a home without a hub poll a per-gateway-key revocation feed and refuse
+  that home's tokens when the feed is stale (default 600 s).
+- **Why it is secure now:** session termination reaches relying parties (NIST AC-12, IA-11, ASVS V3.3); fail closed on a
+  silent feed (CWE-636); feed keys are per gateway, stored as digests, compared in constant time and rate limited; pairwise
+  ids keep sessions unlinkable across gateways (CWE-359). Accepted risk: `GATEWAY_ACCOUNTS_FEED_MAX_STALE_SEC=0` keeps
+  accepting tokens while the home is down.
+- **Verification:** `go vet ./... && go test ./... -count=1` in `P2P-AI-Gateways/Go`: first run 1 stale expectation
+  failed (`HistoryTest/runs/2026-12-12_133847Z_gateway_c6873cf`), pass after the fix
+  (`HistoryTest/runs/2026-12-12_134201Z_gateway_7497182`); race detector pass (`HistoryTest/runs/2026-12-12_134438Z_gateway-race_7497182`).
 ## 2026-12-12 - Opt-in request and project caps, pre-dispatch cap check, tier prompt check (PRC-F-35, F-38, G-08)
 - **Type:** hardening (new opt-in caps; tier check on by default)
 - **CVE / CWE / advisory:** none; CWE-770, CWE-190, CWE-20, CWE-636, CWE-117, CWE-532

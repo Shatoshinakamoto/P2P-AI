@@ -157,20 +157,37 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-12-12 14:20:50 | distributed-cpp | `a0e1f03` | pass | [C++ runtime Release ctest (shim configs, see run 124508Z)](runs/2026-12-12_142050Z_distributed-cpp_a0e1f03/RUN.md) |
 | 2026-12-12 14:20:49 | node-python | `a0e1f03` | pass | [Python node tests](runs/2026-12-12_142049Z_node-python_a0e1f03/RUN.md) |
 | 2026-12-12 14:19:53 | node-go | `a0e1f03` | pass | [Go node suite: zcodec, pull_on_assign, job-log fields](runs/2026-12-12_141953Z_node-go_a0e1f03/RUN.md) |
+| 2026-12-12 14:18:17 | gateway | `08d93c5` | pass | [Post-merge gateway contributor + node attach tests](runs/2026-12-12_141817Z_gateway_08d93c5/RUN.md) |
 | 2026-12-12 14:17:14 | gateway | `3994464` | pass | [Go gateway suite: caps, ETA, tier prompt check, zstd](runs/2026-12-12_141714Z_gateway_3994464/RUN.md) |
+| 2026-12-12 14:15:51 | desktop-tauri | `aa93421` | pass | [Tauri shell cargo check with contributor commands](runs/2026-12-12_141551Z_desktop-tauri_aa93421/RUN.md) |
+| 2026-12-12 14:15:11 | desktop-ui-smoke | `aa93421` | pass | [Desktop UI smoke with contributor panel](runs/2026-12-12_141511Z_desktop-ui-smoke_aa93421/RUN.md) |
+| 2026-12-12 14:15:04 | desktop-core | `aa93421` | pass | [Desktop core contributor module tests](runs/2026-12-12_141504Z_desktop-core_aa93421/RUN.md) |
+| 2026-12-12 14:14:54 | node-go | `aa93421` | pass | [Go node contributor action tests](runs/2026-12-12_141454Z_node-go_aa93421/RUN.md) |
+| 2026-12-12 14:14:00 | gateway | `aa93421` | pass | [Gateway contributor tests incl. node-port routes](runs/2026-12-12_141400Z_gateway_aa93421/RUN.md) |
+| 2026-12-12 14:13:43 | contributor-e2e | `aa93421` | pass | [Desktop contributor path with real account service, gateway and p2pnode](runs/2026-12-12_141343Z_contributor-e2e_aa93421/RUN.md) |
 | 2026-12-12 14:12:36 | gateway-caps | `9654735` | invalid | [INVALID (Recorded on uncommitted working-tree changes (commit 9654735 lacks the tested code); re-recorded at 3994464.): Gateway caps, tier prompt check, ETA (PRC-F-35, F-38, G-06, G-08)](runs/2026-12-12_141236Z_gateway-caps_9654735/RUN.md) |
 | 2026-12-12 14:11:29 | node-cpp | `0000000` | invalid | [INVALID (Recorded without a commit id on uncommitted changes; re-recorded at 3994464.): P2P-AI-Nodes/CPP p2pnode_tests (hello protocol range and answer check)](runs/2026-12-12_141129Z_node-cpp_0000000/RUN.md) |
 | 2026-12-12 14:10:52 | cpp-distributed-sanitizers | `0000000` | invalid | [INVALID (Recorded without a commit id on uncommitted changes; re-recorded at 3994464.): P2P-AI-Distributed/CPP ctest under ASan + UBSan (P2PGPU_SANITIZE=ON)](runs/2026-12-12_141052Z_cpp-distributed-sanitizers_0000000/RUN.md) |
 | 2026-12-12 14:10:05 | cpp-distributed | `0000000` | invalid | [INVALID (Recorded without a commit id on uncommitted changes; re-recorded at 3994464.): P2P-AI-Distributed/CPP ctest, Release (cancel, streaming, version negotiation)](runs/2026-12-12_141005Z_cpp-distributed_0000000/RUN.md) |
+| 2026-12-12 14:06:48 | gateway | `5b612d4` | pass | [PRC-B-01a after merging main: whole gateway module](runs/2026-12-12_140648Z_gateway_5b612d4/RUN.md) |
 | 2026-12-12 14:04:05 | node-python | `9654735` | invalid | [INVALID (Recorded on uncommitted working-tree changes (commit 9654735 lacks the tested code); re-recorded at 3994464.): PRC-E-11 Python JSON job log fields](runs/2026-12-12_140405Z_node-python_9654735/RUN.md) |
 | 2026-12-12 14:04:03 | gateway | `9654735` | invalid | [INVALID (Recorded on uncommitted working-tree changes (commit 9654735 lacks the tested code); re-recorded at 3994464.): PRC-G-12 gateway zstd negotiation and bounded decode](runs/2026-12-12_140403Z_gateway_9654735/RUN.md) |
 | 2026-12-12 14:03:58 | node-go | `9654735` | invalid | [INVALID (Recorded on uncommitted working-tree changes (commit 9654735 lacks the tested code); re-recorded at 3994464.): PRC-G-12 zstd codec, PRC-G-02 pull_on_assign, PRC-E-11 job-log fields (Go node)](runs/2026-12-12_140358Z_node-go_9654735/RUN.md) |
+| 2026-12-12 14:03:26 | node-go | `17b20d2` | pass | [PRC-B-01a: Go node module with numbered job events (event_seq_v1)](runs/2026-12-12_140326Z_node-go_17b20d2/RUN.md) |
+| 2026-12-12 14:00:34 | gateway | `17b20d2` | pass | [PRC-B-01a: whole gateway module after failover node sessions](runs/2026-12-12_140034Z_gateway_17b20d2/RUN.md) |
+| 2026-12-12 13:59:48 | gateway | `17b20d2` | pass | [PRC-B-01a failover node sessions: race run of replica-scaling tests](runs/2026-12-12_135948Z_gateway_17b20d2/RUN.md) |
+| 2026-12-12 13:57:03 | accounts | `94afe16` | pass | [Account service smoke with real binary, now with email verification](runs/2026-12-12_135703Z_accounts_94afe16/RUN.md) |
+| 2026-12-12 13:56:11 | accounts | `d41c19c` | pass | [Email verification: accounts package vet, tests and race detector](runs/2026-12-12_135611Z_accounts_d41c19c/RUN.md) |
 | 2026-12-12 13:55:12 | status-schema | `9654735` | invalid | [INVALID (Recorded on uncommitted working-tree changes (commit 9654735 lacks the tested code); re-recorded at 3994464.): Cross-node status schema static test (PRC-E-10)](runs/2026-12-12_135512Z_status-schema_9654735/RUN.md) |
 | 2026-12-12 13:55:12 | skip-gate | `9654735` | invalid | [INVALID (Recorded on uncommitted working-tree changes (commit 9654735 lacks the tested code); re-recorded at 3994464.): Skip gate script tests (PRC-E-09)](runs/2026-12-12_135512Z_skip-gate_9654735/RUN.md) |
 | 2026-12-12 13:49:39 | deploy | `9fc1930` | pass | [node entrypoint + volunteer hardware (concurrency from Ollama)](runs/2026-12-12_134939Z_deploy_9fc1930/RUN.md) |
 | 2026-12-12 13:49:38 | p2p-runner | `9fc1930` | pass | [p2p.py runner incl. --backend gpu (docker faked)](runs/2026-12-12_134938Z_p2p-runner_9fc1930/RUN.md) |
+| 2026-12-12 13:48:00 | gateway | `21aeec0` | pass | [PRC-B-39 after merging main: gateway module vet and full tests](runs/2026-12-12_134800Z_gateway_21aeec0/RUN.md) |
 | 2026-12-12 13:46:35 | p2p-runner | `64d722e` | invalid | [INVALID (Ran on uncommitted working-tree changes (commit 64d722e lacks the tested --backend code); re-recorded at the commit that adds it.): p2p.py --backend gpu compose override (docker faked), PRC-A](runs/2026-12-12_134635Z_p2p-runner_64d722e/RUN.md) |
+| 2026-12-12 13:44:38 | gateway-race | `7497182` | pass | [PRC-B-39 race detector on accounts + feed/session tests](runs/2026-12-12_134438Z_gateway-race_7497182/RUN.md) |
+| 2026-12-12 13:42:01 | gateway | `7497182` | pass | [PRC-B-39 rerun after the sid test fix: gateway module vet and full tests](runs/2026-12-12_134201Z_gateway_7497182/RUN.md) |
 | 2026-12-12 13:41:05 | node-go | `e7ca9e2` | pass | [Go node suite: G3 readings in /status](runs/2026-12-12_134105Z_node-go_e7ca9e2/RUN.md) |
+| 2026-12-12 13:38:47 | gateway | `c6873cf` | fail | [PRC-B-39 session revocation + revocation feed: gateway module vet and full tests](runs/2026-12-12_133847Z_gateway_c6873cf/RUN.md) |
 | 2026-12-12 13:38:29 | gateway | `e7ca9e2` | pass | [Go gateway suite: G5 workspace versions](runs/2026-12-12_133829Z_gateway_e7ca9e2/RUN.md) |
 | 2026-12-12 13:33:49 | gateway | `cb9204d` | pass | [Go gateway module after merging main into replica scaling work](runs/2026-12-12_133349Z_gateway_cb9204d/RUN.md) |
 | 2026-12-12 13:28:12 | gateway | `8f3a91e` | pass | [Go gateway full suite after merging main into batch-3 work](runs/2026-12-12_132812Z_gateway_8f3a91e/RUN.md) |

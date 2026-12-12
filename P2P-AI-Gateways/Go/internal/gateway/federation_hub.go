@@ -264,6 +264,7 @@ type hubLink struct {
 	// announcement, and the revocations waiting for its next heartbeat.
 	acctSent bool
 	acctRevs []acctRev
+	acctSess []acctRev // PRC-B-39 session revocations waiting for this member (fed_acct_sessions)
 	// NR-11 (federation_inventory.go): the inventory accepted with its digest in this session.
 	inv *hubInventory
 }
@@ -1723,7 +1724,7 @@ func (h *fedHub) approveMember(b Map, by string) (Map, *apiErr) {
 	// Phase A2b: an approval is the operator's consent for the member's next account audience.
 	rec.Audience = ""
 	if l := h.links[mid]; l != nil {
-		l.acctSent, l.acctRevs = false, nil
+		l.acctSent, l.acctRevs, l.acctSess = false, nil, nil
 	}
 	if hasLabel {
 		rec.Label = label

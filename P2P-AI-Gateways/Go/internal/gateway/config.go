@@ -145,7 +145,10 @@ type Config struct {
 	// NodeSessions (GATEWAY_NODE_SESSIONS, "local" default | "shared"; PRC-A-06 / PRC-B-01,
 	// shared_node_sessions.go): with "shared", pending hellos and session tokens (digests only) are recorded in
 	// Redis, and a node call that lands on another replica than the node's home is forwarded there through
-	// Redis, so node traffic needs no source-IP affinity. Needs GATEWAY_REPLICA_RELAY.
+	// Redis, so node traffic needs no source-IP affinity. "failover" (PRC-B-01a, shared_node_failover.go) is
+	// "shared" plus option C step 2: a sealed session record lets another replica take over a stopped holder's
+	// sessions without a new sign-in, and relayed chat jobs go through a command queue and job event stream in
+	// Redis, so they survive the holder's crash. Needs GATEWAY_REPLICA_RELAY.
 	NodeSessions string
 	// RelaySharedVRAM (GATEWAY_RELAY_SHARED_VRAM, default false; PRC-B-16): attached nodes, local and relayed,
 	// also take GPU memory reservations in Redis keyed by peer id, so replicas cannot together over-commit an
@@ -844,6 +847,13 @@ type Config struct {
 	AccountsAccept string
 	AccountsHomes  []string
 	AccountsKey    string
+	// PRC-B-39 (accounts_feed.go): AccountsFeedKey (GATEWAY_ACCOUNTS_FEED_KEY, secret, or _FILE; 32+ characters)
+	// turns on polling GET /v1/revocations at each pinned home; AccountsFeedPollSec (GATEWAY_ACCOUNTS_FEED_POLL_SEC,
+	// default 30, 5..600) is how often; AccountsFeedMaxStaleSec (GATEWAY_ACCOUNTS_FEED_MAX_STALE_SEC, default 600,
+	// 0 = never, else 60..86400) refuses a home's tokens when its feed has not answered for that long (fail closed).
+	AccountsFeedKey         string
+	AccountsFeedPollSec     int
+	AccountsFeedMaxStaleSec int
 	// ADR-030 phase A2b (federation_hub_accounts.go): a federation hub announces the account service that
 	// runs beside it. GATEWAY_FEDERATION_HUB_ACCOUNTS_HOME is that service as "https://host|<Ed25519 key>";
 	// GATEWAY_FEDERATION_HUB_ACCOUNTS_KEY (secret, or _FILE) is the service's ACCOUNTS_HUB_KEY, used to
@@ -910,7 +920,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, ReachServe: "off", ReachServeMaxConns: 64, ReachRelayOffer: "off", ReachMode: "auto", ReachRelayMaxGateways: 64, ReachRelayDialsPerMin: 120, SettingsShares: "off", SettingsSharesMax: 2048, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, ContributorAccounts: "off", ContributorMaxNodes: 8, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
+		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, ReachServe: "off", ReachServeMaxConns: 64, ReachRelayOffer: "off", ReachMode: "auto", ReachRelayMaxGateways: 64, ReachRelayDialsPerMin: 120, SettingsShares: "off", SettingsSharesMax: 2048, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, ContributorAccounts: "off", ContributorMaxNodes: 8, AccountsFeedPollSec: 30, AccountsFeedMaxStaleSec: 600, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
 		Role: roleGateway, OrchSlots: defaultOrchSlots(),
 	}
 }
@@ -975,7 +985,7 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 }
 
 // secretFileVars are the secret settings that also accept GATEWAY_<NAME>_FILE.
-var secretFileVars = []string{"ADMIN_KEY", "ENROLL_TOKEN", "SIGNING_KEY", "METRICS_TOKEN", "REDIS_URL", "TRACING_HEADERS", "ACCOUNTS_KEY", "FEDERATION_HUB_ACCOUNTS_KEY"}
+var secretFileVars = []string{"ADMIN_KEY", "ENROLL_TOKEN", "SIGNING_KEY", "METRICS_TOKEN", "REDIS_URL", "TRACING_HEADERS", "ACCOUNTS_KEY", "FEDERATION_HUB_ACCOUNTS_KEY", "ACCOUNTS_FEED_KEY"}
 
 // maxSecretFileBytes bounds a secret file so a wrong path (a log, a device) cannot exhaust memory.
 const maxSecretFileBytes = 4096
@@ -1649,6 +1659,9 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.AccountsAccept = strings.ToLower(strings.TrimSpace(g("ACCOUNTS_ACCEPT", "off")))
 	c.AccountsHomes = splitList(g("ACCOUNTS_HOMES", ""))
 	c.AccountsKey = g("ACCOUNTS_KEY", "")
+	c.AccountsFeedKey = g("ACCOUNTS_FEED_KEY", "")
+	c.AccountsFeedPollSec = int(num("ACCOUNTS_FEED_POLL_SEC", float64(c.AccountsFeedPollSec)))
+	c.AccountsFeedMaxStaleSec = int(num("ACCOUNTS_FEED_MAX_STALE_SEC", float64(c.AccountsFeedMaxStaleSec)))
 	c.FederationHubAccountsHome = strings.TrimSpace(g("FEDERATION_HUB_ACCOUNTS_HOME", ""))
 	c.FederationHubAccountsKey = g("FEDERATION_HUB_ACCOUNTS_KEY", "")
 	c.DiscoveryClientAccess = strings.ToLower(strings.TrimSpace(g("DISCOVERY_CLIENT_ACCESS", "off")))
@@ -1871,12 +1884,12 @@ func (c *Config) validateRules() error {
 	switch c.NodeSessions {
 	case "", "local":
 		c.NodeSessions = "local"
-	case "shared":
+	case "shared", "failover":
 		if !c.ReplicaRelay {
-			return errors.New("GATEWAY_NODE_SESSIONS=shared needs GATEWAY_REPLICA_RELAY")
+			return errors.New("GATEWAY_NODE_SESSIONS=" + c.NodeSessions + " needs GATEWAY_REPLICA_RELAY")
 		}
 	default:
-		return errors.New("GATEWAY_NODE_SESSIONS must be local or shared")
+		return errors.New("GATEWAY_NODE_SESSIONS must be local, shared or failover")
 	}
 	if c.RelaySharedVRAM && !c.ReplicaRelay {
 		return errors.New("GATEWAY_RELAY_SHARED_VRAM needs GATEWAY_REPLICA_RELAY")

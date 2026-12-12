@@ -256,6 +256,9 @@ type attachJob struct {
 	// acked is set once the node acknowledged the run_inference command (its command_result said ok): from then the
 	// node is busy with it, and silentAfterAnswer allows it the longer busy grace. Guarded by nodeAttach.mu.
 	acked bool
+	// lastSeq is the highest event number seen (event_seq_v1, PRC-B-01a); copies at or below it are dropped.
+	// Guarded by nodeAttach.mu (local jobs) or by the job's own reader (home-less jobs, shared_node_failover.go).
+	lastSeq int64
 }
 
 // attachedPeer is one authenticated node session. Guarded by nodeAttach.mu.
@@ -433,6 +436,16 @@ func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			sendErr(w, r, newErr(500, "internal error", "internal"))
 		}
 	}()
+	// PRC-B-31 desktop contributor screen: `p2pnode --contributor` talks to the gateway_url in node.json, which is
+	// this attachment port. The contributor's OWN routes (challenge, nodes, score; never the admin ones) are passed
+	// to the main API pipeline unchanged.
+	// SECURITY: g.handle runs the same lock-out, per-IP limit (charged once: this listener's own limiter is skipped
+	// for these paths) and account-token authentication as the API port (NIST AC-3, SC-5, CWE-307). The admin
+	// contributor routes are refused here because they do not pass isContributorSelfRoute (least exposure, AC-6).
+	if a.g.contrib != nil && isContributorSelfRoute(r.URL.Path) {
+		a.g.handle(w, r)
+		return
+	}
 	ip := a.g.clientIP(r)
 	if l := a.g.fails.LockedFor(ip); l > 0 {
 		e := newErr(429, "too many failed authentication attempts", "locked_out")
@@ -689,7 +702,9 @@ func (a *nodeAttach) auth(w http.ResponseWriter, r *http.Request, ip string) *ap
 	}
 	a.g.fails.Success(ip)
 	log.Printf("node attach: peer %s authenticated from %s", pid, ip)
-	send(w, 200, Map{"session_token": token}, nil)
+	// event_seq_v1 (PRC-B-01a): this gateway drops a job event whose "seq" it already saw, so a node may send an
+	// event again after a lost answer without corrupting the job.
+	send(w, 200, Map{"session_token": token, "features": []string{"event_seq_v1"}}, nil)
 	return nil
 }
 
@@ -850,6 +865,22 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	if e != nil {
 		return e
 	}
+	if e := a.applyCaps(p, b); e != nil {
+		return e
+	}
+	if a.ns != nil {
+		// PRC-B-01a: the sealed session record now carries what another replica needs to take the session over
+		// (shared_node_failover.go); a no-op unless GATEWAY_NODE_SESSIONS=failover.
+		a.ns.saveSnapshot(p, b)
+	}
+	send(w, 200, Map{}, nil)
+	return nil
+}
+
+// applyCaps checks and applies a node's capabilities record b to its session p, then routes it (syncNode). It is the
+// body of POST /v1/node/capabilities, and also replays a sealed record when another replica takes a session over
+// (shared_node_failover.go), so a taken-over node passes exactly the same checks (CWE-20, NIST AC-4).
+func (a *nodeAttach) applyCaps(p *attachedPeer, b Map) *apiErr {
 	if b["peer_id"] != p.peerID {
 		return newErr(400, "invalid capabilities", "invalid_request")
 	}
@@ -914,7 +945,6 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	}
 	// SECURITY: the node deletes workspace copies this gateway no longer lists (NIST SI-12).
 	a.sendKeepList(p)
-	send(w, 200, Map{}, nil)
 	return nil
 }
 
@@ -959,6 +989,9 @@ func (a *nodeAttach) heartbeat(w http.ResponseWriter, r *http.Request, ip string
 	// and only one request per peer is held at a time (holding), so held requests stay at most one
 	// per attached peer, and maxAttachedPeers bounds those (CWE-400, NIST SC-5).
 	hold := holdFor(b["wait_ms"], time.Duration(a.g.Cfg.HeartbeatTimeoutSec*float64(time.Second)))
+	if a.ns != nil && a.ns.failover {
+		a.ns.pullCommands(p) // PRC-B-01a: commands other replicas queued in Redis for this peer
+	}
 	a.mu.Lock()
 	if hold > 0 && len(p.queue) == 0 && !p.holding {
 		p.holding = true
@@ -997,6 +1030,12 @@ func (a *nodeAttach) heartbeat(w http.ResponseWriter, r *http.Request, ip string
 			return nil // the client is gone: there is nobody to answer
 		}
 		p.lastSeen = a.now() // the node was connected for the whole hold
+		if a.ns != nil && a.ns.failover {
+			// The wake may have come from another replica's command (shared_node_failover.go wakeLoop).
+			a.mu.Unlock()
+			a.ns.pullCommands(p)
+			a.mu.Lock()
+		}
 	}
 	n := min(len(p.queue), commandsPerHeartbeat)
 	cmds := append([]Map{}, p.queue[:n]...)
@@ -1055,10 +1094,31 @@ func (a *nodeAttach) events(w http.ResponseWriter, r *http.Request, ip string) *
 	if id == "" || !ok {
 		return newErr(400, "invalid event", "invalid_request")
 	}
+	// PRC-B-01a: a node that numbers its events (event_seq_v1) may send one again after a lost answer; a number
+	// at or below the last one seen is a copy and is dropped, so a retried token is never counted twice (the
+	// result hash would fail the job). SECURITY: strictly typed and bounded (CWE-20).
+	seq, hasSeq := eventSeq(b["seq"])
 	a.mu.Lock()
 	j := p.jobs[id]
+	dup := false
+	if j != nil && hasSeq {
+		if seq <= j.lastSeq {
+			dup = true
+		} else {
+			j.lastSeq = seq
+		}
+	}
 	a.mu.Unlock()
-	if j != nil {
+	if j == nil && a.ns != nil && a.ns.failover {
+		// A job another replica dispatched (shared_node_failover.go): its events go to that replica through
+		// Redis. SECURITY: only a job sent to this peer is accepted (CWE-639), checked in routeEvent.
+		if e := a.ns.routeEvent(p.peerID, id, seq, ev); e != nil {
+			return e
+		}
+		send(w, 200, Map{}, nil)
+		return nil
+	}
+	if j != nil && !dup {
 		select {
 		case j.events <- ev:
 		default:
@@ -1119,6 +1179,12 @@ func (a *nodeAttach) commandResult(w http.ResponseWriter, r *http.Request, ip st
 	a.mu.Unlock()
 	if ch != nil {
 		ch <- b // buffered (1) and used once: never blocks
+	} else if a.ns != nil && a.ns.failover {
+		// The result of a command another replica queued (shared_node_failover.go). SECURITY: routed only when
+		// the command was sent to this peer (CWE-639).
+		if e := a.ns.routeResult(p.peerID, id, b); e != nil {
+			return e
+		}
 	}
 	send(w, 200, Map{}, nil)
 	return nil
@@ -1477,16 +1543,7 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 		return errResponse(503, "node does not serve this origin"), nil
 	}
 	model, _ := body["model"].(string)
-	msgs, _ := body["messages"].([]any)
-	if msgs == nil {
-		if ms, ok := body["messages"].([]Map); ok {
-			for _, m := range ms {
-				msgs = append(msgs, m)
-			}
-		}
-	}
 	stream, _ := body["stream"].(bool)
-	timeout := time.Duration(a.g.Cfg.NodeTimeoutSec * float64(time.Second))
 	offline := time.Duration(a.g.Cfg.HeartbeatTimeoutSec * float64(time.Second))
 
 	// SECURITY: defense in depth (CWE-284): never send work to an unapproved node, even if a
@@ -1513,6 +1570,43 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 	}
 	jobID := randHex(8)
 	job := &attachJob{events: make(chan Map, maxJobEvents)}
+	run, msgs := buildRun(ctx, body, origin, digest, jobID)
+	// ADR-039 M9: a relayed injectable stream (routing_inject.go). The session id is gateway-built (Canon.nodeBody)
+	// and stays in the gateway; the node only gets the flag.
+	if sid, _ := body["p2p_inject_sid"].(string); injectSIDRe.MatchString(sid) && n.InjectRelay {
+		run["nexus_inject"] = true
+		job.injectSID = sid
+	}
+	sent := time.Now() // trace: the signed command is queued for the node (tracing.go)
+	cid, resCh, ok := a.enqueueLocked(p, "run_inference", run, true)
+	if !ok {
+		a.mu.Unlock()
+		return busyResponse("node busy"), nil // the node's command queue is full
+	}
+	p.jobs[jobID] = job
+	peerID := p.peerID
+	a.mu.Unlock()
+	if job.injectSID != "" {
+		a.g.injects().bind(job.injectSID, peerID, jobID)
+	}
+	return a.awaitJob(ctx, job, peerID, jobID, cid, resCh, model, stream, promptTokensOf(msgs, body), sent)
+}
+
+// buildRun builds the run_inference body for one chat job: the pinned digest, the messages, the checked options and
+// the gateway-set fields. It returns the body and the messages (for the prompt estimate). Shared by the local
+// dispatch and the home-less one (shared_node_failover.go), so both send the node exactly the same command.
+// SECURITY: only allow-listed keys are copied from the gateway's own canonical body (CWE-915); the request id is the
+// gateway's own (CWE-113, CWE-117).
+func buildRun(ctx context.Context, body Map, origin, digest, jobID string) (Map, []any) {
+	msgs, _ := body["messages"].([]any)
+	if msgs == nil {
+		if ms, ok := body["messages"].([]Map); ok {
+			for _, m := range ms {
+				msgs = append(msgs, m)
+			}
+		}
+	}
+	stream, _ := body["stream"].(bool)
 	opts, _ := body["options"].(Map)
 	runOpts := Map{}
 	// PRV-23b: top_p, top_k, seed and stop now go to the node too (checked by checkOptions; the node checks again);
@@ -1550,25 +1644,33 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 			run[k] = v
 		}
 	}
-	// ADR-039 M9: a relayed injectable stream (routing_inject.go). The session id is gateway-built (Canon.nodeBody)
-	// and stays in the gateway; the node only gets the flag.
-	if sid, _ := body["p2p_inject_sid"].(string); injectSIDRe.MatchString(sid) && n.InjectRelay {
-		run["nexus_inject"] = true
-		job.injectSID = sid
-	}
-	sent := time.Now() // trace: the signed command is queued for the node (tracing.go)
-	cid, resCh, ok := a.enqueueLocked(p, "run_inference", run, true)
-	if !ok {
-		a.mu.Unlock()
-		return busyResponse("node busy"), nil // the node's command queue is full
-	}
-	p.jobs[jobID] = job
-	peerID := p.peerID
-	a.mu.Unlock()
-	if job.injectSID != "" {
-		a.g.injects().bind(job.injectSID, peerID, jobID)
-	}
+	return run, msgs
+}
 
+// promptTokensOf estimates a chat's prompt tokens from its message and tool bytes (4 bytes a token, at least 1); a
+// node's own prompt_eval_count replaces it when the node reports one.
+func promptTokensOf(msgs []any, body Map) int {
+	prompt := 0
+	for _, m := range msgs {
+		if mm, _ := m.(Map); mm != nil {
+			s, _ := mm["content"].(string)
+			prompt += len(s)
+		}
+	}
+	if tools, ok := body["tools"]; ok && tools != nil {
+		if tb, err := json.Marshal(tools); err == nil {
+			prompt += len(tb)
+		}
+	}
+	return max(1, int(math.Ceil(float64(prompt)/4)))
+}
+
+// awaitJob waits for the node to acknowledge a queued run_inference command, then answers with its result (local
+// dispatch). The node's liveness is checked with this replica's own session record.
+func (a *nodeAttach) awaitJob(ctx context.Context, job *attachJob, peerID, jobID, cid string, resCh chan Map,
+	model string, stream bool, promptTokens int, sent time.Time) (*http.Response, error) {
+	timeout := time.Duration(a.g.Cfg.NodeTimeoutSec * float64(time.Second))
+	offline := time.Duration(a.g.Cfg.HeartbeatTimeoutSec * float64(time.Second))
 	fail := func(status int, msg string) (*http.Response, error) {
 		a.finish(peerID, jobID, cid, false)
 		return errResponse(status, msg), nil
@@ -1627,24 +1729,20 @@ ack:
 	}
 
 	acked := time.Now() // trace: the node picked the command up
-	deadline := a.now().Add(timeout)
-	prompt := 0
-	for _, m := range msgs {
-		if mm, _ := m.(Map); mm != nil {
-			s, _ := mm["content"].(string)
-			prompt += len(s)
-		}
-	}
-	if tools, ok := body["tools"]; ok && tools != nil {
-		if tb, err := json.Marshal(tools); err == nil {
-			prompt += len(tb)
-		}
-	}
-	promptTokens := max(1, int(math.Ceil(float64(prompt)/4)))
 	alive := func() bool { return a.alive(peerID, offline) }
+	done := func(completed bool) { a.finish(peerID, jobID, "", completed) }
+	return a.answer(ctx, job, model, stream, promptTokens, a.now().Add(timeout), alive, done, sent, acked)
+}
+
+// answer collects an acknowledged job's events and builds the chat answer: one JSON body, or an NDJSON stream that
+// starts with the first token. done(completed) runs once the job ended (it removes the job and, when it did not
+// complete, cancels it on the node). A job that fails before its first token answers 503, so the gateway can fail
+// over. Shared by the local and the home-less dispatch.
+func (a *nodeAttach) answer(ctx context.Context, job *attachJob, model string, stream bool, promptTokens int,
+	deadline time.Time, alive func() bool, done func(bool), sent, acked time.Time) (*http.Response, error) {
 	if !stream {
 		text, calls, thinking, final, code := a.collect(ctx, job, deadline, alive, nil)
-		a.finish(peerID, jobID, "", code == "")
+		done(code == "")
 		if code != "" {
 			a.g.traceAttachedRun(ctx, sent, acked, time.Time{}, nil)
 			return errResponse(503, "node error: "+code), nil
@@ -1677,7 +1775,7 @@ ack:
 			begin()
 			return writeLine(chatChunk(model, text, calls, thinking, false, nil, 0))
 		})
-		a.finish(peerID, jobID, "", code == "")
+		done(code == "")
 		if code == "" {
 			a.g.traceAttachedRun(ctx, sent, acked, time.Now(), final)
 		} else {
