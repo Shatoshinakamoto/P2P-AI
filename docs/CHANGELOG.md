@@ -1,3 +1,20 @@
+## 2026-12-12 - Contributor accounts with MFA bound to node keys, combined score, shared credits ledger (PRC-B-31, PRC-B-32, PRC-B-33)
+
+### Added
+- Account service: scope `contribute` (never default, gateway audiences only), granted only to a passkey or
+  password + TOTP sign-in; password-only asks get 403 and the audit event `contribute_needs_mfa`.
+- Gateway (`GATEWAY_CONTRIBUTOR_ACCOUNTS=off|on|require`, off by default; `_FILE`, `GATEWAY_CONTRIBUTOR_MAX_NODES`):
+  `POST /v1/contributor/challenge`, `POST|GET /v1/contributor/nodes`, `DELETE /v1/contributor/nodes/{peer_id}`,
+  `GET /v1/contributor/score`, `GET /v1/admin/contributors`, `DELETE /v1/admin/contributors/nodes/{peer_id}`. A node is
+  bound by an Ed25519 proof of its identity key over a single-use challenge. Approvals book a bound node's credits to
+  the account; `require` refuses unbound public nodes. Combined score per contributor (pooled reputation x credit quality).
+- Go node: `p2pnode --contributor-proof KEYFILE --gateway-id ID --challenge C`.
+- Docs: [features/contributor-accounts.md](features/contributor-accounts.md).
+
+### Changed
+- `GATEWAY_CREDITS` now works with `GATEWAY_REDIS_URL`: the ledger is shared by replicas in Redis
+  (`credits_shared.go`); `GATEWAY_CREDITS_FILE` is refused together with Redis.
+
 ## 2026-12-12 - Opt-in JSON logs in the Rust, Python, TypeScript and C++ nodes and the web app (PRC-B-17, PRC-B-18)
 
 ### Added

@@ -1,3 +1,25 @@
+## 2026-12-12 — Contributor accounts with MFA bound to node keys; shared credits ledger
+- **Type:** hardening (new opt-in feature, off by default)
+- **CVE / CWE / advisory:** none (addresses CWE-287, CWE-294, CWE-307, CWE-345, CWE-347, CWE-359, CWE-362, CWE-400,
+  CWE-636, CWE-639, CWE-770, CWE-862 by design)
+- **Severity:** n/a (no vulnerability fixed; `GATEWAY_CONTRIBUTOR_ACCOUNTS=off` by default)
+- **Affected:** `P2P-AI-Gateways/Go/internal/accounts/{tokens,service,server}.go`;
+  `P2P-AI-Gateways/Go/internal/gateway/{contributor_accounts,credits_shared,credits,node_approval,accounts_accept,config,admin_ui,server,logging}.go`;
+  `P2P-AI-Nodes/Go/{internal/node/contributor_proof.go,cmd/p2pnode/main.go}`
+- **What changed:** Sybil defence of public-network design 5. A new account scope `contribute` is granted only to a
+  multi-factor sign-in and only for a gateway audience. With it a person binds node keys to their account by an
+  Ed25519 signature over a gateway-issued, single-use, account-bound challenge that names the gateway id; one node, one
+  account; per-account cap; no new bindings and no self-unbind while an own node is quarantined. Approvals cannot book a
+  bound node's credits to another key; `require` refuses unbound public nodes. The credits ledger, previously refused
+  with replicas, now lives in Redis with optimistic per-record transactions, re-validates records read back, and fails
+  closed (no credit, cap applies) on Redis errors.
+- **Why it is secure now:** contribution identity needs AAL2 (NIST SP 800-63B, IA-2(1)) and proof of key possession
+  (CWE-287/347); replay is bounded (CWE-294); authorization is per account (NIST AC-3, CWE-639); replica balances cannot
+  be double-spent (CWE-362). Implemented controls, not a compliance assessment.
+- **Verification:** `go vet ./...` and `go test ./...` in P2P-AI-Gateways/Go, `go test -race` of the new tests,
+  `go test ./internal/node ./cmd/p2pnode` in P2P-AI-Nodes/Go. No new dependency (go.mod unchanged). HistoryTest run
+  folders listed in [features/contributor-accounts.md](features/contributor-accounts.md) section 8.
+
 ## 2026-12-12 — Embodied network: verified pack commons, deny-by-default remote-hands scopes, receipt log verifier
 - **Type:** hardening (new opt-in features, off by default)
 - **CVE / CWE / advisory:** none (controls for CWE-20, CWE-59, CWE-117, CWE-200, CWE-294, CWE-345, CWE-347, CWE-359, CWE-367, CWE-400, CWE-436, CWE-532, CWE-613, CWE-636, CWE-639, CWE-732, CWE-770; OWASP LLM06)

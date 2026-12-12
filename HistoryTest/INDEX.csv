@@ -1931,3 +1931,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_125428Z_web_0a7055b,2026-12-12T12:54:28Z,web,0a7055b,,cloud container,pass,,,,Web: vitest + tsc incl. structured log
 2026-12-12_125452Z_toolkits_0a7055b,2026-12-12T12:54:52Z,toolkits,0a7055b,,cloud container,pass,,,,"Toolkit property fuzz (fixed seed, not coverage-guided)"
 2026-12-12_125515Z_node-ts_bb5f4e8,2026-12-12T12:55:15Z,node-ts,bb5f4e8,,cloud container,pass,,,,"TS node: npm test (tsc + node --test, all suites incl. logjson)"
+2026-12-12_131348Z_gateway_d65d36d,2026-12-12T13:13:48Z,gateway,d65d36d,,cloud container,pass,10,0,4,Go gateway + account service full unit suite with contributor accounts and shared ledger
+2026-12-12_131744Z_gateway-race_d65d36d,2026-12-12T13:17:44Z,gateway-race,d65d36d,,cloud container,pass,16,0,0,"Race detector on contributor accounts, shared ledger and credits tests"
+2026-12-12_131828Z_node-go_d65d36d,2026-12-12T13:18:28Z,node-go,d65d36d,,cloud container,pass,2,0,0,Go node unit tests incl. contributor proof
