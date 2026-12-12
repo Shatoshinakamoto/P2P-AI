@@ -14,6 +14,9 @@ What is checked per row (ID in the first table cell, `R-###` with an optional le
   * test and function names (`TestFoo`, `test_foo`, `Foo()`): the identifier must appear in some source file;
   * HistoryTest run folders (`HistoryTest/runs/<id>`): the folder must exist; its manifest.json verdict is reported
     and a verdict other than pass/partial is flagged (kind `verdict`), a missing manifest is `no-manifest`.
+  * a cited test in a cited file, written `path::name` (`P2P-AI-Nodes/Go/internal/node/unit_test.go::TestPolicyVectors`):
+    the file must exist (as above) and the identifier `name` must appear in that file itself (kind `test-name`);
+    a run folder cited in the same span style is checked for its verdict as above (PRC-H-07).
 Globs (`*`, `?`, `<`, `{`), URLs, flags, env-var-like and placeholder spans are not references and are skipped.
 
 Usage: audit_traceability.py [--root DIR] [--matrix FILE] [--out FILE] [--check]
@@ -136,6 +139,38 @@ def check_path(idx: Index, matrix_dir: Path, raw: str, from_link: bool) -> tuple
     return ("missing", f"`{raw}` not found")
 
 
+def resolve_file(idx: Index, matrix_dir: Path, raw: str) -> list[Path]:
+    """Files a cited path can mean: exact paths first, else repo files whose path ends with it (whole segments).
+    SECURITY: every candidate must stay inside the root (CWE-22); symlinks and files over 2 MiB are not read."""
+    out: list[Path] = []
+    for c in (idx.root / raw, idx.root / "docs" / raw, matrix_dir / raw):
+        if c.is_file() and inside(idx.root, c):
+            out.append(c)
+    if not out:
+        out = [idx.root / f for f in idx.names.get(raw.rsplit("/", 1)[-1], []) if f == raw or f.endswith("/" + raw)]
+    return out
+
+
+def check_test_ref(idx: Index, matrix_dir: Path, path: str, name: str) -> tuple[str, str] | None:
+    """A test cited as `path::name` must exist in that very file (PRC-H-07), not merely somewhere in the repo."""
+    bad = check_path(idx, matrix_dir, path, False)
+    if bad:
+        return bad
+    pat = re.compile(r"(?<![A-Za-z0-9_])" + re.escape(name) + r"(?![A-Za-z0-9_])")
+    for f in resolve_file(idx, matrix_dir, path):
+        try:
+            if f.is_symlink() or f.stat().st_size > MAX_SCAN:
+                continue
+            if pat.search(f.read_text(encoding="utf-8", errors="replace")):
+                return None
+        except OSError:
+            continue
+    return ("test-name", f"test `{name}` not found in `{path}`")
+
+
+TEST_REF = re.compile(r"^([^\s:`]+)::([A-Za-z_][A-Za-z0-9_]*)$")
+
+
 def history_verdict(root: Path, run_id: str) -> tuple[str, str] | None:
     d = root / "HistoryTest" / "runs" / run_id
     if not d.is_dir():
@@ -196,6 +231,10 @@ def audit(root: Path, matrix: Path) -> dict:
             if rm:
                 n += 1
                 note(history_verdict(root, rm.group(1)))
+            elif TEST_REF.match(span):
+                tm = TEST_REF.match(span)
+                n += 1
+                note(check_test_ref(idx, matrix.parent, tm.group(1), tm.group(2)))
             elif looks_like_path(span):
                 n += 1
                 note(check_path(idx, matrix.parent, span, False))

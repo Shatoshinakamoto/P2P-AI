@@ -5,11 +5,11 @@ Matrix: `docs/REQUIREMENTS_TRACEABILITY.md`. A reference that exists is not a pa
 recorded HistoryTest verdict, it never runs a test.
 
 - Rows audited: 54
-- References checked: 101
+- References checked: 138
 - Broken references: 0 in 0 rows
 
 No broken references.
 
 ## Rows without any checkable reference
 
-R-004, R-022, R-023, R-035, R-052, R-060, R-062, R-064, R-065, R-067
+none

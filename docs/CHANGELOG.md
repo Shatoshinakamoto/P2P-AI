@@ -1,3 +1,23 @@
+## 2026-12-12 - Scheduler replay EV-2 to EV-4 (PRC-G-29a/b/c)
+
+### Added
+- EV-2: `replay.ESSearcher`/`replay.Search` (seeded (1+lambda)-ES, accept only on a held-out tail); `sched-replay search`.
+- EV-3: `internal/sched/costmodel` (least-squares latency model, JSON, held-out error, `Predictor` stub, not wired); `sched-replay costmodel`.
+- EV-4: `Reloads` metric in the replay harness; `internal/sched/evict` (LRU vs Belady vs learned); `sched-replay evict`.
+- Nothing is applied to the live gateway; a measured PC trial is PRC-G-29d.
+
+## 2026-12-12 - Traceability references and local CI gate (PRC-H-07, PRC-H-08)
+
+### Added
+- `scripts/audit_traceability.py`: `path::TestName` references (the test must be in the cited file); `test_audit_traceability.py` now 14 tests.
+- Local CI: the P2P-AI `scripts` check runs `audit_traceability.py --check` (and its tests); `test_local_ci.py` checks the wiring.
+- Matrix: references for R-004, R-022, R-023, R-035, R-052, R-060, R-062, R-064, R-065, R-067 (R-023 has no implementation and stays design only). Audit report regenerated: 54 rows, 138 references, 0 broken.
+
+## 2026-12-12 - `p2p.py dev debug` and `dev exec` (PRC-H-11, G-08)
+
+### Added
+- `dev debug gateway|tools-node --launch-file PATH [--force] [--debug-port N]`: opt-in delve (v1.27.2) / debugpy (1.8.22) variant of one dev service, port on host `127.0.0.1` only, VS Code attach config written without overwriting unless `--force`. `dev exec SERVICE -- ARGV` (no shell). New `deploy/Dockerfile.debug.gateway`, `deploy/Dockerfile.debug.node-python`. Page: [commands/p2p-dev.md](commands/p2p-dev.md). 9 new tests in `DevStackTests`.
+
 ## 2026-12-12 - Traceability audit script and destructive chaos modes (PRC-E-25, PRC-E-17)
 
 ### Added

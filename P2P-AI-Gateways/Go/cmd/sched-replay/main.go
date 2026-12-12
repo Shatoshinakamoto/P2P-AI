@@ -4,6 +4,9 @@
 // Usage:
 //
 //	sched-replay --trace trace.jsonl --weights w.json [--fleet fleet.json] [--baseline] [--json]
+//	sched-replay search    --trace T [--fleet F] [--seed N] [--lambda N] [--generations N] [--sigma X] [--json]   (EV-2)
+//	sched-replay costmodel --samples S.jsonl [--out model.json]                                                   (EV-3)
+//	sched-replay evict     --trace T [--capacity K] [--json]                                                      (EV-4)
 //
 // Exit codes: 0 report printed, 1 bad input, 2 bad flags.
 // Security: reads local files only, all size- and range-checked by the parsers (CWE-20, CWE-400); no network,
@@ -26,6 +29,16 @@ func open(p string) (*os.File, error) { return os.Open(p) }
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
 func run(args []string, out, errw io.Writer) int {
+	if len(args) > 0 {
+		switch args[0] {
+		case "search":
+			return runSearch(args[1:], out, errw)
+		case "costmodel":
+			return runCost(args[1:], out, errw)
+		case "evict":
+			return runEvict(args[1:], out, errw)
+		}
+	}
 	fs := flag.NewFlagSet("sched-replay", flag.ContinueOnError)
 	fs.SetOutput(errw)
 	tracePath := fs.String("trace", "", "JSONL trace (at_ms, prompt_tokens, out_tokens, tenant, model)")
@@ -91,8 +104,8 @@ func run(args []string, out, errw io.Writer) int {
 	}
 	for _, k := range []string{"baseline", "candidate"} {
 		if r, ok := res[k]; ok {
-			fmt.Fprintf(out, "%-9s n=%d latency p50/p95 %.0f/%.0f ms  wait p50/p95 %.0f/%.0f ms  util %.2f  fairness %.3f\n",
-				k, r.Requests, r.LatencyP50Ms, r.LatencyP95Ms, r.WaitP50Ms, r.WaitP95Ms, r.Utilisation, r.Fairness)
+			fmt.Fprintf(out, "%-9s n=%d latency p50/p95 %.0f/%.0f ms  wait p50/p95 %.0f/%.0f ms  util %.2f  fairness %.3f  reloads %d\n",
+				k, r.Requests, r.LatencyP50Ms, r.LatencyP95Ms, r.WaitP50Ms, r.WaitP95Ms, r.Utilisation, r.Fairness, r.Reloads)
 		}
 	}
 	return 0

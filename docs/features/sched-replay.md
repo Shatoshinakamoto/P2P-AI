@@ -39,7 +39,7 @@ Standard library only. No third-party packages, so no CVE lookup applies (checke
 
 ## 6. Limitations
 Simplified model (one resident model per node, no failures injected, no quality metric). Metrics are only as
-representative as the trace; always judge on a held-out tail. EV-2 to EV-4 are not built.
+representative as the trace; always judge on a held-out tail. EV-2 to EV-4 are built (below) but only propose; applying anything to the live gateway is OFF pending PRC-G-29d (PC trial).
 
 ## 7. Troubleshooting
 `line N: invalid request`: unknown key or wrong type. `field out of range`: negative or oversized number or bad label.
@@ -48,3 +48,10 @@ representative as the trace; always judge on a held-out tail. EV-2 to EV-4 are n
 ## 8. Test evidence
 `go test ./internal/sched/... ./cmd/sched-replay` and `go vet` passed 2026-12-12 (determinism, hostile inputs, CLI).
 Not archived in `HistoryTest/` (run recorder not used by this thread).
+
+## 9. EV-2 to EV-4 (added 2026-12-12)
+- **EV-2 search** (`replay/es.go`): `(1+lambda)`-ES, parent = best so far, Gaussian mutation clamped to 0..1000, sigma annealed x0.95 per generation. Trained on the first 70% of the trace; the winner is accepted only if held-out p95 beats the baseline by >= 1% (else the baseline is returned). `math/rand` with an explicit `--seed` is deliberate: the search is not security-relevant and must be reproducible. Caps: lambda <= 64, generations <= 200, evaluations x requests x nodes <= 4e8.
+- **EV-3 cost model** (`internal/sched/costmodel`): ridge least squares on `[1, prompt_k, model_size_b, 1000/node_tps]` predicting job latency; deterministic 80/20 split (every 5th row held out); JSON with coefficients and test MAE/RMSE/MAPE plus the mean-predictor MAE for context. Singular systems are an error. Opt-in hook: the `Predictor` interface only; nothing imports it, and any future wiring must be behind a flag and a PC trial.
+- **EV-4 eviction** (`replay.Metrics.Reloads`, `internal/sched/evict`): one node, K resident models. LRU, the Belady oracle (lower bound) and a learned linear victim-ranker (pairwise perceptron imitating Belady, best-on-train weights kept so it is never worse than LRU on the training head) are replayed on the held-out tail; cold loads and reloads are reported separately.
+- Controls: all inputs through the strict bounded parsers; fixed-size solves and fixed epochs; no network, no goroutines, no clock. Limitations: the simulator is simplified (one model per node in `Simulate`), evolved weights may not transfer to live traffic, and the learned eviction was only shown on synthetic traces so far.
+- Test evidence: `go vet` and `go test` for `./internal/sched/... ./cmd/sched-replay` and `go test ./internal/gateway -run TestImportBoundaries` passed 2026-12-12; not archived in `HistoryTest/`.

@@ -242,6 +242,7 @@ type Metrics struct {
 	NodeUtil     []float64 `json:"node_utilisation"` // per node
 	Fairness     float64   `json:"fairness_jain"`    // Jain index of per-tenant mean slowdown, 1 = equal
 	MakespanMs   int64     `json:"makespan_ms"`
+	Reloads      int       `json:"reloads"` // model switches on a node that already held another model (EV-4 metric)
 	Weights      Weights   `json:"weights"`
 }
 
@@ -279,7 +280,7 @@ func Simulate(trace []Request, fleet Fleet, w Weights) (Metrics, error) {
 		return Metrics{}, errors.New("trace x fleet exceeds the work cap")
 	}
 	reqs := append([]Request(nil), trace...)
-	sort.SliceStable(reqs, func(i, j int) bool { return reqs[i].AtMs < reqs[j].AtMs })
+	sortByAt(reqs)
 
 	maxSpeed := 0.0
 	minRTT := math.MaxFloat64
@@ -297,6 +298,7 @@ func Simulate(trace []Request, fleet Fleet, w Weights) (Metrics, error) {
 	}
 	ten := map[string]*agg{}
 	var makespan int64
+	reloads := 0
 
 	for _, q := range reqs {
 		now := q.AtMs
@@ -335,6 +337,7 @@ func Simulate(trace []Request, fleet Fleet, w Weights) (Metrics, error) {
 		if q.Model != "" && s.resident != q.Model {
 			if s.resident != "" {
 				svc += n.LoadMs
+				reloads++ // EV-4: count every costly switch
 			}
 			s.resident = q.Model
 		}
@@ -358,7 +361,7 @@ func Simulate(trace []Request, fleet Fleet, w Weights) (Metrics, error) {
 		a.n++
 	}
 
-	m := Metrics{Requests: len(reqs), MakespanMs: makespan, Weights: w}
+	m := Metrics{Requests: len(reqs), MakespanMs: makespan, Reloads: reloads, Weights: w}
 	m.LatencyP50Ms, m.LatencyP95Ms = pct(lat, 50), pct(lat, 95)
 	m.WaitP50Ms, m.WaitP95Ms = pct(wait, 50), pct(wait, 95)
 	span := float64(makespan - reqs[0].AtMs)
@@ -402,3 +405,6 @@ func pct(v []float64, p int) float64 {
 }
 
 func round(f float64) float64 { return math.Round(f*1e4) / 1e4 }
+
+// sortByAt orders requests by arrival time, stable so ties keep input order.
+func sortByAt(r []Request) { sort.SliceStable(r, func(i, j int) bool { return r[i].AtMs < r[j].AtMs }) }

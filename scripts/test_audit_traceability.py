@@ -95,6 +95,26 @@ class T(unittest.TestCase):
         self.assertEqual(A.main(["--root", str(self.root), "--matrix", str(m), "--out", str(out), "--check"]), 1)
         self.assertEqual(A.main(["--root", str(self.root), "--matrix", str(m), "--out", str(self.root.parent / "o.md")]), 2)
 
+    def test_test_name_must_be_in_the_cited_file(self):
+        # PRC-H-07: `path::name` needs the name inside that file; the same name elsewhere in the repo is not enough.
+        (self.root / "src" / "other.go").write_text("package a\nfunc TestElsewhere() {}\n")
+        r = self.run_audit(["| R-008 | q | A | ok | `src/a.go::TestFoo` `src/t.py::test_ok` |"])
+        self.assertEqual(r["broken"], [])
+        self.assertEqual(r["rows"][0][1], 2)
+        r = self.run_audit(["| R-009 | q | A | ok | `src/a.go::TestElsewhere` `src/gone.go::TestFoo` `src/a.go::Test` |"])
+        self.assertEqual(self.kinds(r), [("R-009", "missing"), ("R-009", "test-name"), ("R-009", "test-name")])
+
+    def test_test_name_escape_and_whole_word(self):
+        r = self.run_audit(["| R-010 | q | A | ok | `../../x.go::TestFoo` `src/a.go::Barz2` |"])
+        self.assertEqual(self.kinds(r), [("R-010", "escape"), ("R-010", "test-name")])
+
+    def test_invalid_run_verdict_is_flagged(self):
+        d = self.root / "HistoryTest" / "runs" / "inv"
+        d.mkdir(parents=True)
+        (d / "manifest.json").write_text(json.dumps({"run": {"verdict": "invalid"}}))
+        r = self.run_audit(["| R-011 | q | A | ok | `HistoryTest/runs/inv` |"])
+        self.assertEqual(self.kinds(r), [("R-011", "verdict")])
+
     def test_unreadable_matrix_exit_2(self):
         self.assertEqual(A.main(["--root", str(self.root), "--matrix", str(self.root / "none.md")]), 2)
 

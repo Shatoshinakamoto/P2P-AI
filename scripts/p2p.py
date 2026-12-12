@@ -3,7 +3,7 @@
 
 Commands: setup, doctor, test, docker-node, docker-p2p, docker-multi, docker-negative, docker-restart,
 docker-federation, docker-hub-site, docker-sharded, docker-selftrain, matrix, stack-up, stack-down and
-dev up|down|status (docs/commands/p2p-dev.md)
+dev up|down|status|debug|exec (docs/commands/p2p-dev.md)
 (docs/commands/p2p-docker-smoke.md, docs/commands/p2p-docker-multi.md, docs/commands/p2p-docker-negative.md,
 docs/commands/p2p-docker-restart.md, docs/commands/p2p-docker-federation.md, docs/commands/p2p-docker-hub-site.md,
 docs/commands/p2p-docker-sharded.md, docs/commands/p2p-docker-selftrain.md, docs/commands/p2p-test-report.md).
@@ -2014,6 +2014,92 @@ def dev_compose_plan(*, port: int = 8080, node_lang: str = "python") -> dict:
     }
 
 
+# --- dev debug / dev exec (PRC-H-11, G-08): opt-in debugger variants of a dev service ----------------
+# Versions checked 2026-12-12: `go list -m -versions github.com/go-delve/delve` (latest stable v1.27.2) and
+# `pip index versions debugpy` (latest 1.8.22); OSV.dev query for both versions returned no advisories.
+# Bump deliberately; the Dockerfiles take them as build args so the plan and the images cannot drift.
+DEBUG_DELVE_VERSION = "v1.27.2"
+DEBUG_DEBUGPY_VERSION = "1.8.22"
+# service -> (kind, container port, debug Dockerfile)
+DEBUG_SERVICES = {
+    "gateway": ("go", 2345, "deploy/Dockerfile.debug.gateway"),
+    "tools-node": ("python", 5678, "deploy/Dockerfile.debug.node-python"),
+}
+DEBUG_WARNING = (
+    "WARNING: a debugger attached to a container gives its user CODE EXECUTION inside that container, with the\n"
+    "container's data and secrets (the debug protocol has no authentication). The port is published on 127.0.0.1\n"
+    "only; any other process or user on this machine can still reach it. Use for local development, never on a\n"
+    "shared or exposed host. Stop it with: python scripts/p2p.py dev up  (restores the normal service)."
+)
+DEV_EXEC_SERVICES = ("gateway", "tools-node", "ide")
+
+
+def dev_debug_overlay(doc: dict, service: str, host_port: int) -> dict:
+    """Return ``doc`` with ``service`` switched to its debug variant (opt-in; the normal plan has no debugger).
+
+    Go (gateway): image built from deploy/Dockerfile.debug.gateway, delve headless, single client.
+    Python (tools-node, only with --node-lang python): debugpy. The host side of the published port is
+    127.0.0.1 only (SC-7, CWE-306). Inside the container the debugger listens on all container interfaces,
+    because a container-loopback listener cannot be reached through a published port; so other containers on
+    the ``dev`` network can reach it. SECURITY-WARNING: dev only, see DEBUG_WARNING.
+    Go adds only the SYS_PTRACE capability (delve needs it); nothing else is loosened.
+    """
+    if service not in DEBUG_SERVICES:
+        raise ValueError(f"debug supports: {', '.join(DEBUG_SERVICES)}")
+    if not isinstance(host_port, int) or not 1024 <= host_port <= 65535:
+        raise ValueError("--debug-port must be 1024-65535")
+    kind, cport, dockerfile = DEBUG_SERVICES[service]
+    svc = doc["services"][service]
+    if kind == "python" and svc["image"] != "p2p-ai/node:python":
+        raise ValueError("debug tools-node needs --node-lang python")
+    svc["image"] = f"p2p-ai/{service}:dev-debug"
+    args = {"DELVE_VERSION": DEBUG_DELVE_VERSION} if kind == "go" else {"DEBUGPY_VERSION": DEBUG_DEBUGPY_VERSION}
+    svc["build"] = {"context": str(ROOT), "dockerfile": dockerfile, "args": args}
+    # SECURITY: loopback-only host publish (CWE-668); never "0.0.0.0:" or a bare port.
+    svc["ports"] = [*svc.get("ports", []), f"127.0.0.1:{host_port}:{cport}"]
+    if kind == "go":
+        svc["cap_add"] = ["SYS_PTRACE"]
+    return doc
+
+
+def dev_launch_config(service: str, host_port: int) -> dict:
+    """A VS Code ``launch.json`` document that attaches to the debug variant of ``service`` on 127.0.0.1."""
+    kind = DEBUG_SERVICES[service][0]
+    if kind == "go":
+        conf = {"name": f"p2p dev: attach {service} (delve)", "type": "go", "request": "attach", "mode": "remote",
+                "host": "127.0.0.1", "port": host_port,
+                "substitutePath": [
+                    {"from": "${workspaceFolder}/P2P-AI-Gateways/Go", "to": "/src/P2P-AI-Gateways/Go"},
+                    {"from": "${workspaceFolder}/P2P-AI-Nodes/Go", "to": "/src/P2P-AI-Nodes/Go"}]}
+    else:
+        conf = {"name": f"p2p dev: attach {service} (debugpy)", "type": "debugpy", "request": "attach",
+                "connect": {"host": "127.0.0.1", "port": host_port},
+                "pathMappings": [{"localRoot": "${workspaceFolder}/P2P-AI-Nodes/Python/p2pnode",
+                                  "remoteRoot": "/app/p2pnode"}]}
+    return {"version": "0.2.0", "configurations": [conf]}
+
+
+def write_new_file(path: Path, data: bytes, *, force: bool) -> None:
+    """Write ``data`` to a user-chosen path; never replace an existing file unless ``force`` (CWE-59, CWE-367).
+
+    Without force the file is created with O_EXCL (atomic: no check-then-write race). A symbolic link at
+    the path is always refused. Mode 0600; the parent directory must already exist (it is not created).
+    """
+    if path.is_symlink():
+        raise RuntimeError(f"refusing an output path that is a symbolic link: {path}")
+    if path.is_dir():
+        raise RuntimeError(f"the launch file must be a file, not a directory: {path}")
+    if not path.parent.is_dir():
+        raise RuntimeError(f"the directory for the launch file does not exist: {path.parent}")
+    flags = os.O_WRONLY | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | (os.O_TRUNC if force else os.O_EXCL)
+    try:
+        fd = os.open(path, flags, 0o600)
+    except FileExistsError:
+        raise RuntimeError(f"{path} exists; pass --force to overwrite it") from None
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(data)
+
+
 def dev_plan_text(doc: dict) -> str:
     """One-screen summary of the plan for --dry-run (no secrets: only variable names appear)."""
     lines = [f"project {doc['name']}: {len(doc['services'])} Linux services, store volume {DEV_STORE_VOLUME}"]
@@ -2030,7 +2116,32 @@ def dev_command(a: argparse.Namespace) -> int:
     ``down`` keeps the store volume unless --purge is given (the project data survives a restart).
     """
     doc = dev_compose_plan(port=a.port, node_lang=a.node_lang)
-    if a.dev_action == "up" and a.dry_run:
+    action = a.dev_action
+    argv = list(a.argv or [])
+    if argv and argv[0] == "--":
+        argv = argv[1:]
+    launch_path = None
+    if action == "debug":
+        if a.service not in DEBUG_SERVICES:
+            print(f"debug needs a service: {', '.join(DEBUG_SERVICES)}", file=sys.stderr)
+            return 2
+        if not a.launch_file:
+            print("debug needs --launch-file PATH (where to write the attach config)", file=sys.stderr)
+            return 2
+        host_port = a.debug_port or DEBUG_SERVICES[a.service][1]
+        doc = dev_debug_overlay(doc, a.service, host_port)
+        launch_path = Path(a.launch_file)
+        # Checked before anything starts: a refused path must not leave a debugger running unannounced.
+        if launch_path.exists() and not a.force or launch_path.is_symlink():
+            print(f"{launch_path} exists or is a link; pass --force to overwrite a file", file=sys.stderr)
+            return 2
+    elif action == "exec":
+        # SECURITY: allow-listed service, argv list straight to compose exec: no shell, no --privileged,
+        # no --user (runs as the service's own non-root user) (CWE-78).
+        if a.service not in DEV_EXEC_SERVICES or not argv:
+            print(f"exec usage: dev exec <{'|'.join(DEV_EXEC_SERVICES)}> -- <command> [args...]", file=sys.stderr)
+            return 2
+    if action == "up" and a.dry_run:
         print(dev_plan_text(doc))
         print(json.dumps(doc, indent=2))
         return 0
@@ -2047,6 +2158,25 @@ def dev_command(a: argparse.Namespace) -> int:
         base = [*container_engine.compose(ctr()), "-p", DEV_PROJECT, "-f", str(path)]
         if env_file is not None:
             base += ["--env-file", str(env_file)]
+        if action == "debug":
+            print(DEBUG_WARNING, file=sys.stderr, flush=True)
+            if a.dry_run:
+                print(dev_plan_text(doc))
+                print(json.dumps(doc, indent=2))
+                return 0
+            write_new_file(launch_path, (json.dumps(dev_launch_config(a.service, host_port), indent=2) + "\n").encode(),
+                           force=a.force)
+            print(f"Attach config written to {launch_path}", flush=True)
+            if DEBUG_SERVICES[a.service][0] == "python":
+                # The debug image builds on the normal node image; make sure it exists and is current.
+                code = run([ctr(), "build", "-f", str(ROOT / f"deploy/Dockerfile.node.{a.node_lang}"),
+                            "-t", "p2p-ai/node:python", str(ROOT)], env=environment())
+                if code != 0:
+                    return code
+            return run([*base, "up", "-d", "--build", "--wait", a.service], env=environment())
+        if action == "exec":
+            tty = [] if sys.stdin.isatty() else ["-T"]
+            return run([*base, "exec", *tty, a.service, *argv], env=environment())
         if a.dev_action == "up":
             return run([*base, "up", "-d", "--build", "--wait"], env=environment())
         if a.dev_action == "down":
@@ -2227,7 +2357,12 @@ def main() -> int:
     sub.add_parser("stack-up", help="start the root web + Go gateway + Ollama development stack")
     sub.add_parser("stack-down", help="stop the root development stack")
     dv = sub.add_parser("dev", help="dev up|down|status: Windows+Linux dev stack with one shared project store (NX-5)")
-    dv.add_argument("dev_action", choices=("up", "down", "status"))
+    dv.add_argument("dev_action", choices=("up", "down", "status", "debug", "exec"))
+    dv.add_argument("service", nargs="?", help="debug/exec: the service (debug: gateway or tools-node)")
+    dv.add_argument("argv", nargs=argparse.REMAINDER, help="exec: -- <command> [args...] (no shell)")
+    dv.add_argument("--launch-file", metavar="PATH", help="debug: write the VS Code attach config here")
+    dv.add_argument("--force", action="store_true", help="debug: overwrite an existing --launch-file")
+    dv.add_argument("--debug-port", type=int, default=None, help="debug: host loopback port (default 2345 Go, 5678 Python)")
     dv.add_argument("--dry-run", action="store_true", help="up: print the plan and the Compose document, start nothing")
     dv.add_argument("--port", type=int, default=8080, help="loopback port of the gateway API (default 8080)")
     dv.add_argument("--node-lang", default="python", choices=NODE_LANGS, help="tools node implementation (default python)")

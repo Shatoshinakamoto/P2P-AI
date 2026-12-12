@@ -2,6 +2,8 @@
 
 **Purpose.** [REQUIREMENTS_TRACEABILITY.md](../REQUIREMENTS_TRACEABILITY.md) cites source files, tests, docs and HistoryTest runs as evidence. This script checks, for every `R-` row, that each cited reference still exists, and writes a report of the broken ones ([audits/traceability-audit-2026-12-12.md](../audits/traceability-audit-2026-12-12.md), generated, do not edit). PRC-E-25.
 
+**Test references (PRC-H-07).** A test cited as `` `path::TestName` `` must exist in that file (kind `test-name`); a cited `HistoryTest/runs/<id>` must have a manifest verdict of pass or partial (fail and invalid are flagged). Local CI (PRC-H-08): the `scripts` check in `scripts/local-ci.json` runs `--check`, so a broken reference fails it.
+
 **Synopsis.** `python3 -I scripts/audit_traceability.py [--root DIR] [--matrix FILE] [--out FILE] [--check]`
 
 **Privileges.** Ordinary user; reads files only (no network, no subprocess). Python 3.9+, standard library only (no dependency to CVE-check).
