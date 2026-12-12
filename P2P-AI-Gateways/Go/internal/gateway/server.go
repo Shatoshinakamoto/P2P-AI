@@ -623,6 +623,12 @@ func (g *Gateway) UseSharedState(s *SharedState) error {
 	if err := g.Keys.AttachShared(s); err != nil {
 		return err
 	}
+	if g.Cfg.UploadShared {
+		// PRC-A-02 / PRC-B-09 (shared_files.go): upload sessions and files served by any replica.
+		if err := g.useSharedFiles(s); err != nil {
+			return fmt.Errorf("shared upload storage: %v", sanitizeRedisErr(err))
+		}
+	}
 	// SECURITY: start only with a loaded shared registry; a replica that cannot read it
 	// would route to a partial node set and reject valid node tokens (fail closed).
 	if err := g.Reg.AttachShared(s, g.Cfg.AllowPrivateNodes); err != nil {
@@ -671,6 +677,13 @@ func (g *Gateway) UseSharedState(s *SharedState) error {
 			ident = id
 		}
 		g.relay = newReplicaRelay(g, s, ident)
+		if g.Cfg.RelaySharedVRAM {
+			g.Reg.SetAttachedVRAM(true) // PRC-B-16 (scheduler.go AcquireKV)
+		}
+		if g.Cfg.NodeSessions == "shared" && g.attach != nil {
+			// PRC-A-06 / PRC-B-01 (shared_node_sessions.go): any replica answers any node call.
+			g.attach.ns = newNodeSessions(g.relay, g.attach)
+		}
 	}
 	g.ipLimit = NewSharedLimiter(s, "ip", NewRateLimiter(g.Cfg.IPRateRPS, g.Cfg.IPRateBurst, MonoClock, 50000), g.Cfg.IPRateRPS, g.Cfg.IPRateBurst)
 	g.keyLimit = NewSharedLimiter(s, "key", NewRateLimiter(g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst, MonoClock, 50000), g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst)

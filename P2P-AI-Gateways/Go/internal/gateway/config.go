@@ -123,6 +123,24 @@ type Config struct {
 	// Redis. Needs GATEWAY_REDIS_URL and GATEWAY_NODE_KEY_FILE (the deployment's shared node key, also on
 	// replicas without GATEWAY_NODE_LISTEN, where the file must already exist).
 	ReplicaRelay bool
+	// UploadShared (GATEWAY_UPLOAD_SHARED, default false; PRC-A-02 / PRC-B-09, shared_files.go): the upload
+	// staging directory and the attachment store live on a volume every replica mounts (ReadWriteMany), and
+	// their indexes are kept consistent with a lock and a version in Redis, so any replica serves any upload
+	// session and any file. Needs GATEWAY_REDIS_URL.
+	UploadShared bool
+	// NodeSessions (GATEWAY_NODE_SESSIONS, "local" default | "shared"; PRC-A-06 / PRC-B-01,
+	// shared_node_sessions.go): with "shared", pending hellos and session tokens (digests only) are recorded in
+	// Redis, and a node call that lands on another replica than the node's home is forwarded there through
+	// Redis, so node traffic needs no source-IP affinity. Needs GATEWAY_REPLICA_RELAY.
+	NodeSessions string
+	// RelaySharedVRAM (GATEWAY_RELAY_SHARED_VRAM, default false; PRC-B-16): attached nodes, local and relayed,
+	// also take GPU memory reservations in Redis keyed by peer id, so replicas cannot together over-commit an
+	// attached node. Needs GATEWAY_REPLICA_RELAY.
+	RelaySharedVRAM bool
+	// RelayTraceJoin (GATEWAY_RELAY_TRACE_JOIN, default false; PRC-B-41): a relayed job carries the caller's
+	// trace context inside the signed forward request, and the home replica records its spans in the same
+	// trace. Needs GATEWAY_REPLICA_RELAY; it records nothing unless GATEWAY_TRACING=otlp.
+	RelayTraceJoin bool
 	// Host runners (ADR-028, docs/features/tandemforge-interop.md section 2.2). A sandbox record's
 	// "isolation" says where a peer runs code: "container" (p2psandbox, the default when the field
 	// is absent), "host-os" (on the host inside an OS sandbox) or "policy-only" (on the host with
@@ -1100,6 +1118,19 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.ReplicaRelay = true
 	}
+	switch strings.ToLower(g("UPLOAD_SHARED", "false")) {
+	case "1", "true", "yes", "on":
+		c.UploadShared = true
+	}
+	c.NodeSessions = strings.ToLower(strings.TrimSpace(g("NODE_SESSIONS", "local")))
+	switch strings.ToLower(g("RELAY_SHARED_VRAM", "false")) {
+	case "1", "true", "yes", "on":
+		c.RelaySharedVRAM = true
+	}
+	switch strings.ToLower(g("RELAY_TRACE_JOIN", "false")) {
+	case "1", "true", "yes", "on":
+		c.RelayTraceJoin = true
+	}
 	switch strings.ToLower(g("NODE_OPEN_ENROLLMENT", "false")) {
 	case "1", "true", "yes", "on":
 		c.NodeOpenEnrollment = true
@@ -1774,6 +1805,28 @@ func (c *Config) validateRules() error {
 	}
 	if c.ReplicaRelay && c.NodeKeyFile == "" {
 		return errors.New("GATEWAY_REPLICA_RELAY needs GATEWAY_NODE_KEY_FILE (the deployment's shared node key)")
+	}
+	// SECURITY: the replica-scaling switches below are refused without what keeps them consistent and
+	// authenticated (fail closed, CWE-636): Redis for the shared upload indexes, the signed relay for node
+	// sessions, shared reservations and trace joining.
+	if c.UploadShared && c.RedisURL == "" {
+		return errors.New("GATEWAY_UPLOAD_SHARED needs GATEWAY_REDIS_URL")
+	}
+	switch c.NodeSessions {
+	case "", "local":
+		c.NodeSessions = "local"
+	case "shared":
+		if !c.ReplicaRelay {
+			return errors.New("GATEWAY_NODE_SESSIONS=shared needs GATEWAY_REPLICA_RELAY")
+		}
+	default:
+		return errors.New("GATEWAY_NODE_SESSIONS must be local or shared")
+	}
+	if c.RelaySharedVRAM && !c.ReplicaRelay {
+		return errors.New("GATEWAY_RELAY_SHARED_VRAM needs GATEWAY_REPLICA_RELAY")
+	}
+	if c.RelayTraceJoin && !c.ReplicaRelay {
+		return errors.New("GATEWAY_RELAY_TRACE_JOIN needs GATEWAY_REPLICA_RELAY")
 	}
 	if c.NodeApprovalsFile != "" && !c.NodeRequireApproval {
 		return errors.New("GATEWAY_NODE_APPROVALS_FILE is set but GATEWAY_NODE_REQUIRE_APPROVAL is not true")
