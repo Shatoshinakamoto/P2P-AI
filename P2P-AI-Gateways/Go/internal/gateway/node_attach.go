@@ -1571,6 +1571,10 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 	jobID := randHex(8)
 	job := &attachJob{events: make(chan Map, maxJobEvents)}
 	run, msgs := buildRun(ctx, body, origin, digest, jobID)
+	// PRC-G-12: per-peer zstd offer, inside the signed command; default off. Set here because buildRun has no peer.
+	if peerAcceptsZstd(p.caps) {
+		run["accept_compression"] = []string{"zstd"}
+	}
 	// ADR-039 M9: a relayed injectable stream (routing_inject.go). The session id is gateway-built (Canon.nodeBody)
 	// and stays in the gateway; the node only gets the flag.
 	if sid, _ := body["p2p_inject_sid"].(string); injectSIDRe.MatchString(sid) && n.InjectRelay {
@@ -1626,9 +1630,6 @@ func buildRun(ctx context.Context, body Map, origin, digest, jobID string) (Map,
 		// ADR-048 A6: a non-streamed answer can be rebuilt from the node's gzip copy (collect), so ask for it; a node
 		// with result_copy "on_request" then sends it only here. Older nodes ignore the key and keep sending it.
 		run["result_copy"] = true
-	}
-	if peerAcceptsZstd(p.caps) {
-		run["accept_compression"] = []string{"zstd"} // PRC-G-12: per-peer, signed with the command; default off
 	}
 	// NODE-SPEC 12: the gateway's own request id (logging.go), so the node's job log lines can be tied to this
 	// request's access log line. SECURITY: gateway-generated ("req-" + 16 hex), never the client's X-Request-Id, and
