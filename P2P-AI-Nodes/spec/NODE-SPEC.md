@@ -683,7 +683,7 @@ A node may send `protocol_min` and `protocol_max` (whole numbers 1-1000, `min <=
 `POST /v1/nodes/register`). The gateway picks the highest version in both ranges (`min(protocol_max, gateway max)`, today
 1) and answers it as `protocol_version`. No overlap: HTTP 426, error code `unsupported_protocol_version`. A malformed or
 half-given range: 400 `invalid_request`. A node that sends neither is a v1 node (backward compatible; `protocol_version:1`
-alone is still accepted). A node must refuse a gateway answer it does not speak. Attested hardware claims are not part
+alone is still accepted). A node must refuse a gateway answer it does not speak (the C++ node announces 1..1 and does so since 2026-12-12, PRC-F-32). Attested hardware claims are not part
 of this (they need real TPM/GPU attestation; roadmap PRC-B-54 HW).
 
 ### 7.1 The node's own limits on register and heartbeat (added 2026-12-12, PRC-B-52)

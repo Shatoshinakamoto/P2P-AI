@@ -243,6 +243,11 @@ type APIKey struct {
 	// Issuer is the id of the key_issuer key that created this user key, or empty (created by an
 	// admin). A key_issuer key may delete only keys whose Issuer is its own id (key_issuer.go).
 	Issuer string `json:"Issuer,omitempty"`
+	// MonthlyRequests, ProjectTokens and ProjectRequests are opt-in caps (nil = off; caps.go, PRC-F-35): requests per
+	// UTC month for the key, and tokens / requests per UTC month for each X-P2P-Project of the key.
+	MonthlyRequests *int64 `json:"MonthlyRequests,omitempty"`
+	ProjectTokens   *int64 `json:"ProjectTokens,omitempty"`
+	ProjectRequests *int64 `json:"ProjectRequests,omitempty"`
 }
 
 type Usage struct {
@@ -705,6 +710,7 @@ func (k *KeyStore) Public(key *APIKey) Map {
 		m["models"] = append([]string{}, key.Models...)
 	}
 	m["min_trust"] = k.TrustOf(key).String() // the level in force, after defaulting
+	capsPublic(key, m)                       // opt-in request and project caps (caps.go)
 	if key.Issuer != "" {
 		m["issuer"] = key.Issuer // the key_issuer key that created it
 	}

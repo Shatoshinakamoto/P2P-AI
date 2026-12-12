@@ -45,6 +45,9 @@ type Config struct {
 	// request may generate (options.go capOutput; CWE-770).
 	MaxOutputTokens   int
 	AllowPrivateNodes bool
+	// TierPromptCheck (GATEWAY_TIER_PROMPT_CHECK, on|off, default on): each lower-tier note is checked against the
+	// original prompt; a drifted note is dropped and the climb stops (prompt_check.go, PRC-G-08).
+	TierPromptCheck bool
 	AllowInsecureHTTP bool
 	// TrustedProxies (GATEWAY_TRUSTED_PROXIES) and ClientIPHeader (GATEWAY_CLIENT_IP_HEADER): whose forwarded client
 	// address is believed, and in which header (client_ip.go). Empty = the connection's own address, always.
@@ -887,7 +890,7 @@ func DefaultConfig() Config {
 		RoutingMode: "climb", MaxBodyBytes: 4194304, IPRateRPS: 20, IPRateBurst: 40, KeyRateRPS: 5, KeyRateBurst: 10,
 		MaxConcurrentPerKey: 4, MaxConcurrentGlobal: 256, AuthFailLimit: 10, DefaultMonthlyTokens: 1000000,
 		HeartbeatTimeoutSec: 30, RebalanceIntervalSec: 15, NodeTimeoutSec: 300, CompressMinBytes: 1024,
-		ContextBudgetTokens: 32768, MaxOutputTokens: 4096, AllowPrivateNodes: true, ModelVRAMGB: map[string]float64{},
+		ContextBudgetTokens: 32768, MaxOutputTokens: 4096, AllowPrivateNodes: true, TierPromptCheck: true, ModelVRAMGB: map[string]float64{},
 		AttachmentDir: "/data/attachments", WorkspaceDir: "/data/workspaces", MaxAttachmentBytes: 8 << 20,
 		LogFormat: "text", AccessLog: true,
 		Tracing: "off", TracingSample: 1, TracingServiceName: "p2p-ai-gateway",
@@ -1118,6 +1121,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	switch strings.ToLower(g("ALLOW_PRIVATE_NODES", "true")) {
 	case "0", "false", "no", "off":
 		c.AllowPrivateNodes = false
+	}
+	switch strings.ToLower(g("TIER_PROMPT_CHECK", "on")) {
+	case "0", "false", "no", "off":
+		c.TierPromptCheck = false
 	}
 	switch strings.ToLower(g("ALLOW_INSECURE_HTTP", "false")) {
 	case "1", "true", "yes", "on":

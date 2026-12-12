@@ -1,3 +1,58 @@
+## 2026-12-12 - Gateway request and project caps, pre-dispatch cap check, tier prompt check, measured ETA (PRC-F-35, F-38, G-06, G-08)
+
+### Added
+- Go gateway `caps.go`: opt-in `monthly_request_cap`, `project_monthly_token_cap`, `project_monthly_request_cap` on user keys (admin `PATCH /v1/admin/keys/{id}`, shown in the key record); project named by `X-P2P-Project`, counters saved in `GATEWAY_STATE_FILE`. Docs: [features/request-and-project-caps.md](features/request-and-project-caps.md).
+- `capPrecheck` in `infer`: a request whose token estimate (prompt + requested output) cannot fit the key or project cap is refused with 429 before dispatch; usage is reconciled with measured counts afterwards.
+- `prompt_check.go` and `GATEWAY_TIER_PROMPT_CHECK` (default on): tier notes are checked against the original prompt and the climb stops on drift. Docs: [features/tier-prompt-check.md](features/tier-prompt-check.md).
+- `eta.go`: `: p2p` SSE status carries `eta_s` from measured tokens/s and prompt size, with `eta_basis` and `tokens_per_s` ([features/gateway-metrics.md](features/gateway-metrics.md)).
+
+### Changed
+- Token cap now also refuses when used + estimate is above the cap (was: only when used was at or above it). `attachments_test.go` uses a 1000-token cap instead of 1. `mockNode` got a `reply` field.
+
+Test evidence: [HistoryTest/runs/2026-12-12_141236Z_gateway-caps_9654735](../HistoryTest/runs/2026-12-12_141236Z_gateway-caps_9654735/RUN.md) (`go test ./...` in P2P-AI-Gateways/Go: 11 packages passed, 0 failed).
+
+## 2026-12-12 - C++ stage cancel, streaming, version negotiation, sanitizer build, C++ node hello check (PRC-E-16, PRC-F-09, PRC-F-10, PRC-F-11, PRC-F-32, PRC-F-39)
+
+### Added
+- `P2P-AI-Distributed/CPP`: caller-initiated cancel on `StageHead` (checked between steps, sealed Cancel, loopback and mTLS tests incl. slot release and a dropped peer), per-token streaming (`on_token`, serve `RUNS`/`TOKEN`, `--stream on`), stage Open version negotiation (opt-in, `--protocol-range`), cancel from the caller (SIGINT/SIGTERM, `P2PHEAD1 CANCEL`). Docs: [commands/p2p-stage-head.md](commands/p2p-stage-head.md), [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md), `P2P-AI-Distributed/CPP/protocol/protocol-v0.2.md` sections 8-9, `P2P-AI-Distributed/CPP/docs/features/sharded-inference.md`.
+- CMake option `P2PGPU_SANITIZE` (ASan + UBSan for the whole C++ build; `P2P-AI-Distributed/CPP/BUILD.md`).
+- `P2P-AI-Nodes/CPP`: the node refuses a gateway `protocol_version` outside its announced 1..1 (the hello already sent `protocol_min/max`); new test `hello_announces_protocol_range_and_checks_the_answer`.
+
+### Fixed
+- `execution_plan.hpp` `authorize_plan`: signed integer overflow on a hostile plan lifetime (found by UBSan), see [SECURITY-LOG.md](SECURITY-LOG.md).
+
+### Not done
+- PRC-F-37 stays open, split into F-37a (drift check, needs a judge) and F-37b (redundant sampling, needs a second tail); see [roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md).
+- Test evidence: [cpp-distributed Release](../HistoryTest/runs/2026-12-12_141005Z_cpp-distributed_0000000) 21/21, [sanitizers](../HistoryTest/runs/2026-12-12_141052Z_cpp-distributed-sanitizers_0000000) 21/21, [node-cpp](../HistoryTest/runs/2026-12-12_141129Z_node-cpp_0000000) 181/181. Both distributed runs: C++ built without llama.cpp, so the head binary's watcher and signal paths ran only through the library tests.
+
+## 2026-12-12 - zstd negotiation, pull on assignment, structured job log fields (PRC-G-12, G-02, E-11)
+
+### Added
+- `P2P-AI-Nodes/Go/zcodec/` (+ tests): bounded gzip/zstd codec shared by the Go node and gateway; dependency `github.com/klauspost/compress` v1.20.5 (OSV checked 2026-12-12). Opt-in zstd: node config `compress_zstd`, gateway `GATEWAY_COMPRESS_ZSTD`, negotiated per peer through capabilities `compression` and the signed command's `accept_compression`; `result_zstd_b64`, `prompt_zstd_b64`, `files[].zstd_b64`. [features/compression.md](features/compression.md). lz4 not built.
+- `P2P-AI-Nodes/Go/internal/node/assign_pull.go` (+ test with a fake Ollama): config `pull_on_assign` (default false, needs `allow_pull`): a run for a missing model is pulled, digest-checked, mismatch deleted and refused. [features/node-model-disk-quota.md](features/node-model-disk-quota.md).
+- JSON job logs (`--log-json`) of the Go node and Python node carry `event_id`, `peer_id`, `job_id`, `stage_id`, `model_digest`, `gateway_request_id` and timings (`duration_ms`, `*_duration_ns`, `tokens`); plain text mode unchanged. Rust and TypeScript not done.
+- `P2P-AI-Gateways/Go/internal/gateway/compress_zstd.go` (+ test); small edits in `node_attach.go` (`decodeResult`, `accept_compression`).
+
+### Changed
+- `node.go` capabilities `compression` is now `["gzip"]` or `["gzip","zstd"]`; go.mod/go.sum of both Go modules gain klauspost/compress.
+- Test evidence: [node-go](../HistoryTest/runs/2026-12-12_140358Z_node-go_9654735), [gateway](../HistoryTest/runs/2026-12-12_140403Z_gateway_9654735), [node-python](../HistoryTest/runs/2026-12-12_140405Z_node-python_9654735).
+
+## 2026-12-12 - Skip gate, status-schema test, release workflow, licence and stale-row fixes (PRC-E-09, E-10, E-19, G-03, G-11, G-15)
+
+### Added
+- `scripts/check_required_tests.py` and `scripts/test_check_required_tests.py` (24 tests): skip gate; [commands/check-required-tests.md](commands/check-required-tests.md). Not wired into CI (PRC-A-25).
+- `scripts/test_status_schema.py` (9 tests): static check of the same `/status`, `/healthz` and gateway `/health` fields in all five nodes and the Go gateway; [commands/test-status-schema.md](commands/test-status-schema.md). Source-level only, not a live run.
+- `.github/workflows/release.yml`: on a `v*` tag, multi-arch (amd64, arm64) images of gateway, node-go, egress and web to GHCR with BuildKit SBOM and provenance, then SLSA L3 provenance through `slsa-framework/slsa-github-generator` v2.1.0 (referenced by tag, as the generator requires; every other action pinned by SHA). Never run: first run is PRC-E-18 / PRC-A-25.
+
+### Changed
+- `deploy/desktop-commander/package.json` + `package-lock.json`: override `exceljs.unzipper` 0.11.6 (MIT) removes `binary`, `buffers` 0.1.1 (no licence) and `chainsaw`; the lockfile loses 84 packages and changes nothing else. Documented in `docs/files/desktop-commander-pin.md` and `docs/files/licence-policy.md`; `dependency-licences.md` not regenerated yet. Not run against a real `.xlsx` (PRC-G-11).
+- `STATUS.md`: the `p2p-ai-model-network/worker` and `/gateway` rows now say the folder was removed on 2026-11-08 (PRC-G-15).
+
+### Removed
+- `P2P-AI-Nodes/Python/gui/worker_gui.py` and its README: the never-launched Tkinter prototype; nothing in code referenced it and the Node Manager replaces it (PRC-G-03). Mentions updated in `docs/gui-roadmap.md`, `docs/REQUIREMENTS_TRACEABILITY.md`, `STATUS.md`, `P2P-AI-Nodes/Python/README.md`.
+
+Test evidence: [status-schema](../HistoryTest/runs/2026-12-12_135512Z_status-schema_9654735/RUN.md) (9 passed), [skip-gate](../HistoryTest/runs/2026-12-12_135512Z_skip-gate_9654735/RUN.md) (24 passed). Skipped: PRC-G-10 (needs the owner's CLA or DCO choice, PRC-G-09).
+
 ## 2026-12-12 - A7 setup switch and second closure pass over MASTER-TODO, production-readiness and the architecture/security pages (PRC-F-00 to PRC-F-39)
 
 ### Added

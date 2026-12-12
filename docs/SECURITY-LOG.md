@@ -1,3 +1,30 @@
+## 2026-12-12 - Opt-in request and project caps, pre-dispatch cap check, tier prompt check (PRC-F-35, F-38, G-08)
+- **Type:** hardening (new opt-in caps; tier check on by default)
+- **CVE / CWE / advisory:** none; CWE-770, CWE-190, CWE-20, CWE-636, CWE-117, CWE-532
+- **Severity:** n/a (no vulnerability fixed); no new dependency
+- **Affected:** P2P-AI-Gateways/Go `internal/gateway` (caps.go, prompt_check.go, eta.go, server.go, core.go, config.go, admin_ui.go)
+- **What changed:** per-key monthly request cap and per-project token/request caps (admin-set, validated 0..1e15, saturating sums, fail closed on a negative stored value, at most 1024 projects per key per month, header validated and not echoed); token estimate checked before dispatch; lower-tier notes dropped when they drift from the original prompt (stop the climb).
+- **Why it is secure now:** bounded resource use per key and project (NIST SC-5, OWASP API4); admin-only configuration (AC-6); no prompt text logged (AU-9, CWE-532). Limits: project counters are per replica with Redis; the prompt check is a keyword heuristic.
+- **Verification:** `go test ./...` in P2P-AI-Gateways/Go, 11 packages passed, 0 failed; run [2026-12-12_141236Z_gateway-caps_9654735](../HistoryTest/runs/2026-12-12_141236Z_gateway-caps_9654735/RUN.md).
+
+## 2026-12-12 — UBSan finding: signed overflow in the C++ plan lifetime check (PRC-F-39)
+- **Type:** patch + hardening (sanitizer build `P2PGPU_SANITIZE`)
+- **CVE / CWE / advisory:** none assigned; CWE-190
+- **Severity:** not scored (low; the plan is refused either way, the issue was undefined behaviour on attacker-influenced timestamps before the signature check)
+- **Affected:** `P2P-AI-Distributed/CPP/runtime/include/p2pgpu/execution_plan.hpp` `authorize_plan`
+- **What changed:** overflow-checked subtraction, refused as `PlanTtlTooLong`; ASan + UBSan option added; the full C++ ctest suite runs under it.
+- **Why it is secure now:** no undefined arithmetic on peer-supplied values (NIST SI-10, SSDF PW.8, CWE-190).
+- **Verification:** ctest under sanitizers 21/21 after the fix ([run](../HistoryTest/runs/2026-12-12_141052Z_cpp-distributed-sanitizers_0000000)); `runtime_unit` failed before it. C++ node check: refuses an out-of-range gateway protocol version (CWE-757), [run](../HistoryTest/runs/2026-12-12_141129Z_node-cpp_0000000).
+
+## 2026-12-12 — Opt-in zstd with decompression-bomb limits (PRC-G-12)
+- **Type:** hardening (new opt-in feature, default off; new dependency)
+- **CVE / CWE / advisory:** none fixed; CWE-409, CWE-400, CWE-20, CWE-345
+- **Severity:** n/a. Dependency `github.com/klauspost/compress` v1.20.5: OSV.dev 2026-12-12 lists GHSA-259r-337f-4rfw / GO-2026-5841 (fixed 1.18.7) and GHSA-fpmh-frq8-7rj8 / GO-2026-6865 (fixed 1.20.2), none open for 1.20.5; KEV and EPSS not looked up; `govulncheck` not available here
+- **Affected:** `P2P-AI-Nodes/Go/zcodec`, `internal/node` (executor, compression, node), `P2P-AI-Gateways/Go/internal/gateway/compress_zstd.go`, `node_attach.go`
+- **What changed:** zstd only when the operator enables it on both sides and the node lists it; decoded size capped (gateway `maxResultBytes`, node `max_decompressed_bytes`), zstd window 8 MiB, memory cap, single decoder goroutine; closed algorithm allow-list; SHA-256 still checked after decoding.
+- **Why it is secure now:** bounded output defeats bombs (CWE-409); default off keeps the attack surface unchanged (NIST CM-7); integrity check unchanged (SI-7).
+- **Verification:** `go test ./zcodec ./internal/node` (bomb, garbage, truncated frame, off-by-default) and gateway `TestDecodeResultZstd`; runs [node-go](../HistoryTest/runs/2026-12-12_140358Z_node-go_9654735), [gateway](../HistoryTest/runs/2026-12-12_140403Z_gateway_9654735)
+
 ## 2026-12-12 — Opt-in GPU backend for docker-p2p (PRC-A-14)
 - **Type:** hardening (new opt-in feature; default unchanged)
 - **CVE / CWE / advisory:** none; CWE-400, CWE-770, CWE-94

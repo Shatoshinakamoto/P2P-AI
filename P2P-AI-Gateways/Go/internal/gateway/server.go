@@ -1227,7 +1227,7 @@ func (g *Gateway) enforce(k *APIKey) *apiErr {
 		return e
 	}
 	if k.MonthlyCap != nil {
-		p, c, _, err := g.Keys.UsedChecked(k.ID)
+		p, c, req, err := g.Keys.UsedChecked(k.ID)
 		if err != nil {
 			// SECURITY: cannot prove the key is under quota, so deny (fail closed, CWE-636).
 			e := newErr(503, "usage service unavailable", "usage_unavailable")
@@ -1238,6 +1238,9 @@ func (g *Gateway) enforce(k *APIKey) *apiErr {
 		if p+c >= *k.MonthlyCap && !(g.credits != nil && g.credits.cover(k.ID, p+c-*k.MonthlyCap)) {
 			e := newErr(429, "monthly token quota exceeded", "quota_exceeded")
 			e.retry = 3600
+			return e
+		}
+		if e := requestCapErr(k, req); e != nil { // opt-in monthly request cap (caps.go, PRC-F-35)
 			return e
 		}
 	}
@@ -1719,8 +1722,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		for f := range b {
 			// SECURITY: only these two fields; a role or models change is refused, not ignored (CWE-915).
-			if f != "monthly_token_cap" && f != "min_trust" {
-				return newErr(400, "only monthly_token_cap and min_trust can be changed", "invalid_request")
+			if f != "monthly_token_cap" && f != "min_trust" && !capFieldNames[f] {
+				return newErr(400, "only monthly_token_cap, min_trust and the request/project caps can be changed", "invalid_request")
 			}
 		}
 		setCap, cap := false, (*int64)(nil)
@@ -1743,10 +1746,22 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			}
 			minTrust = &str
 		}
-		if !setCap && minTrust == nil {
+		extra, xe := parseExtraCaps(b) // opt-in request and project caps (caps.go, PRC-F-35)
+		if xe != nil {
+			return newErr(400, xe.Error(), "invalid_request")
+		}
+		if !setCap && minTrust == nil && !extra.any() {
 			return newErr(400, "nothing to change", "invalid_request")
 		}
-		key, err := g.Keys.UpdateLimits(keyIDRe.FindStringSubmatch(p)[1], setCap, cap, minTrust)
+		keyID := keyIDRe.FindStringSubmatch(p)[1]
+		var key *APIKey
+		var err error
+		if setCap || minTrust != nil {
+			key, err = g.Keys.UpdateLimits(keyID, setCap, cap, minTrust)
+		}
+		if err == nil && extra.any() {
+			key, err = g.Keys.SetExtraCaps(keyID, extra)
+		}
 		switch {
 		case errors.Is(err, errKeyNotFound):
 			return newErr(404, "key not found", "not_found")
@@ -3358,6 +3373,7 @@ func (g *Gateway) preStages(ctx context.Context, c *Canon, pre []*Node, j *job) 
 			filtered = append(filtered, m)
 		}
 	}
+	origPrompt := originalPrompt(c.Messages) // before compression, for the tier prompt check (prompt_check.go)
 	budget := g.Cfg.ContextBudgetTokens
 	if budget > 2048 {
 		budget = 2048
@@ -3383,6 +3399,14 @@ func (g *Gateway) preStages(ctx context.Context, c *Canon, pre []*Node, j *job) 
 			k = EstimateTokens(txt)
 		}
 		pt, ct = pt+p, ct+k
+		if g.Cfg.TierPromptCheck {
+			// PRC-G-08 (R-012, Jidoka): check the note against the ORIGINAL prompt; a drifted note is dropped and
+			// the climb stops (prompt_check.go). Nothing of either text is logged (CWE-532).
+			if chk := checkNote(origPrompt, txt, i); !chk.OK() {
+				log.Printf("gateway: tier note from cluster %q failed the prompt check (confidence %.2f); climb stopped", n.Cluster, chk.Confidence)
+				break
+			}
+		}
 		if txt != "" {
 			parts = append(parts, "["+n.Cluster+"] "+txt)
 		}
@@ -3498,6 +3522,14 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	if c.Options == nil {
 		c.Options = Map{}
 	}
+	// PRC-F-38: refuse a request that cannot fit the monthly or project caps, using the token estimate (the prompt
+	// plus the output limit the client asked for), before any node works on it (caps.go). It runs before capOutput so
+	// that only an explicit client limit is counted. Usage is reconciled with the measured counts after completion
+	// (the defer below).
+	capProject, ce := g.capPrecheck(r, key, c)
+	if ce != nil {
+		return ce
+	}
 	capOutput(c.Options, g.Cfg.MaxOutputTokens)
 	release, slotErr := g.acquireSlots(key, false)
 	if slotErr != nil {
@@ -3604,6 +3636,9 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	pt, ct := 0, 0
 	defer func() {
 		g.Keys.RecordModel(key.ID, c.Model, pt, ct)
+		if hasProjectCaps(key) {
+			g.Keys.recordProject(key.ID, capProject, pt, ct) // per-project counters (caps.go, PRC-F-35)
+		}
 		if c.onUsage != nil {
 			c.onUsage(pt, ct) // ADR-039 M9 combo token budget (routing_combos.go)
 		}
@@ -3854,8 +3889,12 @@ func (s *streamOut) oai(delta Map, fr any) string {
 }
 
 func (s *streamOut) status() string {
+	eta, tps, haveETA := s.measuredETA() // PRC-G-06 (eta.go); before s.g.mu so the two locks are never nested
 	s.g.mu.Lock()
 	st := Map{"job": s.j.ID, "stage": s.j.Stage, "progress": math.Round(s.j.Progress*1000) / 1000, "eta_s": math.Round(s.j.EtaS*100) / 100}
+	if haveETA {
+		st["eta_s"], st["eta_basis"], st["tokens_per_s"] = math.Round(eta*100)/100, "tokens_per_s", math.Round(tps*100)/100
+	}
 	if s.j.Nexus != nil {
 		st["nexus"] = copyNexusMap(s.j.Nexus) // ADR-061 NI1; the stream belongs to the job's own key
 	}

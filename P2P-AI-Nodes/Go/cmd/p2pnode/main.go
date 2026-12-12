@@ -143,6 +143,9 @@ func run() int {
 			fmt.Fprintln(os.Stderr, "init error:", err)
 			return 2
 		}
+		if jsonLogsWanted(*logJSON) {
+			node.JobLogJSON, node.JobLogPeerID = true, n.Ident.PeerID // PRC-E-11: structured job log fields
+		}
 		if *caps {
 			b, _ := json.MarshalIndent(n.Capabilities(), "", " ")
 			fmt.Println(string(b))

@@ -1533,6 +1533,9 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 		// with result_copy "on_request" then sends it only here. Older nodes ignore the key and keep sending it.
 		run["result_copy"] = true
 	}
+	if peerAcceptsZstd(p.caps) {
+		run["accept_compression"] = []string{"zstd"} // PRC-G-12: per-peer, signed with the command; default off
+	}
 	// NODE-SPEC 12: the gateway's own request id (logging.go), so the node's job log lines can be tied to this
 	// request's access log line. SECURITY: gateway-generated ("req-" + 16 hex), never the client's X-Request-Id, and
 	// inside the signed command, so a node can trust it is the gateway's (CWE-113, CWE-117; NIST AU-3).
@@ -1929,6 +1932,13 @@ func tokenEventsMatch(ev Map, received int) bool {
 func decodeResult(ev Map) (string, bool) {
 	b64, _ := ev["result_gzip_b64"].(string)
 	want, _ := ev["result_sha256"].(string)
+	if z, ok := decodeResultZstd(ev); ok { // PRC-G-12: opt-in zstd copy, same hash check
+		sum := sha256.Sum256([]byte(z))
+		if want != "" && !SafeEqual(hex.EncodeToString(sum[:]), strings.ToLower(want)) {
+			return "", false
+		}
+		return z, true
+	}
 	if b64 == "" {
 		return "", false
 	}
