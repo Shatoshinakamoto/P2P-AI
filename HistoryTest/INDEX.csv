@@ -1927,6 +1927,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_125400Z_node-cpp_0a7055b,2026-12-12T12:54:00Z,node-cpp,0a7055b,,cloud container,pass,,,,"C++ node logjson tests (standalone g++ build, hardening flags)"
 2026-12-12_125405Z_node-rust_0a7055b,2026-12-12T12:54:05Z,node-rust,0a7055b,,cloud container,pass,,,,Rust node: full cargo test incl. logjson
 2026-12-12_125424Z_node-python_0a7055b,2026-12-12T12:54:24Z,node-python,0a7055b,,cloud container,pass,13,0,0,Python node unit tests incl. logjson
-2026-12-12_125425Z_node-ts_0a7055b,2026-12-12T12:54:25Z,node-ts,0a7055b,,cloud container,pass,,,,TS node: tsc + node --test incl. logjson
+2026-12-12_125425Z_node-ts_0a7055b,2026-12-12T12:54:25Z,node-ts,0a7055b,,cloud container,invalid,,,,"INVALID (Wrong command: 'node --test dist/test/' passed a directory, which node reports as one failing test; no node tests ran. Re-recorded with the package's own npm test.): TS node: tsc + node --tes"
 2026-12-12_125428Z_web_0a7055b,2026-12-12T12:54:28Z,web,0a7055b,,cloud container,pass,,,,Web: vitest + tsc incl. structured log
 2026-12-12_125452Z_toolkits_0a7055b,2026-12-12T12:54:52Z,toolkits,0a7055b,,cloud container,pass,,,,"Toolkit property fuzz (fixed seed, not coverage-guided)"
+2026-12-12_125515Z_node-ts_bb5f4e8,2026-12-12T12:55:15Z,node-ts,bb5f4e8,,cloud container,pass,,,,"TS node: npm test (tsc + node --test, all suites incl. logjson)"
