@@ -1,0 +1,84 @@
+# Partial-row closure and residual tracker, set E (2026-12-12)
+
+Scope: the 24 `[~]` rows still open in `NEXT_TODO.md` after pages A to D, plus the one in
+`P2P-AI-Distributed/CPP/docs/TODO.md`. Pages A to D are not edited; this page adds to them. The reasons rows were
+left are in [page A](PARTIAL-ROW-CLOSURE-2026-12-12-A.md) ("Left partial") and [page D](PARTIAL-ROW-CLOSURE-2026-12-12-D.md).
+
+**Closed** (14 rows) means the work the row itself describes is built and its evidence exists in the repo; every missing
+piece is an unchecked `PRC-E-nn` item (or an earlier PRC id) named at the end of the row. **Still `[~]`** (10 rows in
+`NEXT_TODO.md` and 1 in the C++ `TODO.md`) are rows whose core code does not exist yet.
+
+Kinds: **PC** = needs the owner's Windows PC or a real live run; **BUILD** = code not written; **HW** = hardware the
+project does not have; **OWNER** = owner decision, deployment or credential.
+
+Evidence in this pass: one code change (PRC-A-14, below) tested by [2026-12-12_134635Z_p2p-runner_64d722e](../../HistoryTest/runs/2026-12-12_134635Z_p2p-runner_64d722e/RUN.md)
+(unit tests, Docker faked). Every other closure rests on code and archived runs that earlier pages and
+[CHANGELOG](../CHANGELOG.md) already cite; they were not re-run. The C++ stage code could not be built here
+(CMake cannot fetch zstd, lz4 or libsodium offline), so no C++ change was made.
+
+## Built in this pass
+
+PRC-A-14 built: `scripts/p2p.py` (`gpu_compose_override`, `gpu_stack_env`, `--backend cpu|gpu`, `--gpu-count`; opt-in, default cpu),
+`scripts/test_p2p_runner.py` (`GpuBackendTests`, 6 tests; `python3 -m unittest scripts.test_p2p_runner` 62 passed, 0 failed),
+`docs/features/docker-gpu-backend.md`, `docs/commands/p2p-docker-smoke.md`. Run: [2026-12-12_134635Z_p2p-runner_64d722e](../../HistoryTest/runs/2026-12-12_134635Z_p2p-runner_64d722e/RUN.md).
+Live GPU run: PRC-E-01.
+
+## New items
+
+- [ ] PRC-E-01 (PC) Live `docker-p2p --backend gpu` run on the owner's Windows PC under the GPU safety rules (watch the display, archive in `HistoryTest/`). Nothing runs GPU work in the cloud.
+- [ ] PRC-E-02 (BUILD) AMD ROCm in containers: `--backend gpu` uses a device reservation, which the engine supports for NVIDIA; ROCm needs `/dev/kfd` and `/dev/dri` mapping on Linux (then a PC or HW run).
+- [ ] PRC-E-03 (BUILD, optional) Queues and events fully in Redis with no home replica (row: durable state; sessions and VRAM are done, PRC-A-06).
+- [ ] PRC-E-04 (PC) Real run of the AMD probes (`amd-smi`, DXGI) on the owner's PC (RX 7900 XT), recorded as hardware evidence (row: CapabilityAgent).
+- [ ] PRC-E-05 (HW) Intel GPU probe on real hardware.
+- [ ] PRC-E-06 (HW) Apple Silicon / macOS probe and ResourceMonitor on real hardware.
+- [ ] PRC-E-07 (PC) Two-host LAN Docker acceptance run (rows: Docker acceptance, re-run all claims); the Linux Docker Engine run is PRC-A-13.
+- [ ] PRC-E-08 (PC) Clean-checkout `docker-p2p` runs on Ubuntu and macOS (macOS also needs HW, PRC-A-20); Actions minutes are PRC-A-25.
+- [ ] PRC-E-09 (BUILD) Script that fails a run when a required test was skipped or not found (reads the `--report` JSON and `HistoryTest` verdicts); wiring it into CI is PRC-A-25.
+- [ ] PRC-E-10 (BUILD) One test that checks the same health/status fields on all five nodes and the gateway (row: stable health/status schema).
+- [ ] PRC-E-11 (BUILD) Node JSON logs carry event id, peer id, job id, stage id, model digest and timings (today: ts, level, msg only, PRC-B-17/B-18).
+- [ ] PRC-E-12 (BUILD) Compile and run the llama.cpp-gated parts of `verified_model` (`gguf_inference.cpp`, `ggml_stage.cpp`) in an environment that can fetch llama.cpp (PRC-D-06).
+- [ ] PRC-E-13 (PC) Compile and run the Windows branch of `verified_model.cpp` (PRC-D-06).
+- [ ] PRC-E-14 (BUILD) Archive the PRC-A-22 gateway test runs (`TestPlacementFiltersByTrust`, `TestExpiredLeaseIsReplaced`, `TestReplacementWaitsForEligiblePeer`) in `HistoryTest/` with `scripts/history_test.py`.
+- [ ] PRC-E-15 (PC) Real-fleet run of automatic stage placement and lease re-placement (PRC-C-11b is the two-stage run).
+- [ ] PRC-E-16 (BUILD) Caller-initiated cancel on `StageHead` (a cancel request checked between steps that sends the sealed Cancel), plus loopback tests in `test_sharded.cpp` for mid-generation cancel with slot release and for either peer dropping the connection (bounded cleanup). Needs a build with dependencies. Keeps `TODO.md` Cancellation and the NEXT_TODO cancellation row open.
+- [ ] PRC-E-17 (BUILD) Chaos modes for `load-soak.sh --chaos`: Docker daemon restart, disk full, memory exhaustion (then a PC run). Keeps the chaos row open.
+- [ ] PRC-E-18 (OWNER) Live GHCR publish and verify.
+- [ ] PRC-E-19 (BUILD) SLSA provenance and multi-arch images in the release workflow (running it in CI is PRC-A-25).
+- [ ] PRC-E-20 (OWNER) Decide on `buffers` 0.1.1 and on a CLA or DCO.
+- [ ] PRC-E-21 (OWNER) Operator-completed abuse policy and incident-response policy (templates exist).
+- [ ] PRC-E-22 (PC) Two-replica credits ledger run on a real Redis (PRC-B-32 was tested with miniredis only).
+- [ ] PRC-E-23 (PC) Linux Docker Engine host run of `docker-p2p` with real Ollama for A7 and A9 (all five node images; PRC-A-13 covers the network checks).
+- [ ] PRC-E-24 (PC) Measure `GATEWAY_ROUTE_SNAPSHOT` on the PC, then decide whether it becomes the default (R-2 is built, off by default).
+- [ ] PRC-E-25 (BUILD) Per-row audit of `docs/REQUIREMENTS_TRACEABILITY.md` against Go source, tests and evidence (rows: audit every package and route; update the traceability matrix).
+- [ ] PRC-E-26 (BUILD) Cross-node running-job failover (a job running on a node that dies continues elsewhere), then cross-node recovery tests for the file-to-artifact workflow.
+
+## Rows closed in `NEXT_TODO.md` (14)
+
+| Row (start of text) | Why it is closed | Remaining |
+|---|---|---|
+| Complete durable state, Redis multi-replica ... | Replicas Phase 2 built (PRC-A-06, PRC-B-01, PRC-B-16) | PRC-E-03 |
+| Complete CapabilityAgent and ResourceMonitor | probes and parsers exist in `internal/node/gpu.go`, `mem.go` with tests; only real-hardware runs are missing | PRC-E-04, E-05, E-06 |
+| Docker acceptance on Linux Docker Engine and Windows 11 ... | Windows runs archived; the rest are live runs | PRC-A-13, PRC-E-07 |
+| Re-run all claims against the current branch | snapshots archived; the rest are live runs | PRC-A-13, A-20, E-07 |
+| GitHub Actions invokes the same ... runner | `ci-cd.yml` calls `docker-p2p`; Actions minutes and clean checkouts remain | PRC-A-25, PRC-E-08 |
+| Add `--keep`, `--logs`, `--model`, `--backend cpu\|gpu`, `--no-pull`, `--report` | all six options exist and are documented; `--backend gpu` built in this pass | PRC-E-01, E-02 |
+| Verify model SHA-256 at each worker before loading | same-file hash and load built (PRC-D-06) | PRC-E-12, E-13 |
+| Define the gateway control API ... | plans, trust-filtered placement, journal and lease re-placement built (PRC-A-22, PRC-B-21) | PRC-E-14, E-15, PRC-C-11b |
+| Complete dependency/license review, SBOM ... | review, SBOMs, cosign-verified scanner, offline checksums done | PRC-E-18, E-19, E-20 |
+| Complete public network abuse policy ... | MFA binding and shared ledger built (PRC-B-31, B-32) | PRC-E-21, E-22 |
+| A7 Docker integration on Windows and Linux | Windows passed (201/0 and more) | PRC-E-23 |
+| A9 each node language against real Ollama | containerized passed on Windows | PRC-E-23 |
+| Node hot path first (queue 11-13) | ctx buckets (A2, D32) built 2026-12-07 ([CHANGELOG](../CHANGELOG.md)) | PRC-B-46 |
+| BenchmarkRank1024, registry facade (R-1), routing snapshot (R-2) | R-1 complete and R-2 built 2026-12-08, run `2026-12-08_045915Z_gateway_b7c5a42` | PRC-E-24 |
+
+## Rows still `[~]` (core code missing)
+
+- Project/session APIs and durable workspace manifests ... failover: cross-node running-job failover not built (PRC-E-26).
+- End-to-end file-to-artifact workflow tests ...: cross-node recovery needs PRC-E-26 first.
+- Audit every package and route ... and Update the requirements traceability matrix: per-row audit not written (PRC-E-25).
+- Establish a shared result format and fail CI if a required test is skipped: no skip gate exists (PRC-E-09).
+- Standardize structured, redacted logs and stable health/status schema: no cross-language status test (PRC-E-10).
+- Structured JSON logs with event IDs, peer IDs, job IDs ...: those fields are not in the logs (PRC-E-11).
+- Implement session cancellation and bounded cleanup (and C++ `TODO.md` Cancellation): no caller-cancel API or network test (PRC-E-16).
+- Next: AMD ROCm/HIP, then Vulkan, then Metal: ROCm and Metal need real hardware (PRC-A-10, PRC-D-05).
+- Chaos tests: daemon restart, disk and memory chaos not built (PRC-E-17).

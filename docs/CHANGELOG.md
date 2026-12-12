@@ -12,6 +12,32 @@
 ### Changed
 - Gateway tokens now include `sid` (before: only account-API tokens). Verifiers that allow-list claims already allow it.
 
+## 2026-12-12 - A7 setup switch and second closure pass over MASTER-TODO, production-readiness and the architecture/security pages (PRC-F-00 to PRC-F-39)
+
+### Added
+- `P2P_NODE_CONCURRENCY_FROM_OLLAMA` (0|1, default 0, Go node only) in `deploy/node-native-entrypoint.sh`: writes `concurrency_from_ollama` so the node takes `max_concurrent_jobs` from `OLLAMA_NUM_PARALLEL`. `deploy/volunteer/compose.yml` passes it with `OLLAMA_NUM_PARALLEL`; `deploy/volunteer/setup.sh` writes it as 1 with the bundled Ollama and a hardware-profile value (ADR-048 A7). Docs: `commands/node-entrypoint.md`, `configuration/volunteer-compose.md`.
+- [roadmap page F](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md): tagged items PRC-F-00 to PRC-F-39.
+
+### Changed
+- `MASTER-TODO.md`: 9 `[~]` rows closed with remaining ids (3 stay `[~]`). `production-readiness.md`: API, Supply chain and Containers closed, Limits/Enrolment/Ops text updated, 8 rows stay 🟡. `features/tool-capability-plan.md` item 9 built. `universal-architecture.md` (3), `security-model.md` (3), `protocol-and-api.md` (2), `SECURITY.md` (1) partial rows closed with remaining ids.
+
+Test evidence (not archived in HistoryTest yet): `python3 -I scripts/test_node_entrypoint.py` 35 OK; `python3 -I scripts/test_volunteer_hardware.py` 13 OK; `go test -run TestPickAssistByScore ./internal/gateway` ok.
+
+## 2026-12-12 - Opt-in GPU backend for docker-p2p and closure of 14 partial rows (PRC-A-14, page E)
+
+### Added
+- `scripts/p2p.py docker-p2p --backend cpu|gpu` (default `cpu`) and `--gpu-count N` (1-8, default 1): `gpu` writes an
+  owner-only Compose override with `deploy.resources.reservations.devices` (`capabilities: [gpu]`) for `p2p-ollama`, sets
+  one-job-at-a-time and size/time bounds (Ollama and gateway settings), and prints a warning that the GPU may also draw
+  the display. Docs: [features/docker-gpu-backend.md](features/docker-gpu-backend.md),
+  [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md). No live GPU run yet (PRC-E-01).
+- [roadmap page E](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-E.md): 26 new tagged items (PRC-E-01 to PRC-E-26).
+
+### Changed
+- `NEXT_TODO.md`: 14 `[~]` rows closed with their remaining ids, 10 stay `[~]` with the reason. C++ `TODO.md` Cancellation stays `[~]`.
+
+Test evidence: [HistoryTest/runs/2026-12-12_134635Z_p2p-runner_64d722e](../HistoryTest/runs/2026-12-12_134635Z_p2p-runner_64d722e/RUN.md) (`scripts.test_p2p_runner`, docker faked: 62 passed, 0 failed).
+
 ## 2026-12-12 - Gateway replicas: shared upload storage, shared node sessions, shared attached-node VRAM, relayed trace join (PRC-A-02, PRC-A-06, PRC-B-01, PRC-B-09, PRC-B-16, PRC-B-41)
 
 ### Added (all off by default)

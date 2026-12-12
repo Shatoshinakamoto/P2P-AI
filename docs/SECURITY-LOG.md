@@ -17,6 +17,15 @@
   failed (`HistoryTest/runs/2026-12-12_133847Z_gateway_c6873cf`), pass after the fix
   (`HistoryTest/runs/2026-12-12_134201Z_gateway_7497182`); race detector pass (`HistoryTest/runs/2026-12-12_134438Z_gateway-race_7497182`).
 
+## 2026-12-12 — Opt-in GPU backend for docker-p2p (PRC-A-14)
+- **Type:** hardening (new opt-in feature; default unchanged)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770, CWE-94
+- **Severity:** n/a (no vulnerability fixed); no new dependency
+- **Affected:** `scripts/p2p.py` (`--backend`, `--gpu-count`)
+- **What changed:** `--backend gpu` reserves GPU devices for the provider Ollama only on explicit request, with a display warning and job bounds (one job, 4096-token context, 2 min load timeout, 5 min keep-alive, one request per node).
+- **Why it is secure now:** follows the standing GPU rules (opt-in, bounded jobs and waits, one job at a time, honest warning); count is an int checked 1-8; override text built from constants only; NIST SC-5, CM-7.
+- **Verification:** `python3 -m unittest scripts.test_p2p_runner` 62 passed, 0 failed (docker faked); run [2026-12-12_134635Z_p2p-runner_64d722e](../HistoryTest/runs/2026-12-12_134635Z_p2p-runner_64d722e/RUN.md). No live GPU run (PRC-E-01).
+
 ## 2026-12-12 — Gateway replica scaling: shared upload indexes, shared node sessions, shared attached-node VRAM, relayed trace join
 - **Type:** hardening (new opt-in features; defaults unchanged)
 - **CVE / CWE / advisory:** none; CWE-362, CWE-367, CWE-256, CWE-522, CWE-345, CWE-294, CWE-113, CWE-770, CWE-636, CWE-532
