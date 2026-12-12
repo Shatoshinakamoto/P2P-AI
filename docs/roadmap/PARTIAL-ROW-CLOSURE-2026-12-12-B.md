@@ -144,7 +144,7 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Universal accounts (MASTER-TODO line 291)
 
-- [ ] PRC-B-39 (BUILD) A3 IDE and TandemForge sign-in; one session's end revoking its tokens; push revocation for pinned-home gateways outside a hub. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+- [x] PRC-B-39 (BUILD) A3 IDE and TandemForge sign-in; one session's end revoking its tokens; push revocation for pinned-home gateways outside a hub. (Owner 2026-12-12: separate thread "contributor accounts with MFA".) Done 2026-12-12: IDE sign-in was already built (P2P-AI-IDE `docs/features/account-sign-in.md`, 2026-11-23) and TandemForge sign-in too (TandemForge `docs/p2p-ai-account-sign-in.md`, commit ad791d8); session-end revocation and the pinned-home revocation feed built ([gateway-universal-accounts.md](../features/gateway-universal-accounts.md) section 10; evidence `HistoryTest/runs/2026-12-12_134201Z_gateway_7497182`).
 
 ### Master gateway (MASTER-TODO line 293)
 
@@ -197,7 +197,7 @@ All 11 checklist rows stay 🟡: each row is a requirement before public launch 
 
 - [ ] PRC-B-49 (OWNER) Build: Clean independent CI machine: turn Actions back on (see PRC-B-02); until then builds are checked by hand.
 - [ ] PRC-B-50 (PC) Tests: Full 24 h soak on a stable host; any test across two machines or a WAN.
-- [ ] PRC-B-51 (BUILD) AuthN/Z: Apps signing in through universal accounts (A3 remainder, see PRC-B-39). (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+- [x] PRC-B-51 (BUILD) AuthN/Z: Apps signing in through universal accounts (A3 remainder, see PRC-B-39). (Owner 2026-12-12: separate thread "contributor accounts with MFA".) Done 2026-12-12: every app signs in through universal accounts (website, desktop, IDE, TandemForge; see PRC-B-39); nothing left to build.
 - [ ] PRC-B-52 (BUILD) Limits: Gateway does not yet know a node's own job and rate limits.
 - [ ] PRC-B-53 (PC) Transport: Run with real certificates over a WAN (two-host stages 2 and 3); C++ node on Windows has no native TLS (sidecar only).
 - [ ] PRC-B-54 (BUILD) Enrolment: Protocol version negotiation; attested hardware claims.

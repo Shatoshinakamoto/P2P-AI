@@ -7114,7 +7114,7 @@ Open items of the design records written after this list was first made. Each de
 - [x] NAT traversal (ADR-026; [features/nat-traversal-design.md](docs/features/nat-traversal-design.md)). Built: phases 0 to 5 v1, 4b (the TLS-over-TCP direct path with TCP router mapping), the IPv6 direct path and 5b per-link Connectivity stats (all 2026-11-23). Open: the reach settings switch and relay operator stats (with the native agent), TURN and mDNS, the native agent. Dialer-side router mapping (Python or Go) is not planned: the gateway's mapping covers symmetric dialers and nodes run in Docker (decided 2026-11-23, [features/python-node-reach.md](docs/features/python-node-reach.md#6-limitations-and-known-risks)). Closed 2026-12-12; remaining work: PRC-B-38 ([partial-row closure](docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md)). PRC-B-38 built 2026-12-12 (reach mode switch + LAN in link stats, [features/reach-mode.md](docs/features/reach-mode.md)); only the two-machine LAN check PRC-B-38-PC is left.
 - [x] TandemForge as a node and as a client (ADR-028): all P2P-AI-side phases merged. TandemForge-side follow-ups live in that repository.
 - [~] Agentic IDE (ADR-029): phases I0 to I5 merged in P2P-AI-IDE. Open: I6 extensions, I7 TandemForge engine, the VS Code extension side track.
-- [x] Universal accounts (ADR-030; [features/universal-accounts-design.md](docs/features/universal-accounts-design.md)). Built: A1 account service (PR #565), A2a gateway sign-in (#570), A2b hub-carried accounts and revocation (#582), passkey sign-in on the account service (#595). A3 so far (2026-11-22): website sign-in ([features/web-account-sign-in.md](docs/features/web-account-sign-in.md)) and `setup.sh --accounts-homes`. Desktop app sign-in 2026-11-23 ([features/desktop-account-sign-in.md](docs/features/desktop-account-sign-in.md)). Open: A3 IDE and TandemForge sign-in, one session's end revoking its tokens, push revocation for pinned-home gateways outside a hub. Closed 2026-12-12; remaining work: PRC-B-39 ([partial-row closure](docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md)).
+- [x] Universal accounts (ADR-030; [features/universal-accounts-design.md](docs/features/universal-accounts-design.md)). Built: A1 account service (PR #565), A2a gateway sign-in (#570), A2b hub-carried accounts and revocation (#582), passkey sign-in on the account service (#595). A3 so far (2026-11-22): website sign-in ([features/web-account-sign-in.md](docs/features/web-account-sign-in.md)) and `setup.sh --accounts-homes`. Desktop app sign-in 2026-11-23 ([features/desktop-account-sign-in.md](docs/features/desktop-account-sign-in.md)). Open: A3 IDE and TandemForge sign-in, one session's end revoking its tokens, push revocation for pinned-home gateways outside a hub. Closed 2026-12-12; remaining work: PRC-B-39 ([partial-row closure](docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md)). PRC-B-39 done 2026-12-12: IDE and TandemForge sign-in were already built; session-end revocation and the revocation feed for pinned homes built ([gateway-universal-accounts.md](docs/features/gateway-universal-accounts.md) section 10).
 - [x] Go gateway only (ADR-031, PR #559).
 - [x] Master gateway (ADR-032 & ADR-037, [features/master-gateway-design.md](docs/features/master-gateway-design.md)): Phases 1–5 built & merged; Phase 6 waits on live domain hosting. Closed 2026-12-12; remaining work: PRC-B-40 ([partial-row closure](docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md)).
 - [x] Request tracing ([features/request-tracing.md](docs/features/request-tracing.md), PR #563). Built: Go gateway tracing, website `traceparent`, federated member trace joining, and viewer `max_traces` (2026-11-23, [2026-11-23_051732Z_security_3a1e4e0](HistoryTest/runs/2026-11-23_051732Z_security_3a1e4e0/RUN.md)). Open: replica-relay joining home replica spans and a trivy scan of the Jaeger image on the PC. Closed 2026-12-12; remaining work: PRC-B-41, PRC-B-42 ([partial-row closure](docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md)).
@@ -11225,7 +11225,10 @@ sequenceDiagram
 #### Access tokens
 
 A JWT access token (RFC 9068 profile) signed with Ed25519: header `{"alg":"EdDSA","typ":"at+jwt","kid"}`, claims
-`iss`, `sub`, `aud`, `iat`, `exp`, `jti`, `scope`, `client_id`, and `sid` (only for the account API). `sub` at a
+`iss`, `sub`, `aud`, `iat`, `exp`, `jti`, `scope`, `client_id`, and `sid` (the real session id for the account API; at a
+gateway a pairwise `s_` id, PRC-B-39). Every session end records a session revocation that gateways get through their hub
+or through `GET /v1/revocations` with a per-gateway feed key (`ACCOUNTS_GATEWAY_FEED_KEYS_FILE`,
+[gateway-universal-accounts.md](docs/features/gateway-universal-accounts.md) section 10). `sub` at a
 gateway is `u_` + 26 characters of HMAC-SHA-256(pairwise key, account id, gateway id). Scopes: `chat`,
 `projects:read`, `projects:write`, `missions`, and `account` (never at a gateway). `accounts.Verify` in the package is
 the checker gateways will call in A2.
@@ -17419,6 +17422,8 @@ no new CVE surface; `go.mod` is unchanged.
   race detector on the contributor, shared-ledger and credits tests and the `contribute`/`operate` scope tests: 16 pass.
 * [HistoryTest/runs/2026-12-12_131828Z_node-go_d65d36d](HistoryTest/runs/2026-12-12_131828Z_node-go_d65d36d/RUN.md):
   Go node `cmd/p2pnode` + `internal/node` incl. `TestContributorProof`: pass.
+* [HistoryTest/runs/2026-12-12_132224Z_gateway_bf3bc4f](HistoryTest/runs/2026-12-12_132224Z_gateway_bf3bc4f/RUN.md):
+  the same gateway module suite after merging main (reach mode switch and others): pass.
 * PC / live checks (not done here, listed in the single PC pass): a real passkey and TOTP sign-in on the desktop
   asking for `contribute`; a real two-replica gateway pair on Redis serving one contributor's capped key.
 
@@ -27331,10 +27336,13 @@ no vulnerabilities (2026-11-17).
 
 * **A home can sign in anyone it likes**, whether pinned by hand or announced by a hub you joined, so pin only services
   you trust and join only hubs you trust. An operator's pin for an issuer always wins over the hub's announcement.
-* **Revocation is pushed only inside a hub** (A2b, section 9), and only for whole-account events: disable, delete and
-  password change. Ending one app session at the home does not revoke tokens already issued from it; they run out within
-  5 minutes. A gateway that uses pinned homes and no hub still has no live revocation. An operator can always delete the
-  `acct u_…` key at once; the next token makes a fresh key.
+* **Revocation reaches a gateway through its hub (section 9) or its own feed (section 10)**, within one heartbeat (5 s)
+  or one poll (`GATEWAY_ACCOUNTS_FEED_POLL_SEC`, 30 s by default). A pinned home without a hub and without
+  `GATEWAY_ACCOUNTS_FEED_KEY` still has no live revocation; tokens then run out within 5 minutes. An operator can always
+  delete the `acct u_…` key at once; the next token makes a fresh key.
+* **A stale feed refuses sign-ins** (503 `accounts_unavailable`) after `GATEWAY_ACCOUNTS_FEED_MAX_STALE_SEC` (600 s)
+  without a good answer from the home. That is the fail-closed choice; `0` keeps accepting tokens while the home is down
+  and accepts the risk that a revocation in that window is missed.
 * **Changing `GATEWAY_ACCOUNTS_KEY`** gives every account a new key. Usage and projects stay with the old keys, which
   the operator can delete.
 * **One signing key per home** in this phase; when a home rotates its key, update `GATEWAY_ACCOUNTS_HOMES`.
@@ -27429,6 +27437,77 @@ On each member: `GATEWAY_ID=<unique id>`, `GATEWAY_ACCOUNTS_ACCEPT=on` and `GATE
 member at the hub; its id appears as `accounts_audience` in `GET /v1/admin/federation/members`, and
 `GET /v1/admin/federation/hub` shows `accounts.last_sync`. `scripts/hub_accounts_e2e.py`
 ([command](docs/commands/hub-accounts-e2e.md)) runs all three on one machine.
+
+### 10. PRC-B-39: one ended session, and revocations without a hub
+
+Two gaps closed on 2026-12-12 (P2P-AI roadmap PRC-B-39):
+
+1. **Signing out one app revokes that app's tokens only.** Gateway tokens now carry a pairwise session id
+   `sid` = `s_` + 26 base32 characters of HMAC-SHA-256(pairwise key, session id, gateway id), so two gateways cannot
+   link the same session and no real session id leaves the service. Every way a session ends (sign-out, the person
+   ending it on the account page, refresh-token reuse detection, the per-account session cap) records a session
+   revocation. Gateways refuse tokens of that `(sub, sid)` issued at or before that time; the account's other sessions
+   keep working. Whole-account revocations (disable, delete, password change) work as before.
+2. **A gateway that pins its home without a hub gets revocations too.** The account service offers
+   `GET /v1/revocations?since=<unix>` to gateways that hold a feed key; the gateway polls it.
+
+```mermaid
+sequenceDiagram
+  participant G as Gateway (GATEWAY_ID = gw-x, pinned home)
+  participant A as Account service
+  loop every GATEWAY_ACCOUNTS_FEED_POLL_SEC (30 s)
+    G->>A: GET /v1/revocations?since=t  (Bearer: gw-x feed key)
+    A-->>G: {now, aud: gw-x, revocations: [{sub, sid?, at}], more}
+    G->>G: apply; remember last good answer
+  end
+  Note over G: no good answer for MAX_STALE_SEC: refuse this home's tokens (503)
+```
+
+Inside a hub, session revocations travel in a separate hub-signed command `fed_acct_sessions`
+(`{issuer, revoked: [{sub, sid, at}]}`), so members that do not know it yet refuse only that command and keep
+taking `fed_accounts`.
+
+| Threat (STRIDE) | Control | Reference |
+|---|---|---|
+| A signed-out device's token keeps working (Elevation) | Session revocation per pairwise `sid`, carried by hub or feed | NIST AC-12, IA-11, ASVS V3.3 |
+| Linking one person's sessions across gateways (Information disclosure) | `sid` and `sub` are pairwise per gateway; the feed answers only the key's own gateway | CWE-359, NIST AC-4 |
+| A feed key is guessed or reused (Spoofing) | One 32+ character key per gateway; the service stores only SHA-256 digests in a 0600 file, compares every entry in constant time, rate limits failures (`feed_refused` audit); the key differs from the admin, hub, accounts and enroll keys | CWE-208, CWE-256, CWE-307, CWE-321, NIST SP 800-57 |
+| The home is cut off so revocations stop (Denial of service used as bypass) | Fail closed: tokens of a pinned home whose feed has had no good answer for `GATEWAY_ACCOUNTS_FEED_MAX_STALE_SEC` are refused with 503 | CWE-636, NIST SI-17 |
+| A hostile home or hub answer (Tampering) | Feed over https (loopback http for development), TLS 1.2+, no redirects, 10 s timeout, 4 MiB cap, at most 16 pages a poll; only own-audience entries with valid `u_`/`s_` ids and times within the last day; `fed_acct_sessions` exactly `{issuer, revoked}`, issuer must be an accepted home, at most 256 entries of exactly `{sub, sid, at}` | CWE-20, CWE-345, CWE-400, CWE-601, CWE-770 |
+
+**How to use it.** On the account service, for each gateway make a 32+ character key, and write its SHA-256 to an
+owner-only file:
+
+```bash
+set -euo pipefail
+key="$(openssl rand -base64 48 | tr -d '\n')"           # give this to the gateway operator over a safe channel
+printf '%s %s\n' gw-x "$(printf '%s' "$key" | sha256sum | cut -d' ' -f1)" >> /etc/p2p-accounts/feed-keys
+chmod 600 /etc/p2p-accounts/feed-keys
+# start the service with ACCOUNTS_GATEWAY_FEED_KEYS_FILE=/etc/p2p-accounts/feed-keys
+```
+
+On the gateway (`GATEWAY_ID=gw-x`, its home in `GATEWAY_ACCOUNTS_HOMES`):
+
+```dotenv
+GATEWAY_ACCOUNTS_FEED_KEY_FILE=/run/secrets/accounts_feed_key   # the key itself
+GATEWAY_ACCOUNTS_FEED_POLL_SEC=30          # 5..600
+GATEWAY_ACCOUNTS_FEED_MAX_STALE_SEC=600    # 60..86400, or 0 = never refuse for staleness
+```
+
+`GET /v1/admin/accounts/feed` (admin key) shows per home the last good sync, the last error and how many revocations
+were applied.
+
+| Symptom | Cause and fix |
+|---|---|
+| 503 `accounts_unavailable` with a valid token | The feed has had no good answer for the stale limit; see `/v1/admin/accounts/feed` `last_error` |
+| `last_error: account service answered 401` | The key's digest is missing from `ACCOUNTS_GATEWAY_FEED_KEYS_FILE`, or listed under another gateway id |
+| Start-up: `GATEWAY_ACCOUNTS_FEED_KEY needs ...` | The feed needs `GATEWAY_ACCOUNTS_ACCEPT=on`, at least one pinned home, a 32+ character key different from the other keys |
+| Account service start-up: `a feed key must differ from the admin and hub keys` | Use a new key for each gateway |
+
+Test evidence: [full gateway module, first run failed one stale test expectation](HistoryTest/runs/2026-12-12_133847Z_gateway_c6873cf/RUN.md),
+[pass after the fix](HistoryTest/runs/2026-12-12_134201Z_gateway_7497182/RUN.md),
+[race detector](HistoryTest/runs/2026-12-12_134438Z_gateway-race_7497182/RUN.md). Tests:
+`internal/accounts/session_revoke_test.go`, `internal/gateway/accounts_feed_test.go`.
 
 
 <!-- source: docs/features/git-commit-tool.md -->
@@ -55187,6 +55266,7 @@ reverse proxy or use a port above 1024. Do not run it as root.
 | `ACCOUNTS_WEB_CLIENTS` | list | empty | `id=https://host/path,...`; id is 3-64 of `a-z0-9-`; `http://127.0.0.1:<port>/...` or `http://[::1]:<port>/...` also allowed (**INSECURE — DEV ONLY**, 2026-11-22) | no | Web apps allowed to sign people in, each with one exact redirect (no query, fragment or user info). Built-in ids cannot be reused. The website's "Sign in with a P2P-AI account" is one ([features/web-account-sign-in.md](docs/features/web-account-sign-in.md)). Loopback http needs an explicit port; `localhost` and other addresses stay refused |
 | `ACCOUNTS_TRUST_PROXY` | on/off | `off` | `on`, `off` | no | Take the client IP from the last `X-Forwarded-For` hop. Turn it on only behind exactly one reverse proxy you run. Otherwise clients can fake their IP and get around the per-IP limits |
 | `ACCOUNTS_HUB_KEY_FILE` | path | none (hub API off) | 0600 file with a key of 32+ characters, not the admin key | with `ACCOUNTS_AUDIENCES=hub` | ADR-030 A2b: turns on `/v1/hub/*` for the federation hub beside the service (list its gateways, read revocations). Put the same key in the hub's `GATEWAY_FEDERATION_HUB_ACCOUNTS_KEY_FILE`. The key can do nothing else (least privilege, NIST AC-6) |
+| `ACCOUNTS_GATEWAY_FEED_KEYS_FILE` | path | none (feed off) | owner-only (0600) file, lines `<gateway id> <64 hex SHA-256 of its feed key>`, at most 1,024, `#` comments; each digest must differ from the admin and hub keys' | no | PRC-B-39: turns on `GET /v1/revocations?since=` for gateways that pin this service without a hub. Each key reads only its own gateway's pairwise revocations (account and session ends) and nothing else (NIST AC-6). Only digests are stored (CWE-256); wrong keys are rate limited and audited as `feed_refused`. See [gateway-universal-accounts.md](docs/features/gateway-universal-accounts.md) section 10 |
 | `ACCOUNTS_AUDIENCES` | enum | `any` | `any`, `hub` | no | `hub`: gateway tokens only for the gateways the hub last listed, and none until the hub's first list after a restart (fail closed). `any`: any well-formed gateway id. Recommended: `hub` beside a hub |
 
 The access-token lifetime is fixed at 5 minutes by ADR-030 and is not a setting.
@@ -65130,6 +65210,9 @@ curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --res
 | `GATEWAY_ORCH_SWARM_COUNT` | string | `members` | `members`, `head` | no | Dev-Orchestrator only (added 2026-12-07, ADR-039 M6): `members` = every swarm member is a slot or owner node holding a swarm place and named in a signed grant; `head` also allows grantless head-only runs, where one hub node is head and its NEXUS runtime finds the stages by its own peering. `head` on a plain gateway or any other value stops the start | `head` sends public-trust prompts' activations to stage peers the hub did not name or measure; it is used only for requests whose required trust is public and only on nodes whose runtime owner turned on `grants.own_peering` (logged at start). Keep `members` unless you accept that (NIST AC-4, CWE-269) |
 | `GATEWAY_ACCOUNTS_ACCEPT` | enum | `off` | `off`, `on` | no | Go gateway, ADR-030 phase A2a ([features/gateway-universal-accounts.md](docs/features/gateway-universal-accounts.md)): accept universal account sign-ins. `on` needs the two keys below and a unique, non-default `GATEWAY_ID` (tokens name the gateway by id). Off by default (NIST CM-7). |
 | `GATEWAY_ACCOUNTS_HOMES` | list | empty | 1-8 `https://host[/path]\|<key>` entries, commas; `http://` only for a loopback home (INSECURE — DEV ONLY) | with `ACCEPT=on`, unless this gateway is a federation member (the hub announces its home, A2b) or a hub with `FEDERATION_HUB_ACCOUNTS_HOME` | Account services to trust, each pinned to its Ed25519 public key (the `x` value of its `/v1/keys`). Pin only services you trust: a home can sign anyone in here (CWE-345). |
+| `GATEWAY_ACCOUNTS_FEED_KEY` (or `_FILE`) | secret | empty (feed off) | 32+ characters, different from the admin, accounts, enroll and hub accounts keys | no | PRC-B-39 ([features/gateway-universal-accounts.md](docs/features/gateway-universal-accounts.md) section 10): poll `GET /v1/revocations` at each pinned home so signed-out sessions and disabled accounts are refused without a hub. Needs `ACCEPT=on` and a pinned home. Keep it in a secret file, never in the compose file (CWE-798). |
+| `GATEWAY_ACCOUNTS_FEED_POLL_SEC` | int | `30` | 5-600 | no | How often the feed is polled; lower = faster revocation, more requests. |
+| `GATEWAY_ACCOUNTS_FEED_MAX_STALE_SEC` | int | `600` | 0, or 60-86400 | no | Refuse a pinned home's tokens (503) after this long without a good feed answer (fail closed, CWE-636). `0` never refuses for staleness: accepted risk that a revocation is missed while the home is down. Secure value: keep the default. |
 | `GATEWAY_ACCOUNTS_KEY` | **secret** | none | 32+ characters, not the admin key or enrollment token | with `ACCEPT=on` | Turns each account into its own user key on this gateway (HMAC-SHA-256). Keep it the same across restarts and replicas; changing it gives every account a new, empty key (usage and projects stay with the old one). Use `GATEWAY_ACCOUNTS_KEY_FILE`. |
 | `GATEWAY_FEDERATION_HUB_ACCOUNTS_HOME` | string | empty | one `https://host[/path]\|<key>`; `http://` only on loopback (INSECURE — DEV ONLY) | no | Go gateway hub only, ADR-030 A2b ([features/gateway-universal-accounts.md](docs/features/gateway-universal-accounts.md) section 9): the account service beside this hub. The hub announces it to approved members in a signed command, lists their ids there every 5 s, and passes on revocations. Needs `GATEWAY_FEDERATION_HUB=on` and the key below. |
 | `GATEWAY_FEDERATION_HUB_ACCOUNTS_KEY` | **secret** | none | 32+ characters, different from the admin key, enrollment token and `GATEWAY_ACCOUNTS_KEY` | with the home | The account service's `ACCOUNTS_HUB_KEY`. It can only list gateways and read revocations there. Use `GATEWAY_FEDERATION_HUB_ACCOUNTS_KEY_FILE`; never logged or shown. |
@@ -88301,7 +88384,7 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 #### Universal accounts (MASTER-TODO line 291)
 
-- [ ] PRC-B-39 (BUILD) A3 IDE and TandemForge sign-in; one session's end revoking its tokens; push revocation for pinned-home gateways outside a hub. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+- [x] PRC-B-39 (BUILD) A3 IDE and TandemForge sign-in; one session's end revoking its tokens; push revocation for pinned-home gateways outside a hub. (Owner 2026-12-12: separate thread "contributor accounts with MFA".) Done 2026-12-12: IDE sign-in was already built (P2P-AI-IDE `docs/features/account-sign-in.md`, 2026-11-23) and TandemForge sign-in too (TandemForge `docs/p2p-ai-account-sign-in.md`, commit ad791d8); session-end revocation and the pinned-home revocation feed built ([gateway-universal-accounts.md](docs/features/gateway-universal-accounts.md) section 10; evidence `HistoryTest/runs/2026-12-12_134201Z_gateway_7497182`).
 
 #### Master gateway (MASTER-TODO line 293)
 
@@ -88354,7 +88437,7 @@ All 11 checklist rows stay 🟡: each row is a requirement before public launch 
 
 - [ ] PRC-B-49 (OWNER) Build: Clean independent CI machine: turn Actions back on (see PRC-B-02); until then builds are checked by hand.
 - [ ] PRC-B-50 (PC) Tests: Full 24 h soak on a stable host; any test across two machines or a WAN.
-- [ ] PRC-B-51 (BUILD) AuthN/Z: Apps signing in through universal accounts (A3 remainder, see PRC-B-39). (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+- [x] PRC-B-51 (BUILD) AuthN/Z: Apps signing in through universal accounts (A3 remainder, see PRC-B-39). (Owner 2026-12-12: separate thread "contributor accounts with MFA".) Done 2026-12-12: every app signs in through universal accounts (website, desktop, IDE, TandemForge; see PRC-B-39); nothing left to build.
 - [ ] PRC-B-52 (BUILD) Limits: Gateway does not yet know a node's own job and rate limits.
 - [ ] PRC-B-53 (PC) Transport: Run with real certificates over a WAN (two-host stages 2 and 3); C++ node on Windows has no native TLS (sidecar only).
 - [ ] PRC-B-54 (BUILD) Enrolment: Protocol version negotiation; attested hardware claims.

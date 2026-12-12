@@ -120,7 +120,10 @@ sequenceDiagram
 ### Access tokens
 
 A JWT access token (RFC 9068 profile) signed with Ed25519: header `{"alg":"EdDSA","typ":"at+jwt","kid"}`, claims
-`iss`, `sub`, `aud`, `iat`, `exp`, `jti`, `scope`, `client_id`, and `sid` (only for the account API). `sub` at a
+`iss`, `sub`, `aud`, `iat`, `exp`, `jti`, `scope`, `client_id`, and `sid` (the real session id for the account API; at a
+gateway a pairwise `s_` id, PRC-B-39). Every session end records a session revocation that gateways get through their hub
+or through `GET /v1/revocations` with a per-gateway feed key (`ACCOUNTS_GATEWAY_FEED_KEYS_FILE`,
+[gateway-universal-accounts.md](gateway-universal-accounts.md) section 10). `sub` at a
 gateway is `u_` + 26 characters of HMAC-SHA-256(pairwise key, account id, gateway id). Scopes: `chat`,
 `projects:read`, `projects:write`, `missions`, and `account` (never at a gateway). `accounts.Verify` in the package is
 the checker gateways will call in A2.

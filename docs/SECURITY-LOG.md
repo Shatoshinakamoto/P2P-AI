@@ -1,3 +1,22 @@
+## 2026-12-12 — Session-end revocation at gateways; revocation feed for pinned homes (PRC-B-39)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (closes a design gap: CWE-613 insufficient session expiration at gateways; also
+  CWE-208, CWE-256, CWE-307, CWE-345, CWE-359, CWE-636, CWE-770 by design)
+- **Severity:** n/a (no published vulnerability; before this, a signed-out session's gateway tokens kept working for up
+  to 5 minutes everywhere, and a disabled account's tokens kept working for up to 5 minutes at gateways without a hub)
+- **Affected:** `P2P-AI-Gateways/Go/internal/accounts/{tokens,service,store,hub,feed,server,config}.go`,
+  `cmd/p2p-accounts/main.go`; `P2P-AI-Gateways/Go/internal/gateway/{accounts_accept,accounts_feed,federation_hub,federation_hub_accounts,federation_member,config,admin_ui,server}.go`
+- **What changed:** gateway tokens carry a pairwise session id; every session end becomes a session revocation; hubs pass
+  it on (`fed_acct_sessions`); gateways that pin a home without a hub poll a per-gateway-key revocation feed and refuse
+  that home's tokens when the feed is stale (default 600 s).
+- **Why it is secure now:** session termination reaches relying parties (NIST AC-12, IA-11, ASVS V3.3); fail closed on a
+  silent feed (CWE-636); feed keys are per gateway, stored as digests, compared in constant time and rate limited; pairwise
+  ids keep sessions unlinkable across gateways (CWE-359). Accepted risk: `GATEWAY_ACCOUNTS_FEED_MAX_STALE_SEC=0` keeps
+  accepting tokens while the home is down.
+- **Verification:** `go vet ./... && go test ./... -count=1` in `P2P-AI-Gateways/Go`: first run 1 stale expectation
+  failed (`HistoryTest/runs/2026-12-12_133847Z_gateway_c6873cf`), pass after the fix
+  (`HistoryTest/runs/2026-12-12_134201Z_gateway_7497182`); race detector pass (`HistoryTest/runs/2026-12-12_134438Z_gateway-race_7497182`).
+
 ## 2026-12-12 — Contributor accounts with MFA bound to node keys; shared credits ledger
 - **Type:** hardening (new opt-in feature, off by default)
 - **CVE / CWE / advisory:** none (addresses CWE-287, CWE-294, CWE-307, CWE-345, CWE-347, CWE-359, CWE-362, CWE-400,

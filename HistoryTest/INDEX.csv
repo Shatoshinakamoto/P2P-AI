@@ -1958,3 +1958,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_131744Z_gateway-race_d65d36d,2026-12-12T13:17:44Z,gateway-race,d65d36d,,cloud container,pass,16,0,0,"Race detector on contributor accounts, shared ledger and credits tests"
 2026-12-12_131828Z_node-go_d65d36d,2026-12-12T13:18:28Z,node-go,d65d36d,,cloud container,pass,2,0,0,Go node unit tests incl. contributor proof
 2026-12-12_132224Z_gateway_bf3bc4f,2026-12-12T13:22:24Z,gateway,bf3bc4f,,cloud container,pass,10,0,4,Gateway module suite after merging main into the contributor-accounts work
+2026-12-12_133847Z_gateway_c6873cf,2026-12-12T13:38:47Z,gateway,c6873cf,,cloud container,fail,0,1,0,PRC-B-39 session revocation + revocation feed: gateway module vet and full tests
+2026-12-12_134201Z_gateway_7497182,2026-12-12T13:42:01Z,gateway,7497182,,cloud container,pass,10,0,4,PRC-B-39 rerun after the sid test fix: gateway module vet and full tests
+2026-12-12_134438Z_gateway-race_7497182,2026-12-12T13:44:38Z,gateway-race,7497182,,cloud container,pass,2,0,0,PRC-B-39 race detector on accounts + feed/session tests

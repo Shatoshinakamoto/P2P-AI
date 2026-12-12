@@ -1,3 +1,17 @@
+## 2026-12-12 - Session-end revocation and a revocation feed for gateways without a hub (PRC-B-39)
+
+### Added
+- Account service: gateway tokens carry a pairwise session id `sid` (`s_` + 26 base32). Every session end (sign-out,
+  ending it on the account page, refresh reuse, session cap) records a session revocation. `GET /v1/revocations?since=`
+  with a per-gateway feed key (`ACCOUNTS_GATEWAY_FEED_KEYS_FILE`, SHA-256 digests, owner-only file).
+- Gateway: `GATEWAY_ACCOUNTS_FEED_KEY` (+ `_FILE`), `GATEWAY_ACCOUNTS_FEED_POLL_SEC` (30), `GATEWAY_ACCOUNTS_FEED_MAX_STALE_SEC`
+  (600, fail closed; 0 = off) poll pinned homes; `GET /v1/admin/accounts/feed`. Hubs carry session revocations in the
+  new hub-signed command `fed_acct_sessions`.
+- Docs: [features/gateway-universal-accounts.md](features/gateway-universal-accounts.md) section 10.
+
+### Changed
+- Gateway tokens now include `sid` (before: only account-API tokens). Verifiers that allow-list claims already allow it.
+
 ## 2026-12-12 - Contributor accounts with MFA bound to node keys, combined score, shared credits ledger (PRC-B-31, PRC-B-32, PRC-B-33)
 
 ### Added
