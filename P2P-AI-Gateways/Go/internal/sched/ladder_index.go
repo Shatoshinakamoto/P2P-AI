@@ -1,6 +1,6 @@
-package gateway
+package sched
 
-// ladder_index.go — P11-4: "until-solved-index", a cost-aware escalation rule for agent-run ladders (run_route.go).
+// ladder_index.go — (moved from package gateway by ADR-051 R-3, 2026-12-12; no behaviour change) P11-4: "until-solved-index", a cost-aware escalation rule for agent-run ladders (run_route.go).
 //
 // Problem: until-solved climbs one rung after a fixed agentClimbAfter (2) failing test results. The brainstorm pass 11
 // model (arena-nexus-engine P2P-AI/09-agent-locality-exact-decoding-escalation-and-credit.md, tools/runtime_levers.py
@@ -21,7 +21,7 @@ package gateway
 // Security controls:
 //   - Pure function of gateway-held counters (failed test results read from the validated is_error boolean, never
 //     model or node text: CWE-345). Ordering only, like every ladder: no node is ever added or dropped (NIST AC-4).
-//   - Numeric safety: log-space likelihoods, counts clamped to maxIndexFails, probabilities clamped to [1e-6, 1-1e-6],
+//   - Numeric safety: log-space likelihoods, counts clamped to MaxIndexFails, probabilities clamped to [1e-6, 1-1e-6],
 //     so no division by zero, NaN or underflow decides a route (CWE-369, CWE-682).
 //   - Bounded state: one small slice per routed run, stored in the bounded runRoutes map (CWE-770).
 // Dependencies: standard library only (math).
@@ -29,15 +29,15 @@ package gateway
 import "math"
 
 const (
-	routeUntilSolvedIndex = "until-solved-index"
+	RouteUntilSolvedIndex = "until-solved-index"
 
-	// indexOverhead is V, the fixed cost of one attempt in units of the smallest rung's attempt (pass 11 used V=4:
+	// IndexOverhead is V, the fixed cost of one attempt in units of the smallest rung's attempt (pass 11 used V=4:
 	// a re-prefill plus a test run is several small-model answers).
-	indexOverhead = 4.0
-	// indexPriorEasy is the prior share of easy tasks.
-	indexPriorEasy = 0.5
-	// maxIndexFails caps the per-rung failure count used by the posterior (the run's own step budget ends it earlier).
-	maxIndexFails = 64
+	IndexOverhead = 4.0
+	// IndexPriorEasy is the prior share of easy tasks.
+	IndexPriorEasy = 0.5
+	// MaxIndexFails caps the per-rung failure count used by the posterior (the run's own step budget ends it earlier).
+	MaxIndexFails = 64
 )
 
 // indexBase holds the 4-rung illustrative priors (pass 11, runtime_levers.py COSTS / P_EASY / P_HARD).
@@ -47,23 +47,23 @@ var (
 	indexBaseHard = []float64{0.05, 0.15, 0.50, 0.90}
 )
 
-// ladderPriors are the per-rung cost and pass probabilities of one ladder.
-type ladderPriors struct {
-	cost, easy, hard []float64
+// LadderPriors are the per-rung cost and pass probabilities of one ladder.
+type LadderPriors struct {
+	Cost, Easy, Hard []float64
 }
 
-// defaultLadderPriors returns priors for a ladder of n rungs (1..maxRouteSteps): the 4-rung tables resampled by
+// DefaultLadderPriors returns priors for a ladder of n rungs (1..maxRouteSteps): the 4-rung tables resampled by
 // linear interpolation over the rung position, with cost interpolated in log space (it is geometric).
-func defaultLadderPriors(n int) ladderPriors {
-	p := ladderPriors{cost: make([]float64, n), easy: make([]float64, n), hard: make([]float64, n)}
+func DefaultLadderPriors(n int) LadderPriors {
+	p := LadderPriors{Cost: make([]float64, n), Easy: make([]float64, n), Hard: make([]float64, n)}
 	for i := 0; i < n; i++ {
 		x := 0.0
 		if n > 1 {
 			x = float64(i) * float64(len(indexBaseCost)-1) / float64(n-1)
 		}
-		p.cost[i] = math.Exp(interp(logs(indexBaseCost), x))
-		p.easy[i] = interp(indexBaseEasy, x)
-		p.hard[i] = interp(indexBaseHard, x)
+		p.Cost[i] = math.Exp(interp(logs(indexBaseCost), x))
+		p.Easy[i] = interp(indexBaseEasy, x)
+		p.Hard[i] = interp(indexBaseHard, x)
 	}
 	return p
 }
@@ -86,21 +86,21 @@ func logs(v []float64) []float64 {
 	return out
 }
 
-// clampProb keeps a probability strictly inside (0, 1) so logs and divisions stay finite (CWE-369).
-func clampProb(p float64) float64 {
+// ClampProb keeps a probability strictly inside (0, 1) so logs and divisions stay finite (CWE-369).
+func ClampProb(p float64) float64 {
 	return math.Min(1-1e-6, math.Max(1e-6, p))
 }
 
-// posteriorEasy returns P(easy | fails[r] failures on each rung r), computed in log space.
-func posteriorEasy(p ladderPriors, fails []int) float64 {
-	le, lh := math.Log(indexPriorEasy), math.Log(1-indexPriorEasy)
+// PosteriorEasy returns P(easy | fails[r] failures on each rung r), computed in log space.
+func PosteriorEasy(p LadderPriors, fails []int) float64 {
+	le, lh := math.Log(IndexPriorEasy), math.Log(1-IndexPriorEasy)
 	for r, f := range fails {
-		if r >= len(p.easy) {
+		if r >= len(p.Easy) {
 			break
 		}
-		k := float64(min(max(f, 0), maxIndexFails))
-		le += k * math.Log(1-clampProb(p.easy[r]))
-		lh += k * math.Log(1-clampProb(p.hard[r]))
+		k := float64(min(max(f, 0), MaxIndexFails))
+		le += k * math.Log(1-ClampProb(p.Easy[r]))
+		lh += k * math.Log(1-ClampProb(p.Hard[r]))
 	}
 	// q = 1 / (1 + exp(lh - le)), stable for large differences.
 	d := lh - le
@@ -110,14 +110,14 @@ func posteriorEasy(p ladderPriors, fails []int) float64 {
 	return 1 / (1 + math.Exp(d))
 }
 
-// indexRung returns the rung with the lowest expected cost per success, (c_r + V) / p_r, given the failures so far.
+// IndexRung returns the rung with the lowest expected cost per success, (c_r + V) / p_r, given the failures so far.
 // Ties go to the lower (cheaper) rung.
-func indexRung(p ladderPriors, fails []int) int {
-	q := posteriorEasy(p, fails)
+func IndexRung(p LadderPriors, fails []int) int {
+	q := PosteriorEasy(p, fails)
 	best, bestScore := 0, math.Inf(1)
-	for r := range p.cost {
-		pr := clampProb(q*p.easy[r] + (1-q)*p.hard[r])
-		if s := (p.cost[r] + indexOverhead) / pr; s < bestScore-1e-12 {
+	for r := range p.Cost {
+		pr := ClampProb(q*p.Easy[r] + (1-q)*p.Hard[r])
+		if s := (p.Cost[r] + IndexOverhead) / pr; s < bestScore-1e-12 {
 			best, bestScore = r, s
 		}
 	}
