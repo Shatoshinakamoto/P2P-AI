@@ -76,6 +76,9 @@ type job struct {
 	// Nexus is what a NEXUS node reported about the answer (nexus_receipts.go, ADR-061 NI1): {original, packed,
 	// saved, receipt}, validated; nil for other nodes. Shown to the job's own key only.
 	Nexus Map
+	// Moves counts how often a running job was moved to another node (job_failover.go); a count only, never node
+	// identity (CWE-200).
+	Moves int
 }
 
 func (j *job) pub() Map {
@@ -84,6 +87,9 @@ func (j *job) pub() Map {
 		"trust": j.Trust, "engine": j.ModelEngine} // engine: the kind only ("nexus-proxy", "ollama" or ""), never a node (CWE-200)
 	if j.Nexus != nil {
 		m["nexus"] = copyNexusMap(j.Nexus) // ADR-061 NI1: the answer's NEXUS receipt (no node identity)
+	}
+	if j.Moves > 0 {
+		m["moves"] = j.Moves // job_failover.go: how often the running job was moved to another node
 	}
 	return m
 }
@@ -3139,6 +3145,8 @@ func (g *Gateway) observeNodeStats(n *Node, m Map) {
 func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j *job, replan replanFunc) (Map, *apiErr) {
 	last, tried, busy := "no capacity", 0, 0
 	w := g.walkPlan(ctx, nodes, body, replan)
+	model, _ := body["model"].(string)
+	mv := g.newJobMover(j, model) // job_failover.go: bounded, trust- and digest-checked moves of a running job
 	for {
 		// SECURITY: reserve before sending, so concurrent requests cannot over-allocate the
 		// node's memory (CWE-770); a node that filled up since planning is skipped, and after a
@@ -3147,6 +3155,11 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 		if l == nil {
 			break
 		}
+		if !mv.eligible(n) { // after a move: never a lower trust level, only the same digest (CWE-284, CWE-494)
+			g.Reg.Release(l, Outcome{})
+			continue
+		}
+		mv.begin(n)
 		tried++
 		resp, err := g.postNode(ctx, n, body, j)
 		if err != nil {
@@ -3168,11 +3181,15 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 			continue
 		}
 		if resp.StatusCode >= 500 {
+			lost := resp.Header.Get(jobLostHeader) != ""
 			io.Copy(io.Discard, resp.Body)
 			resp.Body.Close()
 			g.Reg.Release(l, Outcome{Fault: true})
 			w.failed()
 			last = fmt.Sprintf("node error %d", resp.StatusCode)
+			if lost && !mv.lose() { // the job was running and its node is gone (job_failover.go)
+				return nil, errJobFailoverExhausted()
+			}
 			continue
 		}
 		if resp.StatusCode >= 400 {
@@ -3188,6 +3205,9 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 			g.Reg.Release(l, Outcome{Fault: true})
 			w.failed()
 			last = "node returned invalid response"
+			if mv.on && !mv.lose() { // the answer was cut off: the node died while the job ran (job_failover.go)
+				return nil, errJobFailoverExhausted()
+			}
 			continue
 		}
 		g.Reg.Release(l, genStats(out))
@@ -3217,11 +3237,18 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *job, emit func(Map) error, replan replanFunc) *apiErr {
 	last, tried, busy := "no capacity", 0, 0
 	w := g.walkPlan(ctx, nodes, body, replan)
+	model, _ := body["model"].(string)
+	mv := g.newJobMover(j, model) // job_failover.go
 	for {
 		n, l := w.next() // SECURITY: reservation first (CWE-770), see callNonStream
 		if l == nil {
 			break
 		}
+		if !mv.eligible(n) { // after a move: never a lower trust level, only the same digest (CWE-284, CWE-494)
+			g.Reg.Release(l, Outcome{})
+			continue
+		}
+		mv.begin(n)
 		tried++
 		sent := time.Now() // latency: this attempt's time to its first chunk
 		resp, err := g.postNode(ctx, n, body, j)
@@ -3244,12 +3271,16 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 			continue
 		}
 		if resp.StatusCode >= 400 {
+			lost := resp.Header.Get(jobLostHeader) != ""
 			io.Copy(io.Discard, resp.Body)
 			resp.Body.Close()
 			if resp.StatusCode >= 500 {
 				g.Reg.Release(l, Outcome{Fault: true})
 				w.failed()
 				last = fmt.Sprintf("node error %d", resp.StatusCode)
+				if lost && !mv.lose() { // lost before its first chunk: nothing was sent, a re-run is safe
+					return errJobFailoverExhausted()
+				}
 				continue
 			}
 			g.Reg.Release(l, Outcome{})
@@ -3262,6 +3293,7 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 		sc := bufio.NewScanner(resp.Body)
 		sc.Buffer(make([]byte, 64<<10), 8<<20)
 		var serr *apiErr
+		nodeLost := false // the node was lost while the job ran (job_failover.go)
 		for sc.Scan() {
 			line := bytes.TrimSpace(sc.Bytes())
 			if len(line) == 0 {
@@ -3279,6 +3311,7 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 			// node fault and the next node is tried.
 			if _, failed := chunk["error"]; failed {
 				serr = newErr(502, "upstream stream interrupted", "upstream_error")
+				nodeLost = chunk["code"] == jobLostChunkCode
 				break
 			}
 			if !started {
@@ -3296,6 +3329,7 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 		}
 		if serr == nil && sc.Err() != nil {
 			serr = newErr(502, "upstream stream interrupted", "upstream_error")
+			nodeLost = true // the connection broke mid-stream
 		}
 		resp.Body.Close()
 		if serr == nil {
@@ -3315,10 +3349,21 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 		}
 		g.Reg.Release(l, Outcome{Fault: true})
 		if started {
+			if mv.on && nodeLost {
+				// Text already went out: no resume and no re-run on another node (it could differ from what the
+				// caller read). End with the stable restart code instead (job_failover.go, CWE-754).
+				g.metrics.observeJobMove("restart_required")
+				e := newErr(503, "the node running this job was lost; restart the request", jobMovedRestartCode)
+				e.retry = 1
+				return e
+			}
 			return serr
 		}
 		w.failed() // before the first chunk: a node fault, the next node is tried
 		last = "node unreachable"
+		if mv.on && nodeLost && !mv.lose() {
+			return errJobFailoverExhausted()
+		}
 	}
 	if tried == 0 {
 		return failErr(nil, last)
@@ -4020,7 +4065,11 @@ func (s *streamOut) errorEvent(e *apiErr) {
 		s.write("data: " + string(b) + "\n\n")
 		return
 	}
-	b, _ := json.Marshal(Map{"error": e.msg})
+	m := Map{"error": e.msg}
+	if e.code == jobMovedRestartCode {
+		m["code"] = e.code // stable code a client keys on to restart the request (job_failover.go)
+	}
+	b, _ := json.Marshal(m)
 	s.write(string(b) + "\n")
 }
 

@@ -50,7 +50,8 @@ Live GPU run: PRC-E-01.
 - [ ] PRC-E-23 (PC) Linux Docker Engine host run of `docker-p2p` with real Ollama for A7 and A9 (all five node images; PRC-A-13 covers the network checks).
 - [ ] PRC-E-24 (PC) Measure `GATEWAY_ROUTE_SNAPSHOT` on the PC, then decide whether it becomes the default (R-2 is built, off by default).
 - [ ] PRC-E-25 (BUILD) Per-row audit of `docs/REQUIREMENTS_TRACEABILITY.md` against Go source, tests and evidence (rows: audit every package and route; update the traceability matrix).
-- [ ] PRC-E-26 (BUILD) Cross-node running-job failover (a job running on a node that dies continues elsewhere), then cross-node recovery tests for the file-to-artifact workflow.
+- [x] PRC-E-26 (BUILD) Cross-node running-job failover (a job running on a node that dies continues elsewhere), then cross-node recovery tests for the file-to-artifact workflow. Built 2026-12-12: `internal/gateway/job_failover.go` (+ hooks in `server.go`, `node_attach.go`, `metrics.go`, `config.go`), opt-in `GATEWAY_JOB_FAILOVER` (default off), max 1-2 moves, same-or-higher trust and same digest, re-run from scratch when nothing was sent, a stream with text ends with `job_moved_restart_required` (no resume, by design); tests `job_failover_test.go` and `job_failover_artifacts_test.go` (httptest fake nodes: node dies mid-job, job finishes on the other, artifact registered once); `go test ./internal/gateway -run 'JobFailover|JobMover'` pass, full `go test ./...` result in the run folder linked from [CHANGELOG](../CHANGELOG.md); [feature](../features/job-failover.md), [config](../configuration/gateway-job-failover.md).
+- [ ] PRC-E-27 (PC) Real two-node kill test of running-job failover: two real nodes on two machines, kill the node running a job (process kill and network cut), check the job finishes once on the other node and the artifact exists once (`GATEWAY_JOB_FAILOVER=on`).
 
 ## Rows closed in `NEXT_TODO.md` (14)
 
@@ -73,8 +74,8 @@ Live GPU run: PRC-E-01.
 
 ## Rows still `[~]` (core code missing)
 
-- Project/session APIs and durable workspace manifests ... failover: cross-node running-job failover not built (PRC-E-26).
-- End-to-end file-to-artifact workflow tests ...: cross-node recovery needs PRC-E-26 first.
+- Project/session APIs and durable workspace manifests ... failover: cross-node running-job failover built (PRC-E-26, in-process fake nodes); the real two-node kill test is PRC-E-27.
+- End-to-end file-to-artifact workflow tests ...: cross-node recovery tested with fake nodes (PRC-E-26); the real two-node run is PRC-E-27.
 - Audit every package and route ... and Update the requirements traceability matrix: per-row audit not written (PRC-E-25).
 - Establish a shared result format and fail CI if a required test is skipped: no skip gate exists (PRC-E-09).
 - Standardize structured, redacted logs and stable health/status schema: no cross-language status test (PRC-E-10).

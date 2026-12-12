@@ -646,6 +646,15 @@ type Config struct {
 	// routing until its next heartbeat) and the job fails over (node_attach.go, dispatchOrigin). Found by the
 	// network-partition chaos runs of 2026-11-15: before, such a job waited the whole heartbeat timeout (30 s).
 	NodeAckTimeoutSec float64
+	// Running-job failover (PRC-E-26 / PRC-F-06, job_failover.go). JobFailover (GATEWAY_JOB_FAILOVER, "off" default,
+	// "on") moves a job whose node was lost while it ran (heartbeat expiry, session drop, stalled stream) to another
+	// eligible node, at most JobFailoverMaxMoves times (GATEWAY_JOB_FAILOVER_MAX_MOVES, default 1, 0..2). A stream that
+	// already sent text ends with the stable code job_moved_restart_required instead. JobFailoverStallSec
+	// (GATEWAY_JOB_FAILOVER_STALL_SEC, default 0 = off, else 1..3600) treats a job that sent no event for that long
+	// as lost.
+	JobFailover         bool
+	JobFailoverMaxMoves int
+	JobFailoverStallSec float64
 	// Context memory (KV cache) a long-context request needs on top of the model estimate
 	// (scheduler.go KVExtraGB). DefaultContextTokens (GATEWAY_DEFAULT_CONTEXT_TOKENS, default
 	// 4096, 256..131072) is the context the model estimates already cover; a request asking for
@@ -917,7 +926,7 @@ func DefaultConfig() Config {
 		Exec: "off", RunMaxRequestBytes: 12 << 20, RunMaxResultBytes: 24 << 20, RunMaxConcurrent: 4, RunProbe: "on",
 		OfflineLab: "off", OfflineLabEngines: []string{"native"}, OfflineLabMaxWallS: 1800, OfflineLabPerKeyDay: 10,
 		NetTools: "off", NetMaxTextBytes: 64 << 10,
-		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
+		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, JobFailoverMaxMoves: 1, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
 		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, ReachServe: "off", ReachServeMaxConns: 64, ReachRelayOffer: "off", ReachMode: "auto", ReachRelayMaxGateways: 64, ReachRelayDialsPerMin: 120, SettingsShares: "off", SettingsSharesMax: 2048, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, ContributorAccounts: "off", ContributorMaxNodes: 8, AccountsFeedPollSec: 30, AccountsFeedMaxStaleSec: 600, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
@@ -1518,6 +1527,15 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ModelIdleTTLSec = num("MODEL_IDLE_TTL_SEC", c.ModelIdleTTLSec)
 	c.NodeQuarantineSec = num("NODE_QUARANTINE_SEC", c.NodeQuarantineSec)
 	c.NodeAckTimeoutSec = num("NODE_ACK_TIMEOUT_SEC", c.NodeAckTimeoutSec)
+	switch strings.ToLower(strings.TrimSpace(g("JOB_FAILOVER", "off"))) {
+	case "1", "true", "yes", "on":
+		c.JobFailover = true
+	case "0", "false", "no", "off", "":
+	default:
+		return c, errors.New("GATEWAY_JOB_FAILOVER must be on or off")
+	}
+	c.JobFailoverMaxMoves = int(num("JOB_FAILOVER_MAX_MOVES", float64(c.JobFailoverMaxMoves)))
+	c.JobFailoverStallSec = num("JOB_FAILOVER_STALL_SEC", c.JobFailoverStallSec)
 	c.NodeMaxInflight = int(num("NODE_MAX_INFLIGHT", float64(c.NodeMaxInflight)))
 	c.KVCacheRatio = num("KV_CACHE_RATIO", c.KVCacheRatio)
 	c.DefaultContextTokens = int(num("DEFAULT_CONTEXT_TOKENS", float64(c.DefaultContextTokens)))
@@ -1808,6 +1826,10 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_CONTRIBUTOR_TERMS_VERSION needs GATEWAY_NODE_REQUIRE_APPROVAL=true")
 	case !(c.NodeAckTimeoutSec >= 1 && c.NodeAckTimeoutSec <= 3600): // also refuses NaN
 		return errors.New("GATEWAY_NODE_ACK_TIMEOUT_SEC must be 1..3600")
+	case c.JobFailoverMaxMoves < 0 || c.JobFailoverMaxMoves > 2:
+		return errors.New("GATEWAY_JOB_FAILOVER_MAX_MOVES must be 0..2")
+	case !(c.JobFailoverStallSec == 0 || (c.JobFailoverStallSec >= 1 && c.JobFailoverStallSec <= 3600)): // also refuses NaN
+		return errors.New("GATEWAY_JOB_FAILOVER_STALL_SEC must be 0 or 1..3600")
 	case c.NodeMaxInflight < 0 || c.NodeMaxInflight > 100000:
 		return errors.New("GATEWAY_NODE_MAX_INFLIGHT must be 0..100000")
 	case !(c.KVCacheRatio >= 0 && c.KVCacheRatio <= 1): // also refuses NaN

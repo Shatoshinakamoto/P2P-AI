@@ -1746,7 +1746,7 @@ func (a *nodeAttach) answer(ctx context.Context, job *attachJob, model string, s
 		done(code == "")
 		if code != "" {
 			a.g.traceAttachedRun(ctx, sent, acked, time.Time{}, nil)
-			return errResponse(503, "node error: "+code), nil
+			return a.markLost(errResponse(503, "node error: "+code), code), nil
 		}
 		a.g.traceAttachedRun(ctx, sent, acked, time.Now(), final)
 		out, _ := json.Marshal(chatChunk(model, text, calls, thinking, true, final, promptTokens))
@@ -1789,7 +1789,11 @@ func (a *nodeAttach) answer(ctx context.Context, job *attachJob, model string, s
 		}
 		begin()
 		if code != "" {
-			_ = writeLine(Map{"error": "node error"})
+			if a.g.Cfg.JobFailover && lostCodes[code] {
+				_ = writeLine(Map{"error": "node error", "code": jobLostChunkCode}) // job_failover.go
+			} else {
+				_ = writeLine(Map{"error": "node error"})
+			}
 		} else {
 			_ = writeLine(chatChunk(model, "", nil, "", true, final, promptTokens))
 		}
@@ -1800,7 +1804,7 @@ func (a *nodeAttach) answer(ctx context.Context, job *attachJob, model string, s
 		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/x-ndjson"}},
 			Body: &pipeBody{PipeReader: pr, cancel: cancel}}, nil
 	case code := <-early:
-		return errResponse(503, "node error: "+code), nil
+		return a.markLost(errResponse(503, "node error: "+code), code), nil
 	case <-ctx.Done():
 		cancel()
 		return nil, ctx.Err()
@@ -1915,6 +1919,12 @@ func (a *nodeAttach) collect(ctx context.Context, job *attachJob, deadline time.
 	received := 0       // token events received
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
+	// job_failover.go: a job that sends no event for JobFailoverStallSec is lost (stalled stream), failover on only.
+	stall := time.Duration(0)
+	if a.g.Cfg.JobFailover && a.g.Cfg.JobFailoverStallSec > 0 {
+		stall = time.Duration(a.g.Cfg.JobFailoverStallSec * float64(time.Second))
+	}
+	lastEv := time.Now()
 	for {
 		if job.overflow.Load() {
 			return "", nil, "", nil, "resource_exhausted"
@@ -1926,11 +1936,15 @@ func (a *nodeAttach) collect(ctx context.Context, job *attachJob, deadline time.
 		var ev Map
 		select {
 		case ev = <-job.events:
+			lastEv = time.Now()
 		case <-ctx.Done():
 			return "", nil, "", nil, "cancelled"
 		case <-tick.C:
 			if !alive() {
 				return "", nil, "", nil, "unavailable" // node stopped heartbeating mid-job
+			}
+			if stall > 0 && time.Since(lastEv) > stall {
+				return "", nil, "", nil, "stalled" // job_failover.go: alive but silent past the stall deadline
 			}
 			continue
 		case <-time.After(wait):

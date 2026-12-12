@@ -31,7 +31,7 @@ Code built in this pass: one (A7, `setup.sh` / entrypoint `P2P_NODE_CONCURRENCY_
 - [ ] PRC-F-05 (BUILD) The 4 to 8 s wait of direct-gateway volunteer nodes (Rust, C++, TypeScript, Python) after their Ollama container dies (the Go layouts have the DNS bound).
 
 ### Workspaces (lines 145, 146)
-- [ ] PRC-F-06 (BUILD) Slice D2: failover of a running job to another node.
+- [x] PRC-F-06 (BUILD) Slice D2: failover of a running job to another node. Built 2026-12-12: see PRC-E-26 ([E](PARTIAL-ROW-CLOSURE-2026-12-12-E.md)): `internal/gateway/job_failover.go`, `GATEWAY_JOB_FAILOVER` (default off); `go test ./internal/gateway -run 'JobFailover|JobMover'` pass; [feature](../features/job-failover.md). Real two-node run: PRC-E-27.
 - [ ] PRC-F-07 (BUILD) Slice E2: session history.
 - [ ] PRC-F-08 (BUILD) Slice E2: workspace changes during inference (comes with write tools in agent runs).
 
