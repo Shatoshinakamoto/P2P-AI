@@ -17,13 +17,17 @@ folders was checked; results were not re-run).
 
 - [ ] PRC-D-01 (HW) Two-machine real-model run over the mTLS channel with one GPU per machine (S4, deferred by the
   maintainer): covers the TCP data channel, the head-side driver and the mTLS transport rows.
-- [ ] PRC-D-02 (BUILD) Wire `cluster_planner` into the gateway or runtime plan path; today only `test_runtime` calls it.
-- [ ] PRC-D-03 (BUILD) Use the compression layer on the activation path (negotiated per session); today only tests call it.
-- [ ] PRC-D-04 (BUILD) Call the prompt verifier as messages climb the cluster ladder; today only tests call it.
+- [x] PRC-D-02 (BUILD) Wire `cluster_planner` into the gateway or runtime plan path; today only `test_runtime` calls it.
+  Built 2026-12-12: `runtime/include/p2pgpu/cluster_runtime.hpp`, `runtime/src/cluster_runtime.cpp`, `runtime/tests/test_cluster_runtime.cpp`; `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build && ctest --test-dir build -R cluster_runtime`: 42 checks passed (plan authorized by `authorize_plan`, tamper and 11 fail-closed cases). Honest limit: no gateway process calls it yet.
+- [x] PRC-D-03 (BUILD) Use the compression layer on the activation path (negotiated per session); today only tests call it.
+  Built 2026-12-12: `framing.hpp` (type 13), `stage_protocol.hpp/.cpp`, cases in `runtime/tests/test_sharded.cpp`; `ctest --test-dir build -R sharded_inference` passed 132 of 132 checks (mock stages over loopback; zstd and lz4 round trip equals the reference, default off, refusal without announcement, 40 MiB bomb refused, relabelled type is BadSignature). Honest limit: not run over mTLS or on a real link.
+- [x] PRC-D-04 (BUILD) Call the prompt verifier as messages climb the cluster ladder; today only tests call it.
+  Built 2026-12-12: `climb_ladder` in `cluster_runtime.hpp/.cpp`, `runtime/tests/test_cluster_runtime.cpp`; `ctest --test-dir build -R cluster_runtime`: passed (drifted tier 2 stops the climb, advisory mode, order, size and responder-error cases). Honest limit: rungs are callbacks; no inter-cluster network transport exists.
 - [ ] PRC-D-05 (HW) ROCm and CUDA stage builds on real hardware, and the 1-GPU vs 2-GPU benchmark (both already listed
   as open under "Native backend").
-- [ ] PRC-D-06 (BUILD) Hash and load the same open file so the model cannot be swapped between hash and load (TOCTOU,
+- [x] PRC-D-06 (BUILD) Hash and load the same open file so the model cannot be swapped between hash and load (TOCTOU,
   CWE-367; llama.cpp reopens the path today, see THREAT-MODEL.md Accepted Risks).
+  Built 2026-12-12: `verified_model.hpp/.cpp`, `runtime/tests/test_verified_model.cpp`, wired into `gguf_inference.cpp` and `ggml_stage.cpp`; `ctest --test-dir build -R verified_model_toctou`: 26 checks passed (rename-over swap after the hash still reads the hashed inode; in-place rewrite detected). Honest limits: the llama.cpp-gated edits were not compiled (llama.cpp could not be fetched offline) and the Windows branch was not compiled; a writer can still rewrite the same inode in place.
 
 ## P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md
 

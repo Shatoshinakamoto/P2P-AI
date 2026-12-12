@@ -261,6 +261,11 @@ type Config struct {
 	// over the agent runs after the first escalation. SECURITY: it is an allow-list (deny by default, NIST AC-3); a cloud
 	// model sends file names, failing output and read file contents off the machine, so only list models you accept that for.
 	AutopilotAssistModels []string
+	// AutopilotAssistByScore (GATEWAY_AUTOPILOT_ASSIST_BY_SCORE, default off; PRC-B-60, tool-capability plan item 9): when a
+	// new Autopilot mission names no assist_model, pick the allow-listed assist model with the best stored scorecard score
+	// (scripts/toolcall_scorecard.py --save-score, GATEWAY_TOOL_SCORES_FILE) that the key may use and that scores above the
+	// mission model. No stored score for any candidate = no assist model. It never widens the allow-list (NIST AC-3).
+	AutopilotAssistByScore bool
 	// AgentToolShortlist (GATEWAY_AGENT_TOOL_SHORTLIST, default 8, 0-32; 0 = off): most tools an agent run advertises
 	// per step to a model below 8 billion parameters (agent_shortlist.go). The run's tool policy is not changed by it.
 	AgentToolShortlist int
@@ -1208,6 +1213,10 @@ func parseEnv(get func(string) string) (Config, error) {
 		if n = strings.TrimSpace(n); n != "" && modelNameRe.MatchString(n) && len(c.AutopilotAssistModels) < 16 {
 			c.AutopilotAssistModels = append(c.AutopilotAssistModels, n)
 		}
+	}
+	switch strings.ToLower(g("AUTOPILOT_ASSIST_BY_SCORE", "")) {
+	case "1", "true", "yes", "on":
+		c.AutopilotAssistByScore = true
 	}
 	c.AgentToolShortlist = int(num("AGENT_TOOL_SHORTLIST", float64(c.AgentToolShortlist)))
 	switch strings.ToLower(g("RUN_AFFINITY", "true")) {

@@ -57,8 +57,13 @@ func run() int {
 	joinPickOrch := fs.Bool("join-pick-orch", false, "pick the best Dev-Orchestrator with an open place once (needs discovery=auto and help_dev_orchestrators=auto), print it and exit")
 	joinCheck := fs.Bool("join-check", false, "check a gateway join file (p2p-join/1) on stdin and print it as key=value lines")
 	disc := fs.Bool("discover", false, "list gateways found through the configured discovery directories, ranked by latency, and exit (needs discovery=suggest)")
+	logJSON := fs.Bool("log-json", false, "write logs as one JSON object per line on stderr (also P2P_NODE_LOG_JSON=1)")
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		return 2
+	}
+	if jsonLogsWanted(*logJSON) {
+		// SECURITY: JSON encoding escapes control characters, so log text cannot forge lines (CWE-117).
+		enableJSONLogs(os.Stderr)
 	}
 	if *ver {
 		fmt.Println("p2pnode-go " + node.Version)

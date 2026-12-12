@@ -1,3 +1,10 @@
+## 2026-12-12 - Fuzz targets and opt-in JSON logs (PRC-A-26, PRC-B-05, PRC-B-17)
+
+### Added
+- 12 Go fuzz targets for node and gateway decoders (embodiedpack, embodiedscope, receiptlog, labattest, join file,
+  routing profile, replay fleet/trace, shared board, context-pool vectors); 20 s each, no crash found.
+- Go node `--log-json` / `P2P_NODE_LOG_JSON=1`: one JSON object per log line (off by default).
+
 ## 2026-12-12 - Embodied network: commons, remote-hands scopes, receipt log verifier (EXPERIMENTAL)
 
 ### Added

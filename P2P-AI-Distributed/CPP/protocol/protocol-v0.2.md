@@ -14,6 +14,9 @@ All integers big-endian. Reference implementations: C++ (`runtime/include/p2pgpu
 | 4 | Error | 10 | Checkpoint |
 | 5 | Hello | 11 | TokenEvent |
 | 6 | Challenge | 12 | Metrics |
+| 13 | CompressedActivation | | |
+
+Type 13 (added 2026-12-12, PRC-D-03) is an Activation whose body is a `CompressedFrame` (1-byte codec tag 0 none, 1 zstd, 2 lz4, then codec bytes; decompressed size capped at the largest legal activation body). It is optional and per session: a tail that accepts it sends a 9-byte Ack body (8-byte session id, then 0x01); a legacy 8-byte Ack means plain Activation only. The head compresses only if it also opted in, and the tail refuses type 13 unless it announced support. The frame type is inside the Ed25519 transcript, so a plain body cannot be relabelled. A legacy head rejects a 9-byte Ack, so enable the tail option only for heads that know it. Default: off.
 
 (Types 1–4 as in v0.1.)
 
