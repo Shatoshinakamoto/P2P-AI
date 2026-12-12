@@ -6,6 +6,7 @@
 
 ### Changed
 - Pure moves with `git mv`; package gateway keeps forwarding aliases (`sched_forward.go`, `federation_forward.go`, wrappers in `master_owner.go`). No behaviour change; the gateway suite passes unchanged.
+- Test evidence: [HistoryTest run](../HistoryTest/runs/2026-12-12_151848Z_gateway_c701fbb), gateway suite pass.
 - Docs: [architecture.md](architecture.md) "Gateway package seams", ADR-051 status note, [page F](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md) PRC-F-28a..d (`registry`, `attach`, `api`, `agent` not built).
 
 ## 2026-12-12 - Failover of a running job to another node, opt-in (PRC-E-26, PRC-F-06)
