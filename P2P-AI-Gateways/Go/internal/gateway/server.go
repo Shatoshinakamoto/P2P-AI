@@ -92,6 +92,7 @@ func (j *job) pub() Map {
 type Gateway struct {
 	Cfg             Config
 	acctHomes       []acctHome       // trusted account services (accounts_accept.go); empty unless GATEWAY_ACCOUNTS_ACCEPT=on
+	acctFeed        *acctFeed        // PRC-B-39 revocation feed of pinned homes (accounts_feed.go); nil = off
 	acct            acctLive         // the hub-announced home and revocations (accounts_accept.go, phase A2b)
 	rv              *reachRendezvous // /v1/reach/* (reach_rendezvous.go); nil unless GATEWAY_REACH_RENDEZVOUS=on
 	commons         *embodiedCommons // /v1/embodied/* (embodied_commons.go); nil unless GATEWAY_EMBODIED_COMMONS=on
@@ -260,6 +261,9 @@ func New(cfg Config) *Gateway {
 			}()
 		} else {
 			g.acctHomes = homes
+			if cfg.AccountsFeedKey != "" {
+				g.acctFeed = newAcctFeed(homes) // PRC-B-39 (accounts_feed.go)
+			}
 		}
 	}
 	if store, err := NewAttachmentStore(cfg.AttachmentDir, 100000); err != nil {
@@ -696,9 +700,11 @@ func (g *Gateway) UseSharedState(s *SharedState) error {
 		if g.Cfg.RelaySharedVRAM {
 			g.Reg.SetAttachedVRAM(true) // PRC-B-16 (scheduler.go AcquireKV)
 		}
-		if g.Cfg.NodeSessions == "shared" && g.attach != nil {
+		if (g.Cfg.NodeSessions == "shared" || g.Cfg.NodeSessions == "failover") && g.attach != nil {
 			// PRC-A-06 / PRC-B-01 (shared_node_sessions.go): any replica answers any node call.
 			g.attach.ns = newNodeSessions(g.relay, g.attach)
+			// PRC-B-01a (shared_node_failover.go): sessions and relayed jobs outlive their replica.
+			g.attach.ns.failover = g.Cfg.NodeSessions == "failover"
 		}
 	}
 	// PRC-B-32: one contribution ledger for every replica (credits_shared.go). SECURITY: fail closed (CWE-636).
@@ -822,6 +828,9 @@ func (g *Gateway) Serve(ln net.Listener) error {
 	g.srv = &http.Server{Handler: g.handler, ReadTimeout: 30 * time.Second, ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout: 60 * time.Second, MaxHeaderBytes: 64 << 10}
 	go g.maintainLoop()
+	if g.acctFeed != nil {
+		go g.acctFeedLoop() // PRC-B-39: revocations from pinned homes (accounts_feed.go)
+	}
 	if g.shared != nil {
 		go g.syncLoop()
 	}
@@ -1454,6 +1463,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleAgentRuns(w, r, ip)
 	case p == "/v1/admin/reach/stats":
 		return g.handleReachStats(w, r) // ADR-026 5b operator statistics (reach_stats.go); adminGuard checked the key
+	case p == "/v1/admin/accounts/feed":
+		return g.handleAcctFeedView(w, r) // PRC-B-39 (accounts_feed.go); adminGuard already checked the key
 	case p == "/v1/admin/fit":
 		return g.handleFitView(w, r) // NR-15 (fit_routing.go); adminGuard already checked the key
 	case p == masterGrantsRoute || p == masterGrantsRoute+"/revoke":
@@ -2916,6 +2927,11 @@ func (g *Gateway) postNodeOnce(ctx context.Context, n *Node, body Map, j *job) (
 		j.BytesRaw += len(raw)
 		j.BytesSent += len(raw)
 		g.mu.Unlock()
+		if g.attach != nil && g.attach.ns != nil && g.attach.ns.failover {
+			// PRC-B-01a: this replica sends the command and reads the job's events through Redis itself, so the
+			// job does not depend on the node's current replica staying up (shared_node_failover.go).
+			return g.attach.ns.dispatchRemote(ctx, n, body, j.Origin)
+		}
 		return g.relay.dispatch(ctx, n, body, j.Origin)
 	}
 	if n.Attached {

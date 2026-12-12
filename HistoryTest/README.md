@@ -154,17 +154,27 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-12-12 14:17:07 | gateway-dialects | `8bb311c` | pass | [Gateway dialect conformance with the official anthropic 2.20.0 and openai 3.68.0 Python SDKs](runs/2026-12-12_141707Z_gateway-dialects_8bb311c/RUN.md) |
 | 2026-12-12 14:14:16 | gateway | `8bb311c` | pass | [Go gateway full test suite with the Anthropic Messages and OpenAI Responses dialects](runs/2026-12-12_141416Z_gateway_8bb311c/RUN.md) |
+| 2026-12-12 14:06:48 | gateway | `5b612d4` | pass | [PRC-B-01a after merging main: whole gateway module](runs/2026-12-12_140648Z_gateway_5b612d4/RUN.md) |
+| 2026-12-12 14:03:26 | node-go | `17b20d2` | pass | [PRC-B-01a: Go node module with numbered job events (event_seq_v1)](runs/2026-12-12_140326Z_node-go_17b20d2/RUN.md) |
+| 2026-12-12 14:00:34 | gateway | `17b20d2` | pass | [PRC-B-01a: whole gateway module after failover node sessions](runs/2026-12-12_140034Z_gateway_17b20d2/RUN.md) |
+| 2026-12-12 13:59:48 | gateway | `17b20d2` | pass | [PRC-B-01a failover node sessions: race run of replica-scaling tests](runs/2026-12-12_135948Z_gateway_17b20d2/RUN.md) |
+| 2026-12-12 13:57:03 | accounts | `94afe16` | pass | [Account service smoke with real binary, now with email verification](runs/2026-12-12_135703Z_accounts_94afe16/RUN.md) |
+| 2026-12-12 13:56:11 | accounts | `d41c19c` | pass | [Email verification: accounts package vet, tests and race detector](runs/2026-12-12_135611Z_accounts_d41c19c/RUN.md) |
 | 2026-12-12 13:49:39 | deploy | `9fc1930` | pass | [node entrypoint + volunteer hardware (concurrency from Ollama)](runs/2026-12-12_134939Z_deploy_9fc1930/RUN.md) |
 | 2026-12-12 13:49:38 | p2p-runner | `9fc1930` | pass | [p2p.py runner incl. --backend gpu (docker faked)](runs/2026-12-12_134938Z_p2p-runner_9fc1930/RUN.md) |
 | 2026-12-12 13:48:50 | lab-toolbox-scan | `25eb672` | fail | [toolbox dependency scans after the rardecode fix: pip-audit (Python lock) and govulncheck (gosec, gitleaks)](runs/2026-12-12_134850Z_lab-toolbox-scan_25eb672/RUN.md) |
 | 2026-12-12 13:48:30 | offline-lab | `25eb672` | pass | [offline lab e2e with no network (unshare -rn) and all six toolbox tools required](runs/2026-12-12_134830Z_offline-lab_25eb672/RUN.md) |
 | 2026-12-12 13:48:12 | lab-catalog | `25eb672` | pass | [offline lab: tool catalogue, selector, runner health checks, redaction (go test ./internal/lab/) with real tools on PATH](runs/2026-12-12_134812Z_lab-catalog_25eb672/RUN.md) |
+| 2026-12-12 13:48:00 | gateway | `21aeec0` | pass | [PRC-B-39 after merging main: gateway module vet and full tests](runs/2026-12-12_134800Z_gateway_21aeec0/RUN.md) |
 | 2026-12-12 13:46:35 | p2p-runner | `64d722e` | invalid | [INVALID (Ran on uncommitted working-tree changes (commit 64d722e lacks the tested --backend code); re-recorded at the commit that adds it.): p2p.py --backend gpu compose override (docker faked), PRC-A](runs/2026-12-12_134635Z_p2p-runner_64d722e/RUN.md) |
+| 2026-12-12 13:44:38 | gateway-race | `7497182` | pass | [PRC-B-39 race detector on accounts + feed/session tests](runs/2026-12-12_134438Z_gateway-race_7497182/RUN.md) |
 | 2026-12-12 13:42:51 | lab-toolbox-scan | `ca484ba` | partial | [toolbox dependency scans: pip-audit (Python lock) and govulncheck (gosec, gitleaks)](runs/2026-12-12_134251Z_lab-toolbox-scan_ca484ba/RUN.md) |
 | 2026-12-12 13:42:33 | offline-lab-main | `b74b3d0` | fail | [baseline: the new e2e checks against main before the fix (expected to fail)](runs/2026-12-12_134233Z_offline-lab-main_b74b3d0/RUN.md) |
+| 2026-12-12 13:42:01 | gateway | `7497182` | pass | [PRC-B-39 rerun after the sid test fix: gateway module vet and full tests](runs/2026-12-12_134201Z_gateway_7497182/RUN.md) |
 | 2026-12-12 13:41:52 | offline-lab | `ca484ba` | pass | [offline lab e2e with no network: catalogue, plan, scan with 6 toolbox tools, redaction, fail-closed guard](runs/2026-12-12_134152Z_offline-lab_ca484ba/RUN.md) |
 | 2026-12-12 13:41:11 | lab-catalog | `ca484ba` | pass | [internal/lab unit tests with the toolbox's real tools on PATH](runs/2026-12-12_134111Z_lab-catalog_ca484ba/RUN.md) |
 | 2026-12-12 13:41:05 | node-go | `e7ca9e2` | pass | [Go node suite: G3 readings in /status](runs/2026-12-12_134105Z_node-go_e7ca9e2/RUN.md) |
+| 2026-12-12 13:38:47 | gateway | `c6873cf` | fail | [PRC-B-39 session revocation + revocation feed: gateway module vet and full tests](runs/2026-12-12_133847Z_gateway_c6873cf/RUN.md) |
 | 2026-12-12 13:38:29 | gateway | `e7ca9e2` | pass | [Go gateway suite: G5 workspace versions](runs/2026-12-12_133829Z_gateway_e7ca9e2/RUN.md) |
 | 2026-12-12 13:33:49 | gateway | `cb9204d` | pass | [Go gateway module after merging main into replica scaling work](runs/2026-12-12_133349Z_gateway_cb9204d/RUN.md) |
 | 2026-12-12 13:28:12 | gateway | `8f3a91e` | pass | [Go gateway full suite after merging main into batch-3 work](runs/2026-12-12_132812Z_gateway_8f3a91e/RUN.md) |

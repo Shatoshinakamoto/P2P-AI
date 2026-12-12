@@ -16,6 +16,9 @@
 644 P2P-AI-Gateways/Go/internal/accounts/accounts_test.go
 644 P2P-AI-Gateways/Go/internal/accounts/config.go
 644 P2P-AI-Gateways/Go/internal/accounts/contribute_test.go
+644 P2P-AI-Gateways/Go/internal/accounts/email.go
+644 P2P-AI-Gateways/Go/internal/accounts/email_test.go
+644 P2P-AI-Gateways/Go/internal/accounts/feed.go
 644 P2P-AI-Gateways/Go/internal/accounts/hub.go
 644 P2P-AI-Gateways/Go/internal/accounts/hub_test.go
 644 P2P-AI-Gateways/Go/internal/accounts/limiter_bound_test.go
@@ -30,6 +33,7 @@
 644 P2P-AI-Gateways/Go/internal/accounts/perms_windows_test.go
 644 P2P-AI-Gateways/Go/internal/accounts/server.go
 644 P2P-AI-Gateways/Go/internal/accounts/service.go
+644 P2P-AI-Gateways/Go/internal/accounts/session_revoke_test.go
 644 P2P-AI-Gateways/Go/internal/accounts/store.go
 644 P2P-AI-Gateways/Go/internal/accounts/tokens.go
 644 P2P-AI-Gateways/Go/internal/accounts/totp.go
@@ -61,6 +65,8 @@
 644 P2P-AI-Gateways/Go/internal/flow/schema.go
 644 P2P-AI-Gateways/Go/internal/gateway/accounts_accept.go
 644 P2P-AI-Gateways/Go/internal/gateway/accounts_accept_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/accounts_feed.go
+644 P2P-AI-Gateways/Go/internal/gateway/accounts_feed_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/admin_agent_runs_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/admin_data_api.go
 644 P2P-AI-Gateways/Go/internal/gateway/admin_data_api_test.go
@@ -512,6 +518,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/shared_files_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_leases.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_modes_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/shared_node_failover.go
+644 P2P-AI-Gateways/Go/internal/gateway/shared_node_failover_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_node_sessions.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_node_sessions_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_nodes.go
@@ -728,6 +736,7 @@
 644 P2P-AI-Nodes/Go/internal/node/embed_test.go
 644 P2P-AI-Nodes/Go/internal/node/engine_lanes.go
 644 P2P-AI-Nodes/Go/internal/node/engine_lanes_test.go
+644 P2P-AI-Nodes/Go/internal/node/event_seq_test.go
 644 P2P-AI-Nodes/Go/internal/node/executor.go
 644 P2P-AI-Nodes/Go/internal/node/executor_limits_test.go
 644 P2P-AI-Nodes/Go/internal/node/executor_sender.go

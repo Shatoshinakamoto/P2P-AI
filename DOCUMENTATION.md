@@ -7128,7 +7128,7 @@ Open items of the design records written after this list was first made. Each de
 - [x] NAT traversal (ADR-026; [features/nat-traversal-design.md](docs/features/nat-traversal-design.md)). Built: phases 0 to 5 v1, 4b (the TLS-over-TCP direct path with TCP router mapping), the IPv6 direct path and 5b per-link Connectivity stats (all 2026-11-23). Open: the reach settings switch and relay operator stats (with the native agent), TURN and mDNS, the native agent. Dialer-side router mapping (Python or Go) is not planned: the gateway's mapping covers symmetric dialers and nodes run in Docker (decided 2026-11-23, [features/python-node-reach.md](docs/features/python-node-reach.md#6-limitations-and-known-risks)). Closed 2026-12-12; remaining work: PRC-B-38 ([partial-row closure](docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md)). PRC-B-38 built 2026-12-12 (reach mode switch + LAN in link stats, [features/reach-mode.md](docs/features/reach-mode.md)); only the two-machine LAN check PRC-B-38-PC is left.
 - [x] TandemForge as a node and as a client (ADR-028): all P2P-AI-side phases merged. TandemForge-side follow-ups live in that repository.
 - [~] Agentic IDE (ADR-029): phases I0 to I5 merged in P2P-AI-IDE. Open: I6 extensions, I7 TandemForge engine, the VS Code extension side track.
-- [x] Universal accounts (ADR-030; [features/universal-accounts-design.md](docs/features/universal-accounts-design.md)). Built: A1 account service (PR #565), A2a gateway sign-in (#570), A2b hub-carried accounts and revocation (#582), passkey sign-in on the account service (#595). A3 so far (2026-11-22): website sign-in ([features/web-account-sign-in.md](docs/features/web-account-sign-in.md)) and `setup.sh --accounts-homes`. Desktop app sign-in 2026-11-23 ([features/desktop-account-sign-in.md](docs/features/desktop-account-sign-in.md)). Open: A3 IDE and TandemForge sign-in, one session's end revoking its tokens, push revocation for pinned-home gateways outside a hub. Closed 2026-12-12; remaining work: PRC-B-39 ([partial-row closure](docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md)).
+- [x] Universal accounts (ADR-030; [features/universal-accounts-design.md](docs/features/universal-accounts-design.md)). Built: A1 account service (PR #565), A2a gateway sign-in (#570), A2b hub-carried accounts and revocation (#582), passkey sign-in on the account service (#595). A3 so far (2026-11-22): website sign-in ([features/web-account-sign-in.md](docs/features/web-account-sign-in.md)) and `setup.sh --accounts-homes`. Desktop app sign-in 2026-11-23 ([features/desktop-account-sign-in.md](docs/features/desktop-account-sign-in.md)). Open: A3 IDE and TandemForge sign-in, one session's end revoking its tokens, push revocation for pinned-home gateways outside a hub. Closed 2026-12-12; remaining work: PRC-B-39 ([partial-row closure](docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md)). PRC-B-39 done 2026-12-12: IDE and TandemForge sign-in were already built; session-end revocation and the revocation feed for pinned homes built ([gateway-universal-accounts.md](docs/features/gateway-universal-accounts.md) section 10).
 - [x] Go gateway only (ADR-031, PR #559).
 - [x] Master gateway (ADR-032 & ADR-037, [features/master-gateway-design.md](docs/features/master-gateway-design.md)): Phases 1–5 built & merged; Phase 6 waits on live domain hosting. Closed 2026-12-12; remaining work: PRC-B-40 ([partial-row closure](docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md)).
 - [x] Request tracing ([features/request-tracing.md](docs/features/request-tracing.md), PR #563). Built: Go gateway tracing, website `traceparent`, federated member trace joining, and viewer `max_traces` (2026-11-23, [2026-11-23_051732Z_security_3a1e4e0](HistoryTest/runs/2026-11-23_051732Z_security_3a1e4e0/RUN.md)). Open: replica-relay joining home replica spans and a trivy scan of the Jaeger image on the PC. Closed 2026-12-12; remaining work: PRC-B-41, PRC-B-42 ([partial-row closure](docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md)).
@@ -11184,7 +11184,7 @@ sequenceDiagram
 |---|---|---|
 | `GET /.well-known/oauth-authorization-server` | anyone | RFC 8414 metadata |
 | `GET /v1/keys` | anyone | public signing key (JWK, `OKP`/`Ed25519`, `kid`) |
-| `GET /v1/config` | anyone | `{signup, issuer}` |
+| `GET /v1/config` | anyone | `{signup, issuer, email_verify}` (`email_verify` is `off`, `on` or `require`) |
 | `GET /authorize`, `POST /authorize` | browser | sign-in page and form; `response_type=code`, `code_challenge_method=S256` required; a `passkey` field signs in with a passkey instead of email and password, and `add_passkey=1` offers to add one after a password sign-in |
 | `POST /authorize/passkey/options {csrf}` | the sign-in page | a 2-minute single-use challenge for a passkey sign-in, bound to the page's CSRF cookie |
 | `POST /authorize/passkey/register {reg, id, client_data, attestation_object}`, `POST /authorize/passkey/skip` (form `reg`) | the "Add a passkey" page | add the passkey (or not), then go on to the app with a code |
@@ -11196,9 +11196,13 @@ sequenceDiagram
 | `POST /v1/me/password` | account token | `{current, new}`; ends every other session |
 | `POST /v1/me/totp/setup`, `/v1/me/totp/enable {code}`, `/v1/me/totp/disable {password, code}` | account token | two-step sign-in |
 | `GET /v1/me/sessions`, `DELETE /v1/me/sessions/{id}` | account token | signed-in app installs; sign one out |
+| `POST /v1/me/email/verify` | account token | mail a confirmation link to the account's address (3 per hour; 409 when already confirmed; 404 `email_verify_off`) |
+| `GET /verify-email?t=…`, `POST /verify-email` (form `t`) | browser | the mailed link: GET shows a button and changes nothing, POST confirms once (Origin checked) |
 | `GET /v1/me/passkeys`, `DELETE /v1/me/passkeys/{id}` | account token | `{passkeys: [{id, name, created, last_used, synced}]}` (no key material); remove one |
 | `GET /v1/admin/accounts`, `POST /v1/admin/accounts {email, name?}` | admin key | list; create with a one-time password (shown once) |
 | `POST /v1/admin/accounts/{id}/disable`, `/enable`, `DELETE /v1/admin/accounts/{id}` | admin key | disable (ends all sessions), enable, delete |
+| `POST` / `DELETE /v1/admin/accounts/{id}/email-verified` | admin key | mark the address confirmed (for example after checking it another way) or clear the mark |
+| `GET /v1/revocations?since=<unix>` | gateway feed key (`ACCOUNTS_GATEWAY_FEED_KEYS_FILE`) | PRC-B-39: `{now, aud, more, revocations: [{aud, sub, sid?, at}]}` for that gateway only ([gateway-universal-accounts.md](docs/features/gateway-universal-accounts.md) section 10) |
 | `GET /v1/admin/revocations?since=<unix>` | admin key | accounts whose sessions ended in the last 24 h |
 | `PUT /v1/hub/audiences {audiences: [...]}` | hub key (`ACCOUNTS_HUB_KEY_FILE`) | A2b: the gateways the hub lists (at most 256); with `ACCOUNTS_AUDIENCES=hub` only these get tokens |
 | `GET /v1/hub/revocations?since=<unix>` | hub key | A2b: `{now, more, revocations: [{aud, sub, at}]}`, one pairwise subject per listed gateway, never the account id ([gateway-universal-accounts.md](docs/features/gateway-universal-accounts.md) section 9) |
@@ -11206,6 +11210,46 @@ sequenceDiagram
 
 An "account token" is an access token whose audience is the service's own `ACCOUNTS_ISSUER` and whose scope includes
 `account`. The app gets one by refreshing with `resource=<issuer>`.
+
+#### Email verification (opt-in, 2026-12-12)
+
+Off by default. `ACCOUNTS_EMAIL_VERIFY=on` mails a confirmation link at sign-up and whenever the person asks
+(`POST /v1/me/email/verify`); `require` also grants the `operate` and `contribute` scopes (the ones that act in public
+under the person's name; public-network design 5 "verified email") only to accounts with a confirmed address. A refused
+sign-in shows "This permission needs a confirmed email address" and is audited as `operate_needs_verified_email` /
+`contribute_needs_verified_email`. Code: `internal/accounts/email.go`.
+
+```mermaid
+sequenceDiagram
+  participant P as Person (app or account page)
+  participant S as Account service
+  participant M as Mail relay / folder
+  P->>S: POST /v1/me/email/verify (account token)
+  S->>S: 3 per hour? token ev1_… (32 random bytes), keep SHA-256 for 24 h, bound to account + address
+  S->>M: mail with https://issuer/verify-email?t=ev1_…
+  P->>S: GET /verify-email?t=… (shows a button only)
+  P->>S: POST /verify-email t=… (same Origin)
+  S->>S: live, unused, same address? set email_verified; forget the token
+```
+
+Transport, exactly one: `ACCOUNTS_SMTP_ADDR` (port 465 = implicit TLS, otherwise STARTTLS is required unless the
+relay is on loopback; TLS 1.2+ with certificate checks; optional `ACCOUNTS_SMTP_USER` + `ACCOUNTS_SMTP_PASSWORD_FILE`)
+or `ACCOUNTS_MAIL_DIR` (an owner-only folder of `.eml` files for a local mail system's pickup folder, or for
+development). `ACCOUNTS_MAIL_FROM` is one plain address.
+
+| Threat (STRIDE) | Control | Reference |
+|---|---|---|
+| Someone confirms an address they do not read (Spoofing) | 256-bit single-use link, 24 h, bound to account and address; only its SHA-256 kept, in memory; uniform "not valid or expired" answers | CWE-330, CWE-640, NIST SP 800-63B 5.1.1.2 |
+| A mail scanner uses the link up | GET never changes state; only the button's POST does | RFC 9110 9.2.1 (safe methods) |
+| Cross-site POST (Tampering) | Origin must be this service; CSP `form-action 'self'`, no script | CWE-352, CWE-79 |
+| Mail bombing through the service (Denial of service) | 3 mails per account per hour, per-IP limiter, bounded tables, 20 s relay timeout | CWE-770, CWE-799, CWE-400 |
+| Header injection | Recipient is a validated stored address; CR/LF anywhere in From/To/Subject refuses the mail; `ACCOUNTS_MAIL_FROM` must be one plain address | CWE-93 |
+| Link or SMTP password sniffed | TLS 1.2+ to the relay, STARTTLS required off loopback, credentials only over TLS; password from a 0600 file; mail folder 0700 and files 0600 | NIST SC-8, CWE-319, CWE-256, CWE-732 |
+| Token in logs | Audit events `email_verify_sent`, `email_verified`, `email_verify_refused`, `email_verify_mail_failed` never carry the token; relay errors are cut to one line | CWE-532, CWE-117 |
+
+Limits: open links live in memory, so a restart makes them invalid (the person asks again). There is no way yet to
+change an account's address, so no "re-verify after change" flow is needed; a link refuses if the address it was sent
+to is no longer the account's. Password reset by mail is still not offered.
 
 #### Passkeys (WebAuthn)
 
@@ -11246,7 +11290,10 @@ sequenceDiagram
 #### Access tokens
 
 A JWT access token (RFC 9068 profile) signed with Ed25519: header `{"alg":"EdDSA","typ":"at+jwt","kid"}`, claims
-`iss`, `sub`, `aud`, `iat`, `exp`, `jti`, `scope`, `client_id`, and `sid` (only for the account API). `sub` at a
+`iss`, `sub`, `aud`, `iat`, `exp`, `jti`, `scope`, `client_id`, and `sid` (the real session id for the account API; at a
+gateway a pairwise `s_` id, PRC-B-39). Every session end records a session revocation that gateways get through their hub
+or through `GET /v1/revocations` with a per-gateway feed key (`ACCOUNTS_GATEWAY_FEED_KEYS_FILE`,
+[gateway-universal-accounts.md](docs/features/gateway-universal-accounts.md) section 10). `sub` at a
 gateway is `u_` + 26 characters of HMAC-SHA-256(pairwise key, account id, gateway id). Scopes: `chat`,
 `projects:read`, `projects:write`, `missions`, and `account` (never at a gateway). `accounts.Verify` in the package is
 the checker gateways will call in A2.
@@ -11326,7 +11373,7 @@ Build this program with Go 1.27.4 or newer (or Go 1.26.11 or newer). See the [se
   then fail within 5 minutes. A2 will publish an old and a new key side by side.
 * **Single process.** State is one file and in-memory tables (codes, lockouts, rate limits); run one instance. Lockouts and
   rate limits reset on restart.
-* **Lost password**: no email reset yet (there is no mail sender); an operator can delete and recreate the account.
+* **Lost password**: no email reset yet (mail is only used to confirm addresses); an operator can delete and recreate the account.
 * **TOTP secret is stored as is** in the 0600 state file; protect the data folder like a password database.
 * **Passkeys are tied to the issuer's host name.** Changing `ACCOUNTS_ISSUER` to another host strands them; people then
   sign in with the password and add new ones.
@@ -11363,6 +11410,9 @@ Build this program with Go 1.27.4 or newer (or Go 1.26.11 or newer). See the [se
   smoke test again, 25 of 25 ([run](HistoryTest/runs/2026-11-17_194223Z_accounts_76ed3dd/RUN.md)).
 * `govulncheck` with Go 1.27.4, no vulnerabilities: [run](HistoryTest/runs/2026-11-17_090215Z_accounts_b09f584/RUN.md). With Go 1.26.0, 31 standard library findings:
   [run](HistoryTest/runs/2026-11-17_090229Z_accounts_b09f584/RUN.md).
+* Email verification (2026-12-12): `internal/accounts` with the race detector, 39 tests pass
+  ([run](HistoryTest/runs/2026-12-12_135611Z_accounts_d41c19c/RUN.md)); the real binary smoke, 35 of 35, including
+  the email section ([run](HistoryTest/runs/2026-12-12_135703Z_accounts_94afe16/RUN.md)).
 
 
 <!-- source: docs/features/admin-scopes.md -->
@@ -17414,8 +17464,9 @@ ledger, and writes back in MULTI/EXEC; a conflict retries up to 8 times.
 | Guessing proofs | a bad signature counts toward the per-IP lockout | CWE-307, NIST AC-7 |
 | Audit | bind/unbind log key id and peer id (allow-listed formats); the home audits `contribute_needs_mfa` | NIST AU-2, CWE-117 |
 
-These are implemented controls, not a compliance assessment. Email verification of the account is not checked by the
-gateway (the Go account service has no email verification step yet); MFA is.
+These are implemented controls, not a compliance assessment. Email verification is enforced by the account
+service, not the gateway: with `ACCOUNTS_EMAIL_VERIFY=require` the `contribute` scope is granted only to a confirmed
+address (account-service.md, "Email verification"); MFA is always required.
 
 ### 4. How to use it
 
@@ -17470,7 +17521,8 @@ no new CVE surface; `go.mod` is unchanged.
 ### 6. Limitations and known risks
 
 * The desktop app and p2pai CLI have no "contributor" screen yet: today the token is used with curl (follow-up).
-* Email verification is not part of the account service yet, so "verified email" from design 5 is not enforced; MFA is.
+* "Verified email" from design 5 is enforced only when the account service runs with `ACCOUNTS_EMAIL_VERIFY=require`
+  (off by default; it needs a mail relay or pickup folder). MFA is always enforced.
 * A session that was granted `contribute` keeps it until it ends, even if the person later removes their TOTP.
 * Only the Go node has `--contributor-proof`; Rust/Python/TypeScript/C++ nodes are deprecated (ADR-034) and lack it.
 * The combined score is a report; it does not change routing or caps.
@@ -26515,7 +26567,7 @@ not preset yet (the product Compose file does not pass them through).
 
 ## Design: several Go gateway replicas with attached nodes
 
-* **Status:** design 2026-11-08. **Phase 1 built 2026-11-23** (`shared_nodes.go`: shared approvals and signing-key check). **Phase 2 built 2026-11-23 as the replica relay** (`shared_relay.go`, `GATEWAY_REPLICA_RELAY`, section 3.1): users on any replica reach every attached node; each node still talks to one home replica. Stateless attachment (any replica answering any node call, option C below) is not built. **2026-12-12 (PRC-A-06, PRC-B-01, PRC-B-16, PRC-B-41), all opt-in:** shared node sessions (`GATEWAY_NODE_SESSIONS=shared`, `shared_node_sessions.go`, section 3.2): any replica answers any node call by forwarding it to the session's replica, so the node port needs no source-IP affinity; shared GPU memory reservations for attached nodes (`GATEWAY_RELAY_SHARED_VRAM`, section 3.3); relayed jobs join the caller's trace (`GATEWAY_RELAY_TRACE_JOIN`, section 3.4). Option C step 2 (command queues and job events in Redis, no home replica at all) is still not built.
+* **Status:** design 2026-11-08. **Phase 1 built 2026-11-23** (`shared_nodes.go`: shared approvals and signing-key check). **Phase 2 built 2026-11-23 as the replica relay** (`shared_relay.go`, `GATEWAY_REPLICA_RELAY`, section 3.1): users on any replica reach every attached node; each node still talks to one home replica. Stateless attachment (any replica answering any node call, option C below) is not built. **2026-12-12 (PRC-A-06, PRC-B-01, PRC-B-16, PRC-B-41), all opt-in:** shared node sessions (`GATEWAY_NODE_SESSIONS=shared`, `shared_node_sessions.go`, section 3.2): any replica answers any node call by forwarding it to the session's replica, so the node port needs no source-IP affinity; shared GPU memory reservations for attached nodes (`GATEWAY_RELAY_SHARED_VRAM`, section 3.3); relayed jobs join the caller's trace (`GATEWAY_RELAY_TRACE_JOIN`, section 3.4). **PRC-B-01a (2026-12-12, opt-in):** option C step 2 as `GATEWAY_NODE_SESSIONS=failover` (`shared_node_failover.go`, section 3.5): another replica takes a stopped replica's node sessions over from sealed records (no new sign-in), and relayed chat jobs go through a command queue and an event stream in Redis, so they survive the crash of the node's replica.
 * **Source:** `docs/MASTER-TODO.md` section 1 ("An attached node is held by one gateway replica only ... Design what happens with several gateway replicas", "Share node approvals across gateway replicas").
 
 ### 1. Overview
@@ -26630,7 +26682,41 @@ span) inside the HMAC. The home replica starts a `relay.serve` SERVER span as it
 `node.generate` and the `backend.*` spans under it, so one trace shows the whole path. The caller's sampling decision
 is kept. Client `traceparent` headers never reach this path. See [request-tracing.md](docs/features/request-tracing.md).
 
-**Phase 2 option C step 2, home-less attachment (not built).**
+#### 3.5 Option C step 2 as built: failover (2026-12-12, `GATEWAY_NODE_SESSIONS=failover`, PRC-B-01a)
+
+`failover` is `shared` (section 3.2) plus two pieces that remove the last dependency on one replica:
+
+```mermaid
+sequenceDiagram
+  participant U as user
+  participant C as replica C (has the request)
+  participant R as Redis
+  participant A as replica A (holds the session)
+  participant B as replica B
+  participant N as node
+  U->>C: chat
+  C->>R: SET P:nsess:job:<job>, P:nsess:cmd:<cid> (sealed)
+  C->>R: LPUSH P:nsess:cmdq:<peer> sealed signed envelope; PUBLISH P:nsess:wake
+  N->>A: heartbeat
+  A->>R: pull P:nsess:cmdq:<peer>
+  A->>N: commands
+  N->>A: command_result, events (seq 1..)
+  A->>R: XADD P:nsess:jev:<C> sealed records
+  Note over A: A crashes
+  N->>B: event seq k again, then the rest
+  B->>R: CAS P:nsess:tok:<digest> A -> B, read P:nsess:snap:<digest>
+  B->>R: XADD P:nsess:jev:<C>
+  R->>C: XREAD; copies dropped by seq; answer to the user
+```
+
+* **Session takeover.** The holder keeps a sealed record of each session, `P:nsess:snap:<sha256(token)>`: the node's public key, whether it enrolled openly, and its last capabilities body exactly as the node sent it (at most 256 KiB, no secret). When a node call reaches a replica after the holder stopped, that replica claims the session with a compare-and-set on `P:nsess:tok:<digest>` (only one replica can win) and rebuilds it from the record, replaying the capabilities through the normal checks (`applyCaps`: sandbox and web runner acceptance, tool-host rules, approvals, digest pins). The node keeps its token and notices only one slower answer. A record that fails its MAC, names another peer or whose public key does not hash to the peer id is refused: the node gets 401 and signs in again. Dev-Orchestrator slot sessions are not moved.
+* **When a holder counts as stopped.** Its liveness mark is gone, or it missed three refreshes (it is refreshed every 2 s with a 10 s lifetime; one late refresh does not count). A replica that comes back after such a silence checks its sessions' records and drops every session another replica took over, so a node is never served by two replicas.
+* **Home-less relayed chat jobs.** A chat for a node held by another replica is no longer run by that replica (the relay of section 3.1). The replica with the user request signs the `run_inference` command itself (every replica holds the deployment's node key), writes the job's record (`P:nsess:job:<job>` and `P:nsess:cmd:<cid>`: job, command, peer, dispatching replica), puts the envelope on `P:nsess:cmdq:<peer>` and wakes the holder (`PUBLISH P:nsess:wake <peer>`). Whichever replica holds the session hands queued commands to the node with its heartbeat answer and passes the job's command result and events on to the dispatching replica's stream `P:nsess:jev:<replica>`. The dispatching replica collects them with the same code as a local job (result hash, token count, reasoning cap), so the answer is checked the same way. When the holder stops, the node's next calls reach another replica, which takes the session over and keeps passing events on: the job goes on.
+* **Numbered events (`event_seq_v1`).** The auth answer lists the feature `event_seq_v1`. A node that sees it numbers each event of a job (`seq`: 1, 2, ...) and sends a lost one again after a network error or a 5xx answer (waits 0.5, 1, 2 and 4 s). The gateway drops an event whose number it already saw, locally and on the dispatching replica, so a copy never counts twice and the result hash stays right. Older nodes send no number and are unchanged; older gateways never list the feature, so a node never sends them copies.
+* **Liveness of a home-less job.** It counts as alive while its records keep coming (within the heartbeat timeout) or while a replica holds the node (an advert, or the session on this replica). A node that is gone fails the job after the heartbeat timeout, as for a local job; a dispatching replica that gives up deletes the job's record (a command not yet taken is then dropped) and queues `cancel_job`.
+* **What stays as in step 1.** Jobs whose user request is on the holder itself end with it (the user's connection is gone anyway). Embeddings, model provisioning and workspace tools still run on the holder.
+
+**Original design notes for step 2** (kept for reference; the built version above differs: no shared registry entry per peer, the job's event stream is per dispatching replica, and liveness replaces leases).
 * `P:hello:<peer>`: pending hello nonces, 60 s TTL, deleted atomically on use (one-time, CWE-294).
 * `P:nodesess:<sha256(token)>`: peer id and expiry; only digests stored (CWE-256).
 * `P:nodepeer:<peer>`: capabilities, loaded models, last seen (Redis clock), like the HTTP registry.
@@ -26691,7 +26777,7 @@ Check: `GET /v1/status` (admin key) on any replica lists the other replicas' nod
 
 | Setting | Type | Default | Allowed | Required | Description and security impact |
 |---|---|---|---|---|---|
-| `GATEWAY_NODE_SESSIONS` | enum | `local` | `local`, `shared` | no | `shared`: any replica answers any node call (section 3.2). Needs `GATEWAY_REPLICA_RELAY`. Secure value: `shared` only with Redis over TLS and an ACL user; forwarded calls are HMAC-signed with the relay key, tokens cross as digests only. |
+| `GATEWAY_NODE_SESSIONS` | enum | `local` | `local`, `shared`, `failover` | no | `shared`: any replica answers any node call (section 3.2). `failover`: `shared`, plus session takeover and home-less relayed chat jobs (section 3.5). Needs `GATEWAY_REPLICA_RELAY`. Secure value: `shared` or `failover` only with Redis over TLS and an ACL user; every record is HMAC-sealed with the relay key, tokens cross as digests only. `failover` also stores each node's capabilities record in Redis (hardware and model names, no secret). |
 | `GATEWAY_RELAY_SHARED_VRAM` | boolean | `false` | `true`, `1`, `yes`, `on` | no | Shared GPU memory reservations for attached nodes (section 3.3). Needs `GATEWAY_REPLICA_RELAY`. Turning it on lowers over-commit risk (CWE-770). |
 | `GATEWAY_RELAY_TRACE_JOIN` | boolean | `false` | `true`, `1`, `yes`, `on` | no | Relayed jobs join the caller's trace (section 3.4). Needs `GATEWAY_REPLICA_RELAY`; records only with `GATEWAY_TRACING=otlp`. Spans hold no prompt or answer (tracing.go allow-list). |
 | `GATEWAY_UPLOAD_SHARED` | boolean | `false` | as above | no | Shared upload storage, see [upload-sessions.md](docs/features/upload-sessions.md) section 8. Needs `GATEWAY_REDIS_URL`. |
@@ -26701,12 +26787,13 @@ Check: `GET /v1/status` (admin key) on any replica lists the other replicas' nod
 export GATEWAY_REDIS_URL='rediss://gateway:<password>@redis.internal:6380/0'
 export GATEWAY_NODE_KEY_FILE=/run/secrets/gateway-node.key   # the same file on every replica
 export GATEWAY_REPLICA_RELAY=true
-export GATEWAY_NODE_SESSIONS=shared
+export GATEWAY_NODE_SESSIONS=failover                         # or shared (no takeover, no home-less jobs)
 export GATEWAY_RELAY_SHARED_VRAM=true
 export GATEWAY_RELAY_TRACE_JOIN=true                          # with GATEWAY_TRACING=otlp
 ```
-Check: the log says `node sessions: shared through Redis (replica <id>)`; a node's log shows no repeated 401/re-auth
-while the load balancer alternates replicas.
+Check: the log says `node sessions: shared through Redis (replica <id>)` (`... with failover ...` for `failover`); a
+node's log shows no repeated 401/re-auth while the load balancer alternates replicas. With `failover`, stopping a replica
+logs `node sessions: took over peer <peer> from stopped replica <id>` on the replica the node reaches next.
 
 **Without the relay:** run one gateway replica for nodes (`deploy/gateway/compose.yml` as shipped). API replicas with `GATEWAY_NODE_LISTEN` empty reach only HTTP-registered nodes.
 
@@ -26714,7 +26801,7 @@ while the load balancer alternates replicas.
 
 * Without the relay, attached nodes serve only requests that land on their replica.
 * With the relay alone, a node still needs to reach one replica for its whole session: a load balancer without source-IP affinity in front of port 8090 breaks attachment (hello on one replica, auth on another). `GATEWAY_NODE_SESSIONS=shared` removes this (section 3.2).
-* Shared sessions keep a home replica: when it stops, its running jobs fail and its nodes sign in again elsewhere (within about 10 s). A forwarded node call is capped at the relay's request size (API body cap plus 64 KiB, at most 16 MiB), so a larger workspace file upload must land on the holder. Open enrollment caps and the per-address enrollment limits are counted per replica.
+* Shared sessions keep a home replica: when it stops, its running jobs fail and its nodes sign in again elsewhere (within about 10 s). With `failover` the nodes keep their sessions and relayed chat jobs go on (section 3.5); jobs whose user was on the stopped replica, and non-chat work (embeddings, workspace tools, sandbox runs), still end with it. A node call that lands on a replica while the holder is stopped but not yet counted as stopped waits up to 5 s and gets 503; a numbered node sends it again. Each home-less job costs one Redis write per event on the holder plus one stream read on the dispatcher, and each heartbeat one queue read. A forwarded node call is capped at the relay's request size (API body cap plus 64 KiB, at most 16 MiB), so a larger workspace file upload must land on the holder. Open enrollment caps and the per-address enrollment limits are counted per replica.
 * Relayed load is counted per replica: the calling replica counts its own relayed jobs, the home replica counts all jobs it runs, but the calling replica does not see the home replica's local load. A node that gets more than it takes refuses with `resource_exhausted`, which fails over as busy, not as a fault. Shared GPU memory reservations for attached nodes: `GATEWAY_RELAY_SHARED_VRAM` (section 3.3).
 * Relayed nodes take chat only (see section 3.1). Workspace tools, sandbox runs and web tools reach a node only from its home replica.
 * Each relayed token costs one Redis round trip on the home replica and one stream read on the caller.
@@ -26726,7 +26813,9 @@ Built (relay, `shared_relay_test.go`, two replicas on miniredis; `TestReplicaRel
 
 Built 2026-12-12 (cloud, miniredis, race detector; [run](HistoryTest/runs/2026-12-12_132714Z_gateway_3ec0670/RUN.md), 81 passed / 0 failed; whole module [run](HistoryTest/runs/2026-12-12_132751Z_gateway_3ec0670/RUN.md), 10 of 10 packages): `shared_node_sessions_test.go` (a round-robin proxy in front of two node ports: hello on A, auth on B forwarded to A, heartbeats alternating, chat on both replicas; no session token in any Redis key or value; a stopped holder gives 401 instead of a forward; forged, misdirected, stale, off-list and replayed forwarded calls never run; config), `shared_attached_vram_test.go` (with the switch, two replicas plus a third reservation cannot over-commit an 8 GiB GPU; without it they can), `shared_relay_trace_test.go` (relay.serve and node.generate join the caller's trace; nothing recorded on the home replica with the switch off; no prompt or answer in the export). Multi-host checks (real Redis 7, two machines, a real load balancer) are listed for the PC pass: PC-RS-1..3 in [PARTIAL-ROW-CLOSURE-2026-12-12-B.md](docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md).
 
-Still to write for option C step 2:
+Built 2026-12-12 for option C step 2 (`shared_node_failover_test.go`, two replicas on miniredis behind a switchable proxy; Go node `event_seq_test.go`): session takeover after the holder stops, with the node's own token and no token in Redis; a relayed chat (streamed and not) survives the crash of the node's replica, with the first event sent again after the crash and dropped as a copy; forged and other-peer queued commands never reach the node; an event for another node's job is not passed on; a tampered session record is not taken over (401); a holder silent for three refreshes counts as stopped, one late refresh does not; a replica back from such a silence drops the sessions taken from it; numbered copies are dropped on a single gateway too; config. Runs: [race run](HistoryTest/runs/2026-12-12_135948Z_gateway_17b20d2/RUN.md) (18 passed, 0 failed, 1 skipped: the real-Redis test), [gateway module](HistoryTest/runs/2026-12-12_140034Z_gateway_17b20d2/RUN.md), [Go node module](HistoryTest/runs/2026-12-12_140326Z_node-go_17b20d2/RUN.md). Multi-host check: PC-RS-4.
+
+Earlier test plan for option C step 2 (covered above where built; the rest is PC-RS-4):
 
 * Two replicas, one Redis: hello on A and auth on B; heartbeat alternating A/B; user request on B for a node polling A; events on A for a request on B.
 * Approve on A, route on B; revoke on B, dispatch refused on A within one sync interval.
@@ -27865,10 +27954,13 @@ no vulnerabilities (2026-11-17).
 
 * **A home can sign in anyone it likes**, whether pinned by hand or announced by a hub you joined, so pin only services
   you trust and join only hubs you trust. An operator's pin for an issuer always wins over the hub's announcement.
-* **Revocation is pushed only inside a hub** (A2b, section 9), and only for whole-account events: disable, delete and
-  password change. Ending one app session at the home does not revoke tokens already issued from it; they run out within
-  5 minutes. A gateway that uses pinned homes and no hub still has no live revocation. An operator can always delete the
-  `acct u_…` key at once; the next token makes a fresh key.
+* **Revocation reaches a gateway through its hub (section 9) or its own feed (section 10)**, within one heartbeat (5 s)
+  or one poll (`GATEWAY_ACCOUNTS_FEED_POLL_SEC`, 30 s by default). A pinned home without a hub and without
+  `GATEWAY_ACCOUNTS_FEED_KEY` still has no live revocation; tokens then run out within 5 minutes. An operator can always
+  delete the `acct u_…` key at once; the next token makes a fresh key.
+* **A stale feed refuses sign-ins** (503 `accounts_unavailable`) after `GATEWAY_ACCOUNTS_FEED_MAX_STALE_SEC` (600 s)
+  without a good answer from the home. That is the fail-closed choice; `0` keeps accepting tokens while the home is down
+  and accepts the risk that a revocation in that window is missed.
 * **Changing `GATEWAY_ACCOUNTS_KEY`** gives every account a new key. Usage and projects stay with the old keys, which
   the operator can delete.
 * **One signing key per home** in this phase; when a home rotates its key, update `GATEWAY_ACCOUNTS_HOMES`.
@@ -27963,6 +28055,77 @@ On each member: `GATEWAY_ID=<unique id>`, `GATEWAY_ACCOUNTS_ACCEPT=on` and `GATE
 member at the hub; its id appears as `accounts_audience` in `GET /v1/admin/federation/members`, and
 `GET /v1/admin/federation/hub` shows `accounts.last_sync`. `scripts/hub_accounts_e2e.py`
 ([command](docs/commands/hub-accounts-e2e.md)) runs all three on one machine.
+
+### 10. PRC-B-39: one ended session, and revocations without a hub
+
+Two gaps closed on 2026-12-12 (P2P-AI roadmap PRC-B-39):
+
+1. **Signing out one app revokes that app's tokens only.** Gateway tokens now carry a pairwise session id
+   `sid` = `s_` + 26 base32 characters of HMAC-SHA-256(pairwise key, session id, gateway id), so two gateways cannot
+   link the same session and no real session id leaves the service. Every way a session ends (sign-out, the person
+   ending it on the account page, refresh-token reuse detection, the per-account session cap) records a session
+   revocation. Gateways refuse tokens of that `(sub, sid)` issued at or before that time; the account's other sessions
+   keep working. Whole-account revocations (disable, delete, password change) work as before.
+2. **A gateway that pins its home without a hub gets revocations too.** The account service offers
+   `GET /v1/revocations?since=<unix>` to gateways that hold a feed key; the gateway polls it.
+
+```mermaid
+sequenceDiagram
+  participant G as Gateway (GATEWAY_ID = gw-x, pinned home)
+  participant A as Account service
+  loop every GATEWAY_ACCOUNTS_FEED_POLL_SEC (30 s)
+    G->>A: GET /v1/revocations?since=t  (Bearer: gw-x feed key)
+    A-->>G: {now, aud: gw-x, revocations: [{sub, sid?, at}], more}
+    G->>G: apply; remember last good answer
+  end
+  Note over G: no good answer for MAX_STALE_SEC: refuse this home's tokens (503)
+```
+
+Inside a hub, session revocations travel in a separate hub-signed command `fed_acct_sessions`
+(`{issuer, revoked: [{sub, sid, at}]}`), so members that do not know it yet refuse only that command and keep
+taking `fed_accounts`.
+
+| Threat (STRIDE) | Control | Reference |
+|---|---|---|
+| A signed-out device's token keeps working (Elevation) | Session revocation per pairwise `sid`, carried by hub or feed | NIST AC-12, IA-11, ASVS V3.3 |
+| Linking one person's sessions across gateways (Information disclosure) | `sid` and `sub` are pairwise per gateway; the feed answers only the key's own gateway | CWE-359, NIST AC-4 |
+| A feed key is guessed or reused (Spoofing) | One 32+ character key per gateway; the service stores only SHA-256 digests in a 0600 file, compares every entry in constant time, rate limits failures (`feed_refused` audit); the key differs from the admin, hub, accounts and enroll keys | CWE-208, CWE-256, CWE-307, CWE-321, NIST SP 800-57 |
+| The home is cut off so revocations stop (Denial of service used as bypass) | Fail closed: tokens of a pinned home whose feed has had no good answer for `GATEWAY_ACCOUNTS_FEED_MAX_STALE_SEC` are refused with 503 | CWE-636, NIST SI-17 |
+| A hostile home or hub answer (Tampering) | Feed over https (loopback http for development), TLS 1.2+, no redirects, 10 s timeout, 4 MiB cap, at most 16 pages a poll; only own-audience entries with valid `u_`/`s_` ids and times within the last day; `fed_acct_sessions` exactly `{issuer, revoked}`, issuer must be an accepted home, at most 256 entries of exactly `{sub, sid, at}` | CWE-20, CWE-345, CWE-400, CWE-601, CWE-770 |
+
+**How to use it.** On the account service, for each gateway make a 32+ character key, and write its SHA-256 to an
+owner-only file:
+
+```bash
+set -euo pipefail
+key="$(openssl rand -base64 48 | tr -d '\n')"           # give this to the gateway operator over a safe channel
+printf '%s %s\n' gw-x "$(printf '%s' "$key" | sha256sum | cut -d' ' -f1)" >> /etc/p2p-accounts/feed-keys
+chmod 600 /etc/p2p-accounts/feed-keys
+# start the service with ACCOUNTS_GATEWAY_FEED_KEYS_FILE=/etc/p2p-accounts/feed-keys
+```
+
+On the gateway (`GATEWAY_ID=gw-x`, its home in `GATEWAY_ACCOUNTS_HOMES`):
+
+```dotenv
+GATEWAY_ACCOUNTS_FEED_KEY_FILE=/run/secrets/accounts_feed_key   # the key itself
+GATEWAY_ACCOUNTS_FEED_POLL_SEC=30          # 5..600
+GATEWAY_ACCOUNTS_FEED_MAX_STALE_SEC=600    # 60..86400, or 0 = never refuse for staleness
+```
+
+`GET /v1/admin/accounts/feed` (admin key) shows per home the last good sync, the last error and how many revocations
+were applied.
+
+| Symptom | Cause and fix |
+|---|---|
+| 503 `accounts_unavailable` with a valid token | The feed has had no good answer for the stale limit; see `/v1/admin/accounts/feed` `last_error` |
+| `last_error: account service answered 401` | The key's digest is missing from `ACCOUNTS_GATEWAY_FEED_KEYS_FILE`, or listed under another gateway id |
+| Start-up: `GATEWAY_ACCOUNTS_FEED_KEY needs ...` | The feed needs `GATEWAY_ACCOUNTS_ACCEPT=on`, at least one pinned home, a 32+ character key different from the other keys |
+| Account service start-up: `a feed key must differ from the admin and hub keys` | Use a new key for each gateway |
+
+Test evidence: [full gateway module, first run failed one stale test expectation](HistoryTest/runs/2026-12-12_133847Z_gateway_c6873cf/RUN.md),
+[pass after the fix](HistoryTest/runs/2026-12-12_134201Z_gateway_7497182/RUN.md),
+[race detector](HistoryTest/runs/2026-12-12_134438Z_gateway-race_7497182/RUN.md). Tests:
+`internal/accounts/session_revoke_test.go`, `internal/gateway/accounts_feed_test.go`.
 
 
 <!-- source: docs/features/git-commit-tool.md -->
@@ -51762,7 +51925,10 @@ same change.
 
 Purpose: builds `cmd/p2p-accounts` and starts it on loopback, then walks the whole sign-in path a desktop app uses:
 the sign-in page, the CSRF form, the PKCE code, the token exchange, the account API, a gateway token, refresh rotation
-and replay, the file modes, the audit log, a restart, and disable. Development check only; it is not shipped.
+and replay, the file modes, the audit log, a restart, and disable. Since 2026-12-12 it also starts the service a third
+time with email verification on (`ACCOUNTS_MAIL_DIR` in the temporary folder) and checks the start-up refusal without a
+transport, the mail folder and file modes, the mailed link (GET changes nothing, foreign Origin refused, POST confirms
+once) and that the audit log never holds the link token. Development check only; it is not shipped.
 
 ```sh
 python3 scripts/account_service_smoke.py
@@ -56080,7 +56246,13 @@ reverse proxy or use a port above 1024. Do not run it as root.
 | `ACCOUNTS_WEB_CLIENTS` | list | empty | `id=https://host/path,...`; id is 3-64 of `a-z0-9-`; `http://127.0.0.1:<port>/...` or `http://[::1]:<port>/...` also allowed (**INSECURE — DEV ONLY**, 2026-11-22) | no | Web apps allowed to sign people in, each with one exact redirect (no query, fragment or user info). Built-in ids cannot be reused. The website's "Sign in with a P2P-AI account" is one ([features/web-account-sign-in.md](docs/features/web-account-sign-in.md)). Loopback http needs an explicit port; `localhost` and other addresses stay refused |
 | `ACCOUNTS_TRUST_PROXY` | on/off | `off` | `on`, `off` | no | Take the client IP from the last `X-Forwarded-For` hop. Turn it on only behind exactly one reverse proxy you run. Otherwise clients can fake their IP and get around the per-IP limits |
 | `ACCOUNTS_HUB_KEY_FILE` | path | none (hub API off) | 0600 file with a key of 32+ characters, not the admin key | with `ACCOUNTS_AUDIENCES=hub` | ADR-030 A2b: turns on `/v1/hub/*` for the federation hub beside the service (list its gateways, read revocations). Put the same key in the hub's `GATEWAY_FEDERATION_HUB_ACCOUNTS_KEY_FILE`. The key can do nothing else (least privilege, NIST AC-6) |
+| `ACCOUNTS_GATEWAY_FEED_KEYS_FILE` | path | none (feed off) | owner-only (0600) file, lines `<gateway id> <64 hex SHA-256 of its feed key>`, at most 1,024, `#` comments; each digest must differ from the admin and hub keys' | no | PRC-B-39: turns on `GET /v1/revocations?since=` for gateways that pin this service without a hub. Each key reads only its own gateway's pairwise revocations (account and session ends) and nothing else (NIST AC-6). Only digests are stored (CWE-256); wrong keys are rate limited and audited as `feed_refused`. See [gateway-universal-accounts.md](docs/features/gateway-universal-accounts.md) section 10 |
 | `ACCOUNTS_AUDIENCES` | enum | `any` | `any`, `hub` | no | `hub`: gateway tokens only for the gateways the hub last listed, and none until the hub's first list after a restart (fail closed). `any`: any well-formed gateway id. Recommended: `hub` beside a hub |
+| `ACCOUNTS_EMAIL_VERIFY` | enum | `off` | `off`, `on`, `require` | no | Email verification ([account-service.md](docs/features/account-service.md), "Email verification"). `on`: links are mailed at sign-up and on request. `require`: also the `operate` and `contribute` scopes need a confirmed address. `on`/`require` need one transport and `ACCOUNTS_MAIL_FROM`; any mail setting while `off` stops start-up |
+| `ACCOUNTS_MAIL_DIR` | path | none | owner-only folder (created 0700) | one of this or `ACCOUNTS_SMTP_ADDR` | Write each mail as a 0600 `.eml` file here (a local mail system's pickup folder, or development). The files contain live links: protect the folder |
+| `ACCOUNTS_SMTP_ADDR` | host:port | none | port 1-65535 | one of this or `ACCOUNTS_MAIL_DIR` | Mail relay. Port 465 uses implicit TLS; any other port must offer STARTTLS (TLS 1.2+, certificate checked) unless the host is loopback |
+| `ACCOUNTS_SMTP_USER`, `ACCOUNTS_SMTP_PASSWORD_FILE` | string, path | none | set both or neither; the file 0600, at most 512 bytes | no | SMTP login, sent only over TLS (or to a loopback relay). Never put the password in the environment (CWE-256) |
+| `ACCOUNTS_MAIL_FROM` | address | none | one plain address, no display name | with `ACCOUNTS_EMAIL_VERIFY` on/require | Sender address of the mails |
 
 The access-token lifetime is fixed at 5 minutes by ADR-030 and is not a setting.
 
@@ -66083,6 +66255,9 @@ curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --res
 | `GATEWAY_ORCH_SWARM_COUNT` | string | `members` | `members`, `head` | no | Dev-Orchestrator only (added 2026-12-07, ADR-039 M6): `members` = every swarm member is a slot or owner node holding a swarm place and named in a signed grant; `head` also allows grantless head-only runs, where one hub node is head and its NEXUS runtime finds the stages by its own peering. `head` on a plain gateway or any other value stops the start | `head` sends public-trust prompts' activations to stage peers the hub did not name or measure; it is used only for requests whose required trust is public and only on nodes whose runtime owner turned on `grants.own_peering` (logged at start). Keep `members` unless you accept that (NIST AC-4, CWE-269) |
 | `GATEWAY_ACCOUNTS_ACCEPT` | enum | `off` | `off`, `on` | no | Go gateway, ADR-030 phase A2a ([features/gateway-universal-accounts.md](docs/features/gateway-universal-accounts.md)): accept universal account sign-ins. `on` needs the two keys below and a unique, non-default `GATEWAY_ID` (tokens name the gateway by id). Off by default (NIST CM-7). |
 | `GATEWAY_ACCOUNTS_HOMES` | list | empty | 1-8 `https://host[/path]\|<key>` entries, commas; `http://` only for a loopback home (INSECURE — DEV ONLY) | with `ACCEPT=on`, unless this gateway is a federation member (the hub announces its home, A2b) or a hub with `FEDERATION_HUB_ACCOUNTS_HOME` | Account services to trust, each pinned to its Ed25519 public key (the `x` value of its `/v1/keys`). Pin only services you trust: a home can sign anyone in here (CWE-345). |
+| `GATEWAY_ACCOUNTS_FEED_KEY` (or `_FILE`) | secret | empty (feed off) | 32+ characters, different from the admin, accounts, enroll and hub accounts keys | no | PRC-B-39 ([features/gateway-universal-accounts.md](docs/features/gateway-universal-accounts.md) section 10): poll `GET /v1/revocations` at each pinned home so signed-out sessions and disabled accounts are refused without a hub. Needs `ACCEPT=on` and a pinned home. Keep it in a secret file, never in the compose file (CWE-798). |
+| `GATEWAY_ACCOUNTS_FEED_POLL_SEC` | int | `30` | 5-600 | no | How often the feed is polled; lower = faster revocation, more requests. |
+| `GATEWAY_ACCOUNTS_FEED_MAX_STALE_SEC` | int | `600` | 0, or 60-86400 | no | Refuse a pinned home's tokens (503) after this long without a good feed answer (fail closed, CWE-636). `0` never refuses for staleness: accepted risk that a revocation is missed while the home is down. Secure value: keep the default. |
 | `GATEWAY_ACCOUNTS_KEY` | **secret** | none | 32+ characters, not the admin key or enrollment token | with `ACCEPT=on` | Turns each account into its own user key on this gateway (HMAC-SHA-256). Keep it the same across restarts and replicas; changing it gives every account a new, empty key (usage and projects stay with the old one). Use `GATEWAY_ACCOUNTS_KEY_FILE`. |
 | `GATEWAY_FEDERATION_HUB_ACCOUNTS_HOME` | string | empty | one `https://host[/path]\|<key>`; `http://` only on loopback (INSECURE — DEV ONLY) | no | Go gateway hub only, ADR-030 A2b ([features/gateway-universal-accounts.md](docs/features/gateway-universal-accounts.md) section 9): the account service beside this hub. The hub announces it to approved members in a signed command, lists their ids there every 5 s, and passes on revocations. Needs `GATEWAY_FEDERATION_HUB=on` and the key below. |
 | `GATEWAY_FEDERATION_HUB_ACCOUNTS_KEY` | **secret** | none | 32+ characters, different from the admin key, enrollment token and `GATEWAY_ACCOUNTS_KEY` | with the home | The account service's `ACCOUNTS_HUB_KEY`. It can only list gateways and read revocations there. Use `GATEWAY_FEDERATION_HUB_ACCOUNTS_KEY_FILE`; never logged or shown. |
@@ -72758,10 +72933,10 @@ The seed is the node's signing secret, so every node handles the file the same w
 | Step | Request | Response |
 |---|---|---|
 | 1 | `POST /v1/node/hello` `{protocol_version:1, protocol_min?, protocol_max?, identity:{peer_id, public_key_hex, key_algorithm:"ed25519"}, client_nonce_hex(32B)}` | `{gateway_id, server_nonce_hex(32B), protocol_version}` |
-| 2 | `POST /v1/node/auth` `{peer_id, signature_hex}` | `{session_token}` |
+| 2 | `POST /v1/node/auth` `{peer_id, signature_hex}` | `{session_token, features?:[...]}` |
 | 3 | `POST /v1/node/capabilities` `Capabilities` | `{}` |
 | 4 | `POST /v1/node/heartbeat` `{status: WorkerStatus, wait_ms?}` | `{commands:[SignedEnvelope…], held?}` |
-| 5 | `POST /v1/node/events` `{job_id, event}` | `{}` |
+| 5 | `POST /v1/node/events` `{job_id, event, seq?}` | `{}` |
 | 6 | `POST /v1/node/command_result` `{command_id, ok, error?:{code,message}, capabilities?}` | `{}` |
 
 Steps 3-6 send `Authorization: Bearer <session_token>`. HTTP 401 ⇒ node re-runs steps 1-3. Failures ⇒ exponential backoff
@@ -73149,6 +73324,14 @@ read-only loops; bad values refuse the config) checks every model tool call with
 (`write_file`, `run_tests` are `write`, the rest `readonly`). A call that needs approval is refused (`guard_approval_required`,
 nobody approves an unattended loop); refusals come back to the model as `{"error":"guard_<code>"}`; each decision is
 logged with its sequence number, verdict and chain hash ([agent guardrail](docs/features/agent-guardrail.md)).
+
+**Numbered events** (`event_seq_v1`, optional; added 2026-12-12, Go gateway and Go node, PRC-B-01a). A gateway that lists
+`"event_seq_v1"` in the auth answer's `features` drops a job event whose `seq` it already saw for that job. A node that
+sees the feature numbers every event of a job, starting at 1 (`seq`, a whole number next to `job_id`), and may send an
+event again, with the same number, after a network error, a 429 or a 5xx answer (the Go node waits 0.5, 1, 2 and 4 s,
+terminal events included). This lets a gateway replica take over a stopped replica's session mid-job without a copy
+being counted twice. A node must not send copies to a gateway that did not list the feature (it would count them, and the
+job's `result_sha256` check would fail). Unknown `features` entries are ignored.
 
 #### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, reasoning?, result_gzip_b64?, result_sha256?,
@@ -89521,10 +89704,11 @@ No code was built in this pass and no tests were run; nothing here is new test e
 #### Replicas phase 2 (Redis replica relay) (MASTER-TODO line 91)
 
 - [x] PRC-B-01 (BUILD) Move every attached-node session and command queue into Redis (design option C); the relay covers any-replica-serves-any-node today, option C is a larger redesign and optional. Built 2026-12-12 as option C step 1: `GATEWAY_NODE_SESSIONS=shared` records pending hellos and sessions (token digests only) in Redis and forwards any node call to the replica holding its session, so any replica serves any node call and the node port needs no source-IP affinity ([gateway-replicas.md](docs/features/gateway-replicas.md) section 3.2); [race run](HistoryTest/runs/2026-12-12_132714Z_gateway_3ec0670/RUN.md) 81/0, [module run](HistoryTest/runs/2026-12-12_132751Z_gateway_3ec0670/RUN.md) 10/10 packages. The command queue itself stays on the holder (reachable from every replica); moving it is PRC-B-01a.
-- [ ] PRC-B-01a (BUILD, optional) Option C step 2: command queues and job events in Redis, so a holder's crash keeps in-flight jobs (today they fail and the node signs in again elsewhere within about 10 s).
+- [x] PRC-B-01a (BUILD, optional) Option C step 2: command queues and job events in Redis, so a holder's crash keeps in-flight jobs (today they fail and the node signs in again elsewhere within about 10 s). Built 2026-12-12: `GATEWAY_NODE_SESSIONS=failover` (session takeover from sealed records, home-less relayed chat jobs through `P:nsess:cmdq`/`P:nsess:jev`, numbered node events `event_seq_v1`; [gateway-replicas.md](docs/features/gateway-replicas.md) section 3.5, `shared_node_failover.go`, NODE-SPEC section 3); [race run](HistoryTest/runs/2026-12-12_135948Z_gateway_17b20d2/RUN.md) 18/0, [gateway module](HistoryTest/runs/2026-12-12_140034Z_gateway_17b20d2/RUN.md), [Go node module](HistoryTest/runs/2026-12-12_140326Z_node-go_17b20d2/RUN.md). Live run: PC-RS-4.
 - [ ] PC-RS-1 (PC) Two hosts (or two containers on the PC) with one real Redis 7 over TLS and one shared NFS/SMB volume, `GATEWAY_UPLOAD_SHARED=on`: upload parts alternating replicas through a load balancer, complete on one, download on the other; stop one replica mid-part and check the lease expiry.
 - [ ] PC-RS-2 (PC) Two replicas with `GATEWAY_REPLICA_RELAY` + `GATEWAY_NODE_SESSIONS=shared` behind a real round-robin L4/L7 load balancer on the node port (no affinity), one real node (Go node + Ollama): chat on both replicas, no re-auth loop in the node log; kill the holder, the node re-attaches on the other replica within about 10 s.
 - [ ] PC-RS-3 (PC) Same setup with `GATEWAY_RELAY_SHARED_VRAM=on` and `GATEWAY_RELAY_TRACE_JOIN=on` + Jaeger: concurrent long-context requests on both replicas never over-commit the node's GPU; one trace shows relay.serve and node.generate under the caller's node.attempt.
+- [ ] PC-RS-4 (PC) Two replicas with `GATEWAY_NODE_SESSIONS=failover`, real Redis 7 over TLS, a real load balancer on the node port, one real Go node + Ollama: start a long streamed chat on replica B while the node's session is on A, kill A (`kill -9`) mid-answer; the answer on B completes with the full text, the node log shows no new sign-in, B logs `took over peer`; repeat with a non-streamed chat.
 
 #### Manual test procedure (MASTER-TODO line 103)
 
@@ -89661,7 +89845,7 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 #### Universal accounts (MASTER-TODO line 291)
 
-- [ ] PRC-B-39 (BUILD) A3 IDE and TandemForge sign-in; one session's end revoking its tokens; push revocation for pinned-home gateways outside a hub. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+- [x] PRC-B-39 (BUILD) A3 IDE and TandemForge sign-in; one session's end revoking its tokens; push revocation for pinned-home gateways outside a hub. (Owner 2026-12-12: separate thread "contributor accounts with MFA".) Done 2026-12-12: IDE sign-in was already built (P2P-AI-IDE `docs/features/account-sign-in.md`, 2026-11-23) and TandemForge sign-in too (TandemForge `docs/p2p-ai-account-sign-in.md`, commit ad791d8); session-end revocation and the pinned-home revocation feed built ([gateway-universal-accounts.md](docs/features/gateway-universal-accounts.md) section 10; evidence `HistoryTest/runs/2026-12-12_134201Z_gateway_7497182`).
 
 #### Master gateway (MASTER-TODO line 293)
 
@@ -89714,7 +89898,7 @@ All 11 checklist rows stay 🟡: each row is a requirement before public launch 
 
 - [ ] PRC-B-49 (OWNER) Build: Clean independent CI machine: turn Actions back on (see PRC-B-02); until then builds are checked by hand.
 - [ ] PRC-B-50 (PC) Tests: Full 24 h soak on a stable host; any test across two machines or a WAN.
-- [ ] PRC-B-51 (BUILD) AuthN/Z: Apps signing in through universal accounts (A3 remainder, see PRC-B-39). (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+- [x] PRC-B-51 (BUILD) AuthN/Z: Apps signing in through universal accounts (A3 remainder, see PRC-B-39). (Owner 2026-12-12: separate thread "contributor accounts with MFA".) Done 2026-12-12: every app signs in through universal accounts (website, desktop, IDE, TandemForge; see PRC-B-39); nothing left to build.
 - [x] PRC-B-52 (BUILD) Limits: Gateway does not yet know a node's own job and rate limits.
   Built 2026-12-12: attached nodes already sent `limits` in capabilities; added the HTTP register/heartbeat fields. Files: gateway `internal/gateway/node_enrol.go`, `node_enrol_test.go`, small edits in `server.go`; NODE-SPEC 7.1. `go test -run "NegotiateNode|RegisterNegotiates|EffectiveCap|JobLimit|Attach" ./internal/gateway` PASS. Not carried across Redis replicas for HTTP-registered nodes.
 - [ ] PRC-B-53 (PC) Transport: Run with real certificates over a WAN (two-host stages 2 and 3); C++ node on Windows has no native TLS (sidecar only).
