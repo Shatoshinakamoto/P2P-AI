@@ -24,9 +24,11 @@
 package gateway
 
 import (
+	"archive/zip"
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"strings"
 	"unicode"
@@ -135,4 +137,41 @@ func (g *Gateway) registerJobOutputs(owner, jobID, projectID, peerID, modelID st
 			"sha256": rec.SHA256, "download_url": "/v1/artifacts/" + rec.ID + "/download"})
 	}
 	return res, nil
+}
+
+// runOutputsFromZip turns the members of a sandbox run's verified archive (runZipListing has already
+// checked names, sizes and digests) into job outputs, so each collected file becomes its own artifact.
+//
+// A member path "out/a.txt" becomes the single plain name "out__a.txt". If two members would get the same
+// flattened name (for example "a/b" and "a__b"), the later one gets a "collision/" name, which
+// registerJobOutputs then skips as invalid_name, so one output can never overwrite or alias another
+// (CWE-73). Members are read with a limit of their listed size plus one byte (CWE-409).
+func runOutputsFromZip(zipBytes []byte) []JobOutput {
+	zr, err := zip.NewReader(bytes.NewReader(zipBytes), int64(len(zipBytes)))
+	if err != nil {
+		return nil
+	}
+	seen := map[string]bool{}
+	var outs []JobOutput
+	for _, zf := range zr.File {
+		if !zf.Mode().IsRegular() || zf.UncompressedSize64 > uint64(runMaxUnzipBytes) {
+			continue
+		}
+		rc, err := zf.Open()
+		if err != nil {
+			continue
+		}
+		data, err := io.ReadAll(io.LimitReader(rc, int64(zf.UncompressedSize64)+1))
+		_ = rc.Close()
+		if err != nil || uint64(len(data)) != zf.UncompressedSize64 {
+			continue
+		}
+		name := strings.ReplaceAll(zf.Name, "/", "__")
+		if seen[name] {
+			name = "collision/" + zf.Name // contains a separator, so never plain: skipped as invalid_name
+		}
+		seen[name] = true
+		outs = append(outs, JobOutput{Name: name, Data: data})
+	}
+	return outs
 }

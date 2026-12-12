@@ -51,8 +51,8 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Artifact registry and exports (MASTER-TODO line 144)
 
-- [ ] PRC-B-11 (BUILD) Slice D: jobs that produce artifacts.
-  Progress 2026-12-12 (helper only, no job type calls it yet, so the row stays open): `internal/gateway/job_artifacts.go` (+ `job_artifacts_test.go`), [features/job-artifacts.md](../features/job-artifacts.md). `go test ./...` in P2P-AI-Gateways/Go PASS (oversize, hostile names, project ACL, cross-tenant). Run 130916Z is marked invalid (uncommitted code); see the batch-3 gateway run.
+- [x] PRC-B-11 (BUILD) Slice D: jobs that produce artifacts.
+  Built 2026-12-12: `internal/gateway/runs.go` (POST /v1/runs registers each collected file via `registerJobOutputs`; answer carries `outputs` with id, sha256, bytes, download_url), `job_artifacts.go` (`runOutputsFromZip`), tests `runs_test.go` (`TestRunsOutputsAsArtifacts`, `TestRunOutputsFromZipRefusals`: fake node, download, other tenant, oversize, hostile names, type), [features/job-artifacts.md](../features/job-artifacts.md). `go test ./...` in P2P-AI-Gateways/Go PASS.
 - [ ] PRC-B-12 (PC) Real-gateway check of the web Results download button.
 
 ### Text extraction, search, retention (MASTER-TODO line 149)

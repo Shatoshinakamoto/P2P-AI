@@ -25,14 +25,20 @@ quarantine/scan) -> job record fragment. Listing: `GET /v1/jobs/{id}/files`.
 | Information leak | Skip reasons are fixed codes (`invalid_name`, `too_large`, `type_not_allowed`, `quota_exceeded`, `artifact_limit`) | CWE-209 |
 
 ## 4. How to use it
-Gateway code only (no new route): `res, err := g.registerJobOutputs(keyID, jobID, projectID, peerID, modelID, outs)`;
+Wired 2026-12-12 into `POST /v1/runs` (sandbox runs, `runs.go`): after the archive is verified, each collected file
+becomes its own artifact (`runOutputsFromZip`; name `out/a.txt` -> `out__a.txt`, flattened-name collisions skipped as
+`invalid_name`) and the run answer carries `outputs` (`artifacts` with `id`, `filename`, `bytes`, `sha256`,
+`download_url`, and `artifacts_skipped`). The run's own zip artifact is unchanged. Runs are synchronous, so the answer
+is the job record; `GET /v1/jobs/{run id}/files` lists the artifacts and `GET /v1/artifacts/{id}/download` serves them
+to the owner key only. Other gateway code: `res, err := g.registerJobOutputs(keyID, jobID, projectID, peerID, modelID, outs)`;
 put `res.Map()` into the job record. Clients read `GET /v1/jobs/{id}/files` or `GET /v1/artifacts/{id}/download`.
 
 ## 5. Dependencies
 Go standard library only; no new modules.
 
 ## 6. Limitations
-No new job type was wired in this change: existing jobs keep their own paths. Retention follows
+Only sandbox runs call the helper; media jobs, labs and agent runs keep their own single-output paths. Files in a run
+count against the owner quota twice (zip and members). Retention follows
 `GATEWAY_ARTIFACT_RETENTION_SEC`. A project id grants no project-wide visibility: artifacts stay owner-only.
 
 ## 7. Troubleshooting
@@ -40,4 +46,4 @@ No new job type was wired in this change: existing jobs keep their own paths. Re
 producer sent a path instead of a file name.
 
 ## 8. Test evidence
-`go test ./internal/gateway -run JobOutputs`; run folder in the roadmap B page.
+`go test ./internal/gateway -run "JobOutputs|RunsOutputs|RunOutputsFromZip"` (end-to-end: fake node, job record, download, other tenant, hostile/oversize/type refusals); run folder in the roadmap B page.

@@ -1,3 +1,8 @@
+## 2026-12-12 - Sandbox runs register each collected file as an artifact (PRC-B-11)
+
+### Added
+- `internal/gateway/runs.go` calls `registerJobOutputs` for every file of a run's verified archive (`runOutputsFromZip` in `job_artifacts.go`); the `POST /v1/runs` answer carries `outputs` (`artifacts` with id, sha256, bytes, download_url; `artifacts_skipped` with fixed codes). Downloads use `GET /v1/artifacts/{id}/download`. Tests: `TestRunsOutputsAsArtifacts`, `TestRunOutputsFromZipRefusals`. See [job artifacts](features/job-artifacts.md).
+
 ## 2026-12-12 - Gateway starts and supervises the head driver; plan-signed jobs routed (PRC-B-21, PRC-C-07)
 
 ### Added
