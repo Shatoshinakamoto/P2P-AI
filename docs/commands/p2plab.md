@@ -13,6 +13,7 @@ environment and runs it with no network. It is documented here so a reviewer can
 
 ```
 p2plab [scan | plan | catalog]
+p2plab replica --har FILE [--addr 127.0.0.1:0] [--origin HOST[:PORT]]... [--summary] [--max-wall-s N] [--max-mb N]
 ```
 
 Required privileges: **non-root**. The lab runner runs it as UID 10002 inside a container with `network_mode: none`,
@@ -25,9 +26,27 @@ Required privileges: **non-root**. The lab runner runs it as UID 10002 inside a 
 | `scan` | yes (used when no argument is given) | Profiles the target (languages, package manifests, infrastructure files, built binaries), decides every catalogue tool with a reason, runs the built-in RE2 rules and every selected external tool, redacts secrets and machine paths, writes the report, then (if a broker socket is set) a model-triage summary. The gateway's lab jobs always run this. |
 | `plan` | no | Profiles the target and prints the tool plan as JSON (`languages`, `ecosystems`, `iac`, `binaries`, and one `items[]` entry per catalogue tool with `run` and `reason`). Runs no tool and writes no file. For people and the IDE. |
 | `catalog` | no | Prints the embedded tool catalogue (JSON, [files/pentest-tools-catalog.md](../files/pentest-tools-catalog.md)). |
+| `replica` | no | (B5, 2026-12-12) Serves a recorded capture (HAR file) of the person's own web app on loopback, from memory, so dynamic lab tools have a target without running the app; `--summary` prints the covered endpoints and exits. Flags below; [features/recorded-capture-replica.md](../features/recorded-capture-replica.md). |
 
-Any other argument exits 1 (`unknown mode`). There are no flags; everything else is configured by the environment
-the lab runner sets. The catalogue is validated before any mode runs; an invalid catalogue exits 1 (fail closed).
+Any other argument exits 1 (`unknown mode`). `scan`, `plan` and `catalog` take no flags; everything else is configured
+by the environment the lab runner sets. The catalogue is validated before any mode runs; an invalid catalogue exits 1 (fail closed).
+
+### `p2plab replica` flags
+
+| Flag | Type | Default | Allowed | What it does | Security |
+|---|---|---|---|---|---|
+| `--har` | path | (required) | a regular file | The HAR 1.2 file (browser "Save all as HAR with content"). | Must not be a link (CWE-59); size-capped before parsing. Request headers and cookies in it are never read into memory. |
+| `--addr` | host:port | `127.0.0.1:0` | loopback IP literal or `localhost`; port 0 = any free port | Where to listen. | Anything that is not loopback is refused before the file is read (exit 2, CWE-1327). |
+| `--origin` | host or host:port, repeatable | the host of the first HTML page, else the most frequent host | at most 8; no scheme, path or user info | Which recorded site(s) to replay. Every other site in the capture (CDNs, analytics, sign-in providers) is dropped. | The lab never impersonates third-party sites (CWE-346). |
+| `--summary` | flag | off | | Print `{origins, entries, endpoints[], dropped, cookies_redacted}` as JSON and exit; no server. | Endpoints list method, path, statuses, content type and query parameter **names**, never values or bodies (CWE-200). |
+| `--max-wall-s` | int | 3600 | 1-86400 | Stop serving after this many seconds (also stops on SIGINT/SIGTERM). | Bounded lifetime (CWE-400). |
+| `--max-mb` | int | 64 | 1-256 | Refuse a larger HAR file. | CWE-400. |
+
+When serving, the first stdout line is JSON: `{"listening":"http://127.0.0.1:PORT","origins":[...],"entries":N}`.
+Exit codes: `0` served until the wall clock or a signal (or printed the summary); `1` the HAR could not be used
+(not a regular file, too large, not a HAR, no usable entry for the origin) or the address could not be bound;
+`2` bad flags (missing `--har`, non-loopback `--addr`, out-of-range numbers, a bad `--origin`, extra arguments).
+Messages on stderr are fixed text and never quote the capture (CWE-209).
 
 ## Environment (set by the lab runner, never by the job)
 
@@ -122,6 +141,12 @@ P2P_LAB_INFER_SOCKET=/run/p2p-lab-infer/infer.sock P2P_LAB_OUT=/work/out p2plab 
 # Reproduce a lab scan locally with no network (Linux), using the repo's rule pack and only cheap tools:
 P2P_LAB_OUT=$PWD/lab-out P2P_LAB_SEMGREP_RULES=$PWD/deploy/lab/semgrep-rules P2P_LAB_MAX_COST=low \
   unshare -rn p2plab scan && cat lab-out/report.md
+
+# What does a recorded capture of my app cover? (no server)
+p2plab replica --har ./my-app.har --summary | jq -r '.endpoints[] | "\(.method) \(.path) \(.statuses)"'
+
+# Serve it on a fixed loopback port for 10 minutes, only the app's own host:
+p2plab replica --har ./my-app.har --origin app.example:8443 --addr 127.0.0.1:18080 --max-wall-s 600
 ```
 
 ## Dependencies

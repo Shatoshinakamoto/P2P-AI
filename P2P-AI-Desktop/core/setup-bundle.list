@@ -686,6 +686,8 @@
 644 P2P-AI-Nodes/Go/cmd/p2pegress/socket.go
 644 P2P-AI-Nodes/Go/cmd/p2pegress/socket_test.go
 644 P2P-AI-Nodes/Go/cmd/p2plab/main.go
+644 P2P-AI-Nodes/Go/cmd/p2plab/replica.go
+644 P2P-AI-Nodes/Go/cmd/p2plab/replica_test.go
 644 P2P-AI-Nodes/Go/cmd/p2pnode/logjson.go
 644 P2P-AI-Nodes/Go/cmd/p2pnode/logjson_test.go
 644 P2P-AI-Nodes/Go/cmd/p2pnode/main.go
@@ -764,6 +766,9 @@
 644 P2P-AI-Nodes/Go/internal/lab/testdata/semgrep/good.js
 644 P2P-AI-Nodes/Go/internal/lab/testdata/semgrep/good.py
 644 P2P-AI-Nodes/Go/internal/lab/triage.go
+644 P2P-AI-Nodes/Go/internal/labreplica/har.go
+644 P2P-AI-Nodes/Go/internal/labreplica/labreplica_test.go
+644 P2P-AI-Nodes/Go/internal/labreplica/serve.go
 644 P2P-AI-Nodes/Go/internal/node/activity.go
 644 P2P-AI-Nodes/Go/internal/node/activity_test.go
 644 P2P-AI-Nodes/Go/internal/node/activity_vectors_test.go

@@ -9,6 +9,8 @@
 //	p2plab scan     -- profile the target, pick tools from the catalogue, run them, write the report (default)
 //	p2plab plan     -- profile the target and print the tool plan (what would run and why) as JSON; runs no tool
 //	p2plab catalog  -- print the embedded tool catalogue (internal/lab/catalog/pentest-tools.catalog.json)
+//	p2plab replica  -- serve a recorded capture (HAR) of the person's own web app on loopback, or --summary it
+//	                   (internal/labreplica, replica.go; B5)
 //
 // Environment (set by the lab runner, lab.go; never by the job):
 //
@@ -50,6 +52,10 @@ func main() {
 	mode := "scan"
 	if len(os.Args) > 1 {
 		mode = os.Args[1]
+	}
+	if mode == "replica" {
+		// The replica is its own small command with flags (replica.go); it never runs the scan.
+		os.Exit(runReplica(os.Args[2:], os.Stdout, os.Stderr))
 	}
 	if err := lab.Run(mode); err != nil {
 		fmt.Fprintln(os.Stderr, "p2plab:", err)

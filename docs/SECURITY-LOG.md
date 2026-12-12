@@ -1,3 +1,21 @@
+## 2026-12-12 — Recorded-capture replica (B5, part 1)
+- **Type:** hardening (a new feature built with its controls)
+- **CVE / CWE / advisory:** none. Controls address CWE-20, CWE-59, CWE-93, CWE-113, CWE-200, CWE-209, CWE-346,
+  CWE-400, CWE-502, CWE-522, CWE-532, CWE-770, CWE-918, CWE-1327.
+- **Severity:** not applicable (no vulnerability fixed); KEV listed: no.
+- **Affected:** `P2P-AI-Nodes/Go/internal/labreplica/` (new), `cmd/p2plab/replica.go` (new), `cmd/p2plab/main.go`
+  (dispatch), `scripts/lab_replica_e2e.py` and `scripts/lab_replica_e2e_browser.mjs` (new, test only).
+- **What changed:** a person's HAR recording can be served on loopback as a replica of their web app for lab tools.
+- **Why it is secure now:** credentials in the recording never reach memory (request headers and cookies are not
+  decoded) or the wire (`Set-Cookie` values redacted) (CWE-522, CWE-532). The listener is loopback-only, checked before
+  the file is read (CWE-1327). Only the chosen origin is replayed and cross-origin redirects are dropped (CWE-346).
+  Header names and values are validated against injection (CWE-113). Reads, entries, bodies and headers are capped,
+  JSON is decoded into fixed structs, and base64 is strict (CWE-400, CWE-502, CWE-20). The HAR must be a regular file
+  (CWE-59). The replica never forwards or fetches anything (CWE-918). Summaries carry parameter names only (CWE-200).
+- **Verification:** `go test ./internal/labreplica/ ./cmd/p2plab/` (unit + fuzz) and `scripts/lab_replica_e2e.py`
+  (a real browser records a live app, then the replay runs in a no-network namespace and the recorded random cookie
+  value appears nowhere). Runs: see the `labreplica` and `labreplica-e2e` rows in HistoryTest.
+
 ## 2026-12-12 — Coding agents page: gateway key and agent config files (B4)
 - **Type:** hardening (a new feature built with its controls)
 - **CVE / CWE / advisory:** none. Controls address CWE-20, CWE-73, CWE-78, CWE-88, CWE-79, CWE-287, CWE-295,

@@ -1,3 +1,24 @@
+## 2026-12-12 - Recorded-capture replica for the offline lab (B5, part 1)
+
+### Added
+- `internal/labreplica` and `p2plab replica`: a HAR recording of the person's own web app is served on loopback,
+  from memory, so dynamic lab tools have a target without running the app. It keeps one origin, matches exact
+  method, path, query and body, replays recorded sequences in order, and answers everything else with a fixed 404.
+  `--summary` lists the covered endpoints with parameter names only
+  ([features/recorded-capture-replica.md](features/recorded-capture-replica.md), [commands/p2plab.md](commands/p2plab.md)).
+- `scripts/lab_replica_e2e.py` (+ `lab_replica_e2e_browser.mjs`): Chromium records a live local app, then the
+  replica serves it inside `unshare -rn` and the same page renders with no network
+  ([commands/lab-replica-e2e.md](commands/lab-replica-e2e.md)).
+
+### Security
+- Request headers and cookies in the HAR are never read; `Set-Cookie` values become `REDACTED`; only allow-listed
+  response headers without CR/LF are replayed; other sites in the capture are never impersonated; loopback-only
+  listening is enforced before the file is read ([SECURITY-LOG](SECURITY-LOG.md)).
+
+### Not yet
+- The lab does not start the replica by itself, and dynamic catalogue tools are still `planned`. Both come with the
+  REA engine (B5b), after the ARTEX engine PR 720 merges.
+
 ## 2026-12-12 - Usage page, tokens-saved ledger and Coding agents page (B4)
 
 ### Added
