@@ -94,6 +94,7 @@ type Gateway struct {
 	acctHomes       []acctHome       // trusted account services (accounts_accept.go); empty unless GATEWAY_ACCOUNTS_ACCEPT=on
 	acct            acctLive         // the hub-announced home and revocations (accounts_accept.go, phase A2b)
 	rv              *reachRendezvous // /v1/reach/* (reach_rendezvous.go); nil unless GATEWAY_REACH_RENDEZVOUS=on
+	commons         *embodiedCommons // /v1/embodied/* (embodied_commons.go); nil unless GATEWAY_EMBODIED_COMMONS=on
 	toolShares      *shareStore      // /v1/tool-shares/* (tool_share.go); nil unless GATEWAY_TOOL_SHARES=on
 	shares          *settingsShares  // /v1/settings-shares/* (settings_shares.go); nil unless GATEWAY_SETTINGS_SHARES is open or keys
 	audit           auditLog         // admin changes and refused admin requests (admin_observe.go)
@@ -544,6 +545,18 @@ func New(cfg Config) *Gateway {
 		} else {
 			g.hub = h
 			log.Printf("federation hub on (hub_id=%s hub_public_key_hex=%s)", h.hubID, hex.EncodeToString(h.pub))
+		}
+	}
+	if cfg.Fabric.embodiedCommonsOn() {
+		// EMB-40..42 skill and atlas commons of the embodied network (embodied_commons.go).
+		c, err := newEmbodiedCommons(cfg.Fabric.EmbodiedCommonsDir, cfg.Fabric.EmbodiedWarnK)
+		if err != nil {
+			if g.initErr == nil {
+				g.initErr = fmt.Errorf("embodied commons (GATEWAY_EMBODIED_COMMONS_DIR): %w", err)
+			}
+		} else {
+			g.commons = c
+			log.Printf("embodied commons on (GATEWAY_EMBODIED_COMMONS=on)")
 		}
 	}
 	if cfg.Fabric.toolSharesOn() {
@@ -1373,6 +1386,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleExperience(w, r, ip)
 	case isSelfTrainRoute(p):
 		return g.handleSelfTrain(w, r, ip)
+	case isEmbodiedRoute(p):
+		return g.handleEmbodied(w, r, ip)
 	case isToolShareRoute(p):
 		return g.handleToolShares(w, r, ip)
 	case isMissionRoute(p):
