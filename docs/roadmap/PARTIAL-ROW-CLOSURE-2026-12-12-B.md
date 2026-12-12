@@ -14,7 +14,7 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Replicas phase 2 (Redis replica relay) (MASTER-TODO line 91)
 
-- [ ] PRC-B-01 (BUILD) Move every attached-node session and command queue into Redis (design option C); the relay covers any-replica-serves-any-node today, option C is a larger redesign and optional.
+- [ ] PRC-B-01 (BUILD) Move every attached-node session and command queue into Redis (design option C); the relay covers any-replica-serves-any-node today, option C is a larger redesign and optional. (Owner 2026-12-12: separate thread "Redis sessions + shared uploads".)
 
 ### Manual test procedure (MASTER-TODO line 103)
 
@@ -46,7 +46,7 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Upload sessions (MASTER-TODO line 143)
 
-- [ ] PRC-B-09 (BUILD) Shared blob storage so several gateway replicas serve the same upload sessions.
+- [ ] PRC-B-09 (BUILD) Shared blob storage so several gateway replicas serve the same upload sessions. (Owner 2026-12-12: separate thread "Redis sessions + shared uploads".)
 - [ ] PRC-B-10 (PC) Docker run of upload sessions on the PC.
 
 ### Artifact registry and exports (MASTER-TODO line 144)
@@ -69,7 +69,7 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### VRAM reservations, unload policy, idle TTL (MASTER-TODO line 182)
 
-- [ ] PRC-B-16 (BUILD) Reservations for attached nodes across replicas (follows the replica relay / option C).
+- [ ] PRC-B-16 (BUILD) Reservations for attached nodes across replicas (follows the replica relay / option C). (Owner 2026-12-12: separate thread "Redis sessions + shared uploads".)
 
 ### Structured JSON logs (MASTER-TODO line 197)
 
@@ -116,12 +116,12 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Malicious-output and Sybil defences (MASTER-TODO line 252)
 
-- [ ] PRC-B-31 (BUILD) Contributor web accounts with MFA bound to node keys.
-- [ ] PRC-B-32 (BUILD) Shared contribution ledger for replicas.
+- [ ] PRC-B-31 (BUILD) Contributor web accounts with MFA bound to node keys. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+- [ ] PRC-B-32 (BUILD) Shared contribution ledger for replicas. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
 
 ### Reputation, quotas, accounting (MASTER-TODO line 253)
 
-- [ ] PRC-B-33 (BUILD) Contributor's combined score (needs contributor accounts). Note: the ledger and credits (9c) are built per `features/contributor-credits.md` and the row above; the 'Open' text in this row is stale.
+- [ ] PRC-B-33 (BUILD) Contributor's combined score (needs contributor accounts). Note: the ledger and credits (9c) are built per `features/contributor-credits.md` and the row above; the 'Open' text in this row is stale. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
 
 ### Abuse policy and consent (MASTER-TODO line 254)
 
@@ -135,11 +135,11 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### NAT traversal (MASTER-TODO line 288)
 
-- [ ] PRC-B-38 (BUILD) Reach settings switch and relay operator stats (with the native agent), TURN and mDNS, the native agent.
+- [ ] PRC-B-38 (BUILD) Reach settings switch and relay operator stats (with the native agent), TURN and mDNS, the native agent. (Owner 2026-12-12: separate thread "relay servers + LAN discovery".)
 
 ### Universal accounts (MASTER-TODO line 291)
 
-- [ ] PRC-B-39 (BUILD) A3 IDE and TandemForge sign-in; one session's end revoking its tokens; push revocation for pinned-home gateways outside a hub.
+- [ ] PRC-B-39 (BUILD) A3 IDE and TandemForge sign-in; one session's end revoking its tokens; push revocation for pinned-home gateways outside a hub. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
 
 ### Master gateway (MASTER-TODO line 293)
 
@@ -147,7 +147,7 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Request tracing (MASTER-TODO line 294)
 
-- [ ] PRC-B-41 (BUILD) Replica-relay joining of home-replica spans.
+- [ ] PRC-B-41 (BUILD) Replica-relay joining of home-replica spans. (Owner 2026-12-12: separate thread "Redis sessions + shared uploads".)
 - [ ] PRC-B-42 (PC) Trivy scan of the Jaeger image on the PC.
 
 ### Sharded inference on GPUs (MASTER-TODO line 295)
@@ -192,7 +192,7 @@ All 11 checklist rows stay 🟡: each row is a requirement before public launch 
 
 - [ ] PRC-B-49 (OWNER) Build: Clean independent CI machine: turn Actions back on (see PRC-B-02); until then builds are checked by hand.
 - [ ] PRC-B-50 (PC) Tests: Full 24 h soak on a stable host; any test across two machines or a WAN.
-- [ ] PRC-B-51 (BUILD) AuthN/Z: Apps signing in through universal accounts (A3 remainder, see PRC-B-39).
+- [ ] PRC-B-51 (BUILD) AuthN/Z: Apps signing in through universal accounts (A3 remainder, see PRC-B-39). (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
 - [ ] PRC-B-52 (BUILD) Limits: Gateway does not yet know a node's own job and rate limits.
 - [ ] PRC-B-53 (PC) Transport: Run with real certificates over a WAN (two-host stages 2 and 3); C++ node on Windows has no native TLS (sidecar only).
 - [ ] PRC-B-54 (BUILD) Enrolment: Protocol version negotiation; attested hardware claims.

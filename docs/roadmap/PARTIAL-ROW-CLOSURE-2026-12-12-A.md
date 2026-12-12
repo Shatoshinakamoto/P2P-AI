@@ -16,11 +16,11 @@ credential. No code was built in this pass and no tests were run; nothing here i
 ## NEXT_TODO.md
 
 - [ ] PRC-A-01 (PC) Live acceptance of Hermes against the gateway on an external Hermes install (row: Hermes integration).
-- [ ] PRC-A-02 (BUILD) Shared multi-replica blob storage for gateway uploads.
+- [ ] PRC-A-02 (BUILD) Shared multi-replica blob storage for gateway uploads. (Owner 2026-12-12: separate thread "Redis sessions + shared uploads".)
 - [ ] PRC-A-03 (PC) Docker upload-lifecycle run.
 - [ ] PRC-A-04 (PC) Live real-gateway web artifact download check.
 - [ ] PRC-A-05 (PC) More than two nodes: overload and aggregate-VRAM enforcement stress run.
-- [ ] PRC-A-06 (BUILD) Replicas Phase 2: shared sessions/queues in Redis and multi-replica attached-node reservations.
+- [ ] PRC-A-06 (BUILD) Replicas Phase 2: shared sessions/queues in Redis and multi-replica attached-node reservations. (Owner 2026-12-12: separate thread "Redis sessions + shared uploads".)
 - [ ] PRC-A-07 (PC) Two-machine LAN/WAN sharded run (S2/S4).
 - [ ] PRC-A-08 (HW) CUDA and ROCm sharded builds verified on real hardware.
 - [ ] PRC-A-09 (OWNER) Sharded production-readiness sign-off.
