@@ -1954,7 +1954,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_130812Z_gateway_993c35e,2026-12-12T13:08:12Z,gateway,993c35e,claude/project-thread-3srx2a,cloud container,pass,10,0,4,Gateway Go suite after plan journal close fix
 2026-12-12_130937Z_desktop_c7c4fd1,2026-12-12T13:09:37Z,desktop,c7c4fd1,,cloud container,pass,,,,Desktop core cargo tests: connectivity LAN links and reach_ops reach mode (PRC-B-38)
 2026-12-12_130942Z_desktop_c7c4fd1,2026-12-12T13:09:42Z,desktop,c7c4fd1,,cloud container,pass,,,,Desktop ui-smoke: Connectivity LAN badge and reach mode row (PRC-B-38)
+2026-12-12_131119Z_gateway_9bfb8b0,2026-12-12T13:11:19Z,gateway,9bfb8b0,claude/project-thread-3srx2a,user PC (Windows),fail,0,1,0,"PC: go test, Go gateway, after PR 723"
 2026-12-12_131348Z_gateway_d65d36d,2026-12-12T13:13:48Z,gateway,d65d36d,,cloud container,pass,10,0,4,Go gateway + account service full unit suite with contributor accounts and shared ledger
+2026-12-12_131547Z_gateway_9bfb8b0,2026-12-12T13:15:47Z,gateway,9bfb8b0,claude/project-thread-3srx2a,user PC (Windows),pass,40,0,0,"PC: TestWorkspaceToolsNodeAnswers 20 times, TestPlacementFiltersByTrust 20 times"
+2026-12-12_131712Z_gateway_9bfb8b0,2026-12-12T13:17:12Z,gateway,9bfb8b0,claude/project-thread-3srx2a,user PC (Windows),pass,10,0,4,"PC: go test, Go gateway, second full run after PR 723"
 2026-12-12_131744Z_gateway-race_d65d36d,2026-12-12T13:17:44Z,gateway-race,d65d36d,,cloud container,pass,16,0,0,"Race detector on contributor accounts, shared ledger and credits tests"
 2026-12-12_131828Z_node-go_d65d36d,2026-12-12T13:18:28Z,node-go,d65d36d,,cloud container,pass,2,0,0,Go node unit tests incl. contributor proof
 2026-12-12_132224Z_gateway_bf3bc4f,2026-12-12T13:22:24Z,gateway,bf3bc4f,,cloud container,pass,10,0,4,Gateway module suite after merging main into the contributor-accounts work
+2026-12-12_132505Z_gateway_d5e4940,2026-12-12T13:25:05Z,gateway,d5e4940,claude/project-thread-3srx2a,cloud container,pass,10,0,4,Gateway Go suite after the heartbeat allowance change

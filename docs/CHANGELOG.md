@@ -33,6 +33,9 @@
 ## 2026-12-12 - Windows lab test fix and API docs gaps from the PC run
 
 ### Fixed
+- Gateway `TestWorkspaceToolsNodeAnswers` gives its fake node a 3 s heartbeat allowance (was 1 s), so a stalled
+  Windows PC no longer drops the node before the "never answers" case times out (PC run
+  `HistoryTest/runs/2026-12-12_131119Z_gateway_9bfb8b0`: 409 instead of 504 once; 20/20 alone and the next full run passed).
 - Gateway `TestPlacementFiltersByTrust` closes the plan journal like its sibling tests, so Windows can delete the temp
   dir (PC re-run `HistoryTest/runs/2026-12-12_130429Z_gateway_032ccd4`, 20/20 cleanup failures).
 - Node `internal/lab` `TestRunWritesReport` uses `t.Chdir`, so the working directory is restored and Windows can delete
