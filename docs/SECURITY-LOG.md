@@ -29,8 +29,11 @@
   TestRunOnceReportsBrokenTools, TestToolEnvIsMinimal, TestOutputHealth, TestScratchDirOutsideTarget, 27 hostile
   catalogue entries, real tools offline); `scripts/offline_lab_e2e.py` — the same check FAILS on main b74b3d07
   ("findings.json leaked the planted secret") and passes on this branch, including `--offline` with semgrep, bandit,
-  gosec, gitleaks, flawfinder and shellcheck and 0 tool errors. HistoryTest run folders are listed in
-  [features/offline-security-lab.md](features/offline-security-lab.md) section 9.
+  gosec, gitleaks, flawfinder and shellcheck and 0 tool errors.
+  [HistoryTest/runs/2026-12-12_134812Z_lab-catalog_25eb672](../HistoryTest/runs/2026-12-12_134812Z_lab-catalog_25eb672/RUN.md)
+  pass (21/21); [HistoryTest/runs/2026-12-12_134830Z_offline-lab_25eb672](../HistoryTest/runs/2026-12-12_134830Z_offline-lab_25eb672/RUN.md)
+  pass; baseline on main [HistoryTest/runs/2026-12-12_134233Z_offline-lab-main_b74b3d0](../HistoryTest/runs/2026-12-12_134233Z_offline-lab-main_b74b3d0/RUN.md)
+  fail (expected: shows the leak).
 
 ## 2026-12-12 — Offline lab toolbox: dependency advisories checked and accepted
 - **Type:** accepted risk (+ CVE remediation for the Go tools)
@@ -56,7 +59,12 @@
 - **Why it is secure now:** NIST SI-2 (fixes taken where the tools allow), RA-3 (documented residual risk), CM-7
   (no `semgrep mcp`, no network).
 - **Verification:** `pip-audit -r deploy/requirements/sandbox-lab-toolbox.txt --require-hashes --disable-pip`;
-  `govulncheck -mode=binary` on gosec and gitleaks built as in the Dockerfile ("No vulnerabilities found" for both).
+  `govulncheck -mode=binary` on gosec and gitleaks built as in the Dockerfile. The first scan
+  ([HistoryTest/runs/2026-12-12_134251Z_lab-toolbox-scan_ca484ba](../HistoryTest/runs/2026-12-12_134251Z_lab-toolbox-scan_ca484ba/RUN.md))
+  found GO-2025-4020 in rardecode/v2 v2.1.0 inside gitleaks; rardecode/v2 v2.2.0 (with mholt/archives v0.1.5) fixed
+  it, and the re-scan
+  ([HistoryTest/runs/2026-12-12_134850Z_lab-toolbox-scan_25eb672](../HistoryTest/runs/2026-12-12_134850Z_lab-toolbox-scan_25eb672/RUN.md))
+  shows "No vulnerabilities found" for both Go tools; its exit code 1 is the six accepted Python advisories above.
   Re-check at every semgrep bump. Follow-up: the other images still build with Go 1.27.4 (golang:1.27.4 pins in 30+
   Dockerfiles); moving them to 1.27.5 is a separate change.
 

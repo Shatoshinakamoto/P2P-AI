@@ -239,5 +239,25 @@ Runs that verified this feature (2026-12-09, commit `730613a`):
 - [runs/2026-12-09_015704Z_gateway_730613a](../../HistoryTest/runs/2026-12-09_015704Z_gateway_730613a) — gateway
   unit tests `internal/gateway` (labs.go intake + attestation verify + settings, config-schema match). **pass**.
 
+Runs for the tool catalogue and toolbox (B1, 2026-12-12, commit `25eb672`):
+
+- [runs/2026-12-12_134812Z_lab-catalog_25eb672](../../HistoryTest/runs/2026-12-12_134812Z_lab-catalog_25eb672) —
+  `go test ./internal/lab/` with the toolbox tools on PATH: catalogue validation and hostile entries, explained
+  selector, minimal tool environment, output health checks, scratch dir, report redaction, real semgrep, bandit,
+  gosec, gitleaks, flawfinder and shellcheck runs. **pass** (21/21).
+- [runs/2026-12-12_134830Z_offline-lab_25eb672](../../HistoryTest/runs/2026-12-12_134830Z_offline-lab_25eb672) —
+  e2e under `unshare -rn` (only `lo`) with all six tools required: 0 tool errors, no secret or target path in any
+  report file, tool plan explained. **pass**.
+- [runs/2026-12-12_134233Z_offline-lab-main_b74b3d0](../../HistoryTest/runs/2026-12-12_134233Z_offline-lab-main_b74b3d0)
+  — the same e2e on main before this change: **fail**, as expected (findings.json leaked the planted secret).
+- [runs/2026-12-12_134850Z_lab-toolbox-scan_25eb672](../../HistoryTest/runs/2026-12-12_134850Z_lab-toolbox-scan_25eb672)
+  — pip-audit on the Python lock and govulncheck on gosec and gitleaks: Go tools clean; 6 Python advisories that
+  are accepted risk (docs/SECURITY-LOG.md). Recorded verdict **fail** by exit code; read as partial (see its note).
+  The earlier scan [runs/2026-12-12_134251Z_lab-toolbox-scan_ca484ba](../../HistoryTest/runs/2026-12-12_134251Z_lab-toolbox-scan_ca484ba)
+  found GO-2025-4020 in gitleaks, fixed by the rardecode bump.
+
+The toolbox image itself (`deploy/Dockerfile.sandbox.lab-toolbox-debian13`) has not been built yet: Docker Hub
+rate-limited the cloud container, so the image build and an in-image e2e are PC steps.
+
 The full gateway→node→lab-runner container path (with a real no-network container and live egress canaries) is a
 PC/cloud container run, tracked as a follow-up.

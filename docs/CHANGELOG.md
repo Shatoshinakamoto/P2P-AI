@@ -33,6 +33,11 @@
 - `findings.json` kept secret values (the built-in secret rules' matching line, bandit's quoted password) and
   absolute paths from tool messages; all three report files are now redacted ([SECURITY-LOG](SECURITY-LOG.md)).
 
+### Security
+- gitleaks build dependency rardecode/v2 raised to v2.2.0 (GO-2025-4020), with mholt/archives v0.1.5; govulncheck
+  shows no vulnerabilities in the gosec and gitleaks builds. mcp 1.29.0 and wcmatch 8.5.2 (pinned by semgrep) are
+  accepted risk ([SECURITY-LOG](SECURITY-LOG.md)).
+
 ## 2026-12-12 - Fuzz targets and opt-in JSON logs (PRC-A-26, PRC-B-05, PRC-B-17)
 
 ### Added
