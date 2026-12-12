@@ -637,10 +637,10 @@ Format: [state] source:line (kind) text
 [x] docs/architecture.md:167 (table) `internal/sched` | until-solved-index ladder maths (`ladder_index.go`)
 [x] docs/architecture.md:168 (table) `internal/federation` | nested-hub limits, `hub_path` check, request chain, id pattern (`nested.go`)
 [x] docs/architecture.md:169 (table) `internal/master` | signed opt-in, released-profile verifier, master origin constants (`owner.go`)
-[ ] docs/architecture.md:170 (table) `internal/registry` | `Registry`, `Node`, `routeSnapshot`, reputation
+[x] docs/architecture.md:170 (table) `internal/registry` | model catalog and digest pinning (`catalog.go`), UMD block (`umd.go`), recommender (`recommend.go`); `Registry`/`Node` still in gateway (…
 [ ] docs/architecture.md:171 (table) `internal/attach` | `node_attach`, heartbeats, streams
-[ ] docs/architecture.md:172 (table) `internal/api` | `api_*` endpoints, auth, rate limits
-[ ] docs/architecture.md:173 (table) `internal/agent` | `agent_runs*`, tools, missions
+[x] docs/architecture.md:172 (table) `internal/api` | token bucket, keyed rate limiter, auth-failure lockout, bounded-map helpers (`ratelimit.go`); endpoints and auth still in gateway (PRC-F-28c)
+[x] docs/architecture.md:173 (table) `internal/agent` | `WorkspaceTool`, tool-argument cleaning/checking, repair format, text tool-call reader, environment note, examples; run loop and missions st…
 [x] docs/architecture.md:203 (table) `replica` | Route to single worker serving the model
 [?] docs/architecture.md:204 (table) `map_reduce` | Shard context across workers; synthesize on apex peer
 [?] docs/architecture.md:205 (table) `pipeline` | Route through Project A's distributed runtime
@@ -1089,20 +1089,23 @@ Format: [state] source:line (kind) text
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:67 (checkbox) PRC-F-26 (HW) `codex-macos` backend (needs a Mac).
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:68 (checkbox) PRC-F-27 (PC) One full PC local-ci pass of the merged M-work.
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:71 (checkbox) PRC-F-28 (BUILD) R-3: split the gateway package along trust lines (`registry`, `sched`, `attach`, `api`, `agent`, `federation`, `master`) (ADR-051).
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:73 (checkbox) PRC-F-28a (BUILD) R-3: `internal/registry` (`Registry`, `Node`, `Config`, `routeSnapshot`, reputation; export fields behind accessors).
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:74 (checkbox) PRC-F-28b (BUILD) R-3: `internal/attach` (`node_attach`, heartbeats, streams) on top of `registry` and `sched`.
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:75 (checkbox) PRC-F-28c (BUILD) R-3: `internal/api` (`api_*` endpoints, auth, rate limits).
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:76 (checkbox) PRC-F-28d (BUILD) R-3: `internal/agent` (`agent_runs*`, tools, missions); then grow `federation` and `master` from leaf slices to the full hub/member and grant…
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:77 (checkbox) PRC-F-29 (BUILD) R-4: a node `jobstream` type owns the ADR-048 changes (ADR-051).
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:82 (checkbox) PRC-F-30 (BUILD) Limits: carry the limits of HTTP-registered nodes across Redis replicas (PRC-B-52 note).
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:83 (checkbox) PRC-F-31 (BUILD) Ops: OpenTelemetry tracing from the website and from federation members.
-[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:84 (checkbox) PRC-F-32 (BUILD) Enrolment: C++ node sends `protocol_min/max` (the one-line change of PRC-B-54, not built). Built 2026-12-12: `P2P-AI-Nodes/CPP/src/node.cpp` a…
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:85 (checkbox) PRC-F-33 (BUILD) Transport: native TLS in the C++ node on Windows (today a TLS sidecar), or retire the node (ADR-034).
-[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:112 (checkbox) PRC-F-35 (BUILD) Monthly request caps and per-project caps in the Go gateway (token caps per key exist).
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:114 (checkbox) PRC-F-36 (PC) A live flood and abuse run (OWASP ZAP or the load test with hostile clients) against the Docker stack.
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:115 (checkbox) PRC-F-37 (BUILD) Prompt/response drift check and redundant sampling for shard stage output (the canary and duplicate checks cover public nodes only).
-[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:117 (checkbox) PRC-F-38 (BUILD) Pre-check of a cap with a token estimate before dispatch (not found in the code on 2026-12-12); reconcile after completion exists.
-[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:119 (checkbox) PRC-F-39 (BUILD) ASan and UBSan run of the C++ test suite, archived in `HistoryTest/`. Built 2026-12-12: CMake option `P2PGPU_SANITIZE` (`P2P-AI-Distributed/CP…
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:73 (checkbox) PRC-F-28a1 (BUILD) R-3: `internal/registry` leaf slice: the model catalog (load, validate, lookup, digest pinning), the UMD block and the recommendation engine.
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:75 (checkbox) PRC-F-28a (BUILD) R-3: `internal/registry` rest: `Registry`, `Node`, `Config`, `routeSnapshot`, reputation; export fields behind accessors. Not moved: `Node` a…
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:76 (checkbox) PRC-F-28b (BUILD) R-3: `internal/attach` (`node_attach`, heartbeats, streams) on top of `registry` and `sched`.
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:78 (checkbox) PRC-F-28c1 (BUILD) R-3: `internal/api` leaf slice: token bucket, keyed rate limiter, auth-failure lockout, `evictOldest`/`rateKey` (ADR-053 rules).
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:80 (checkbox) PRC-F-28c (BUILD) R-3: `internal/api` rest (`api_*` endpoints, key store/auth, middleware). Blocked on `Server`/`Gateway` (every handler is a method on it) and…
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:81 (checkbox) PRC-F-28d1 (BUILD) R-3: `internal/agent` leaf slice: the `WorkspaceTool` record, tool-argument cleaning/checking and refusal hints, schema-constrained repair, …
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:83 (checkbox) PRC-F-28d (BUILD) R-3: `internal/agent` rest (`agent_runs*`, tools, missions, approve guard); then grow `federation` and `master` from leaf slices to the full …
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:84 (checkbox) PRC-F-29 (BUILD) R-4: a node `jobstream` type owns the ADR-048 changes (ADR-051).
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:89 (checkbox) PRC-F-30 (BUILD) Limits: carry the limits of HTTP-registered nodes across Redis replicas (PRC-B-52 note).
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:90 (checkbox) PRC-F-31 (BUILD) Ops: OpenTelemetry tracing from the website and from federation members.
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:91 (checkbox) PRC-F-32 (BUILD) Enrolment: C++ node sends `protocol_min/max` (the one-line change of PRC-B-54, not built). Built 2026-12-12: `P2P-AI-Nodes/CPP/src/node.cpp` a…
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:92 (checkbox) PRC-F-33 (BUILD) Transport: native TLS in the C++ node on Windows (today a TLS sidecar), or retire the node (ADR-034).
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:119 (checkbox) PRC-F-35 (BUILD) Monthly request caps and per-project caps in the Go gateway (token caps per key exist).
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:121 (checkbox) PRC-F-36 (PC) A live flood and abuse run (OWASP ZAP or the load test with hostile clients) against the Docker stack.
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:122 (checkbox) PRC-F-37 (BUILD) Prompt/response drift check and redundant sampling for shard stage output (the canary and duplicate checks cover public nodes only).
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:124 (checkbox) PRC-F-38 (BUILD) Pre-check of a cap with a token estimate before dispatch (not found in the code on 2026-12-12); reconcile after completion exists.
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md:126 (checkbox) PRC-F-39 (BUILD) ASan and UBSan run of the C++ test suite, archived in `HistoryTest/`. Built 2026-12-12: CMake option `P2PGPU_SANITIZE` (`P2P-AI-Distributed/CP…
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-G.md:19 (checkbox) PRC-G-01 (BUILD) R-001, R-066: macOS and Linux node and Node Manager packages, following the Windows installer recipe (`P2P-AI-Nodes/Python/packaging/windows/`…
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-G.md:20 (checkbox) PRC-G-02 (BUILD) R-001: a node that finds the assigned model missing pulls it itself (digest-checked), instead of requiring Ollama to hold it already. Built 20…
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-G.md:21 (checkbox) PRC-G-03 (BUILD) R-066: launch-test or delete the Tkinter prototype `P2P-AI-Nodes/Python/gui/worker_gui.py` (never launched). Built 2026-12-12: deleted `P2P-AI…
