@@ -1,19 +1,19 @@
-// agent_runs_texttools.go -- reads tool calls that a model wrote as text instead of native tool_calls.
+// agent_runs_texttools.go -- (moved from package gateway by ADR-051 R-3 step 6, 2026-12-12; no behaviour change) reads tool calls that a model wrote as text instead of native tool_calls.
 //
 // Purpose: some small models served by Ollama (seen with qwen2.5-coder:7b in the Autopilot PC run) answer a request
 // that offers tools with the call written as JSON in the message text, for example
 //
 //	```json {"name": "read_file", "arguments": {"path": "calc.py"}} ```  or  <tool_call>{...}</tool_call>
 //
-// The agent loop then saw no tool call and ended the run after one step. textToolCalls turns such text into the
+// The agent loop then saw no tool call and ended the run after one step. TextToolCalls turns such text into the
 // same shape as native tool_calls, so the run goes on.
 //
 // Trust boundary: the text is model output, exactly as trusted as native tool_calls (not at all). Every call found
 // here goes through the same checks as a native one: the name must be one of the run's allowed tools, the arguments
 // are validated against the tool's schema (parseToolRequest), writes and exec wait for approval, budgets apply.
 // SECURITY: bounded work (CWE-400): at most textToolMaxScan candidate objects of a capped text; at most
-// agentMaxCallsPerStep calls returned; unknown names are ignored rather than echoed (CWE-20).
-package gateway
+// MaxCallsPerStep calls returned; unknown names are ignored rather than echoed (CWE-20).
+package agent
 
 import (
 	"encoding/json"
@@ -25,8 +25,8 @@ const (
 	textToolMaxBytes = 64 << 10 // text examined
 )
 
-// textToolCalls returns the tool calls written as JSON in text, in the native tool_calls shape, for names in allowed.
-func textToolCalls(text string, allowed map[string]workspaceTool) []any {
+// TextToolCalls returns the tool calls written as JSON in text, in the native tool_calls shape, for names in allowed.
+func TextToolCalls(text string, allowed map[string]WorkspaceTool) []any {
 	if len(allowed) == 0 || !strings.Contains(text, "{") {
 		return nil
 	}
@@ -35,7 +35,7 @@ func textToolCalls(text string, allowed map[string]workspaceTool) []any {
 	}
 	var out []any
 	tried := 0
-	for i := 0; i < len(text) && tried < textToolMaxScan && len(out) < agentMaxCallsPerStep; i++ {
+	for i := 0; i < len(text) && tried < textToolMaxScan && len(out) < MaxCallsPerStep; i++ {
 		if text[i] != '{' {
 			continue
 		}
@@ -59,7 +59,7 @@ func textToolCalls(text string, allowed map[string]workspaceTool) []any {
 		}
 		if s, ok := args.(string); ok { // arguments as a JSON string
 			var m map[string]any
-			if len(s) <= maxToolArgBytes && json.Unmarshal([]byte(s), &m) == nil {
+			if len(s) <= MaxToolArgBytes && json.Unmarshal([]byte(s), &m) == nil {
 				args = m
 			}
 		}

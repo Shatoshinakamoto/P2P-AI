@@ -1,15 +1,15 @@
-// agent_args.go -- argument clean-up and helpful refusals for tool calls made by a model in an agent run.
+// agent_args.go -- (moved from package gateway by ADR-051 R-3 step 6, 2026-12-12; no behaviour change) argument clean-up and helpful refusals for tool calls made by a model in an agent run.
 //
 // Purpose (docs/features/tool-capability-plan.md, section 3, items 3 and 4): small models often slip on the shape
 // of a call, not on its meaning: "5" for an integer, ["a.go"] for one path, "src/" for a folder, an extra field.
 // Before this file such a call went to the toolkit, which answered with a short error the model could not act on.
 // Now the gateway
-//   - repairs slips that have exactly one reading (agentCleanArgs), and
+//   - repairs slips that have exactly one reading (AgentCleanArgs), and
 //   - checks the arguments against the tool's own schema and, on a mismatch, answers with the failing field, what
-//     is allowed and the tool's signature (agentCheckArgs, agentArgHint), so the next try can be right.
+//     is allowed and the tool's signature (AgentCheckArgs, AgentArgHint), so the next try can be right.
 //
 // Inputs: the arguments object written by a model (untrusted) and the gateway's own schema of the tool
-// (workspaceTool.Params, trusted). Outputs: a cleaned copy of the arguments, or a problem description.
+// (WorkspaceTool.Params, trusted). Outputs: a cleaned copy of the arguments, or a problem description.
 //
 // SECURITY:
 //   - The check only ever REFUSES more, never less: every call still passes parseToolRequest (path rules), the
@@ -21,7 +21,7 @@
 //     are never echoed back (no reflection of untrusted text, OWASP LLM01), and everything is size-bounded (CWE-400).
 //
 // Dependencies: standard library only.
-package gateway
+package agent
 
 import (
 	"math"
@@ -35,8 +35,8 @@ const (
 	argHintMaxSigLen  = 600 // longest tool signature in a refusal
 )
 
-// argProblem describes why a call's arguments do not fit the tool's schema.
-type argProblem struct {
+// ArgProblem describes why a call's arguments do not fit the tool's schema.
+type ArgProblem struct {
 	Field   string // the argument at fault ("" when the object as a whole is wrong)
 	Message string // one sentence for the model, built from the schema only
 	Allowed []any  // allowed values when the schema lists them
@@ -55,14 +55,14 @@ func schemaNum(v any) (float64, bool) {
 	return 0, false
 }
 
-// schemaProps returns the properties of an object schema (nil when it has none).
-func schemaProps(params Map) Map {
+// SchemaProps returns the properties of an object schema (nil when it has none).
+func SchemaProps(params Map) Map {
 	p, _ := params["properties"].(Map)
 	return p
 }
 
-// schemaRequired returns the required property names of an object schema, sorted.
-func schemaRequired(params Map) []string {
+// SchemaRequired returns the required property names of an object schema, sorted.
+func SchemaRequired(params Map) []string {
 	var out []string
 	switch r := params["required"].(type) {
 	case []string:
@@ -78,15 +78,15 @@ func schemaRequired(params Map) []string {
 	return out
 }
 
-// agentCleanArgs returns args with slips repaired that have exactly one reading under the tool's schema, and
+// AgentCleanArgs returns args with slips repaired that have exactly one reading under the tool's schema, and
 // the names of the arguments it changed (sorted). args itself is not modified.
 //
 // Repairs: a string holding a whole number (or a number) where the schema wants an integer (or number); "true" or
 // "false" where it wants a boolean; a list of exactly one string where it wants a string; a whole-valued float
 // stays as it is (JSON has one number type); for path arguments a leading "./" and a trailing "/" are dropped.
-// SECURITY: nothing is guessed. A value that does not convert exactly is left alone for agentCheckArgs to refuse.
-func agentCleanArgs(t workspaceTool, args Map) (Map, []string) {
-	props := schemaProps(t.Params)
+// SECURITY: nothing is guessed. A value that does not convert exactly is left alone for AgentCheckArgs to refuse.
+func AgentCleanArgs(t WorkspaceTool, args Map) (Map, []string) {
+	props := SchemaProps(t.Params)
 	if len(args) == 0 || props == nil {
 		return args, nil
 	}
@@ -168,14 +168,14 @@ func dedupSorted(in []string) []string {
 	return out
 }
 
-// agentCheckArgs checks args against the tool's schema and returns the first problem in a stable order (unknown
+// AgentCheckArgs checks args against the tool's schema and returns the first problem in a stable order (unknown
 // fields, then missing required fields, then each given field by name), or nil when they fit.
 //
 // It understands the keywords the gateway's schemas use: type, required, additionalProperties:false, enum,
 // minimum, maximum, minLength, maxLength, minItems, maxItems. Unknown keywords are ignored, so this check is
 // never stricter than the schema says. SECURITY: see the file header; this is an extra, earlier refusal (CWE-20).
-func agentCheckArgs(t workspaceTool, args Map) *argProblem {
-	props := schemaProps(t.Params)
+func AgentCheckArgs(t WorkspaceTool, args Map) *ArgProblem {
+	props := SchemaProps(t.Params)
 	if props == nil {
 		return nil // a tool without a schema is checked by its toolkit only
 	}
@@ -187,13 +187,13 @@ func agentCheckArgs(t workspaceTool, args Map) *argProblem {
 	if extra, isBool := t.Params["additionalProperties"].(bool); isBool && !extra {
 		for _, k := range names {
 			if _, known := props[k]; !known {
-				return &argProblem{Field: safeField(k), Message: "this tool has no argument with that name; use only the arguments in the signature"}
+				return &ArgProblem{Field: SafeField(k), Message: "this tool has no argument with that name; use only the arguments in the signature"}
 			}
 		}
 	}
-	for _, k := range schemaRequired(t.Params) {
+	for _, k := range SchemaRequired(t.Params) {
 		if _, present := args[k]; !present {
-			return &argProblem{Field: k, Message: "this required argument is missing"}
+			return &ArgProblem{Field: k, Message: "this required argument is missing"}
 		}
 	}
 	for _, k := range names {
@@ -210,9 +210,9 @@ func agentCheckArgs(t workspaceTool, args Map) *argProblem {
 }
 
 // checkArgValue checks one value against one property schema.
-func checkArgValue(v any, prop Map) *argProblem {
+func checkArgValue(v any, prop Map) *ArgProblem {
 	want, _ := prop["type"].(string)
-	wrongType := &argProblem{Message: "this argument must be " + typeWords(prop)}
+	wrongType := &ArgProblem{Message: "this argument must be " + typeWords(prop)}
 	switch want {
 	case "string":
 		s, isStr := v.(string)
@@ -265,7 +265,7 @@ func checkArgValue(v any, prop Map) *argProblem {
 				return nil
 			}
 		}
-		return &argProblem{Message: "this argument must be one of the allowed values", Allowed: allowed}
+		return &ArgProblem{Message: "this argument must be one of the allowed values", Allowed: allowed}
 	}
 	return nil
 }
@@ -339,12 +339,12 @@ func typeWords(prop Map) string {
 	return "a value of the type in the signature"
 }
 
-// toolSignature renders a tool's arguments on one line, required ones first and optional ones marked "?", for
+// ToolSignature renders a tool's arguments on one line, required ones first and optional ones marked "?", for
 // example `read_file(path: string, length?: integer)`. It is built from the gateway's schema only.
-func toolSignature(t workspaceTool) string {
-	props := schemaProps(t.Params)
+func ToolSignature(t WorkspaceTool) string {
+	props := SchemaProps(t.Params)
 	req := map[string]bool{}
-	for _, k := range schemaRequired(t.Params) {
+	for _, k := range SchemaRequired(t.Params) {
 		req[k] = true
 	}
 	names := make([]string, 0, len(props))
@@ -382,14 +382,14 @@ func toolSignature(t workspaceTool) string {
 		}
 		parts = append(parts, k+mark+": "+ty)
 	}
-	sig, _ := capUTF8(t.Name+"("+strings.Join(parts, ", ")+")", argHintMaxSigLen)
+	sig, _ := CapUTF8(t.Name+"("+strings.Join(parts, ", ")+")", argHintMaxSigLen)
 	return sig
 }
 
-// agentArgHint is the extra, machine-readable part of an invalid_arguments refusal: the failing field, the allowed
+// AgentArgHint is the extra, machine-readable part of an invalid_arguments refusal: the failing field, the allowed
 // values when the schema lists them, the tool's signature and one valid example call.
-func agentArgHint(t workspaceTool, p *argProblem) Map {
-	h := Map{"signature": toolSignature(t)}
+func AgentArgHint(t WorkspaceTool, p *ArgProblem) Map {
+	h := Map{"signature": ToolSignature(t)}
 	if p.Field != "" {
 		h["field"] = p.Field
 	}
@@ -397,7 +397,7 @@ func agentArgHint(t workspaceTool, p *argProblem) Map {
 		h["allowed"] = p.Allowed
 	}
 	// One valid call to copy the shape from (agent_examples.go; gateway-written, never model text).
-	if ex := agentToolExample(t.Name); ex != nil {
+	if ex := ToolExample(t.Name); ex != nil {
 		h["example"] = ex
 	}
 	return h

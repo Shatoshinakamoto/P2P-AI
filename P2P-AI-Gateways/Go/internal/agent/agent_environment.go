@@ -1,4 +1,4 @@
-// agent_environment.go -- environment awareness for ordinary agent runs and for the `environments` tool.
+// agent_environment.go -- (moved from package gateway by ADR-051 R-3 step 6, 2026-12-12; no behaviour change) environment awareness for ordinary agent runs and for the `environments` tool.
 //
 // Purpose: the commands, tests and checks of an agent run execute in ONE place: the sandbox runner next to the node
 // that holds the project copy. A model that does not know this writes "works on Windows and Linux" after one pass on
@@ -14,22 +14,22 @@
 // SECURITY controls: only nodes at or above the run's trust level are described (missionEnvironment; NIST AC-3,
 // AC-4); no node name, peer id or address is shown (CWE-200); bounded text and list sizes (CWE-400).
 // Dependencies: standard library only.
-package gateway
+package agent
 
 import "strings"
 
-// agentEnvMarker starts the environment line of a prompt. Mission runs carry one already (environmentNote), so a run
+// AgentEnvMarker starts the environment line of a prompt. Mission runs carry one already (environmentNote), so a run
 // whose messages contain the marker gets no second one.
-const agentEnvMarker = "ENVIRONMENT (reported by the node, data):"
+const AgentEnvMarker = "ENVIRONMENT (reported by the node, data):"
 
-// agentEnvironmentNote is the line an agent run that can run code gets about where that code runs: here is the
+// AgentEnvironmentNote is the line an agent run that can run code gets about where that code runs: here is the
 // environment of the project copy's sandbox runner (or node), others are the other environments on the network that
 // this run's tools do not use. "" when here is unknown (no copy yet), so nothing is claimed that is not known.
-func agentEnvironmentNote(here string, others []string) string {
+func AgentEnvironmentNote(here string, others []string) string {
 	if here == "" {
 		return ""
 	}
-	s := " " + agentEnvMarker + " the commands and tests of this run execute on " + here + " and nowhere else."
+	s := " " + AgentEnvMarker + " the commands and tests of this run execute on " + here + " and nowhere else."
 	if len(others) > 0 {
 		s += " Other environments exist on this network, but this run cannot test on them: " + strings.Join(others, "; ") + "."
 	} else {
@@ -39,30 +39,30 @@ func agentEnvironmentNote(here string, others []string) string {
 		"In your answer name the system the work was tested on, and do not claim it works on systems it was not tested on."
 }
 
-// hasEnvironmentNote reports whether one of the messages already tells the model its environment.
-func hasEnvironmentNote(msgs []Map) bool {
+// HasEnvironmentNote reports whether one of the messages already tells the model its environment.
+func HasEnvironmentNote(msgs []Map) bool {
 	for _, m := range msgs {
-		if c, _ := m["content"].(string); strings.Contains(c, agentEnvMarker) {
+		if c, _ := m["content"].(string); strings.Contains(c, AgentEnvMarker) {
 			return true
 		}
 	}
 	return false
 }
 
-// runsCode reports whether one of the tools executes on the node's sandbox runner (commands, tests, git, checks):
+// RunsCode reports whether one of the tools executes on the node's sandbox runner (commands, tests, git, checks):
 // only then does it matter to the model where code runs.
-func runsCode(tools []workspaceTool) bool {
+func RunsCode(tools []WorkspaceTool) bool {
 	for _, t := range tools {
-		if t.Kind == toolKindSandbox || t.Exec {
+		if t.Kind == ToolKindSandbox || t.Exec {
 			return true
 		}
 	}
 	return false
 }
 
-// environmentSummary is what the `environments` tool adds to its list: the run's own environment, the others, whether
+// EnvironmentSummary is what the `environments` tool adds to its list: the run's own environment, the others, whether
 // there is only one, and one sentence a small model can act on. Fixed wording around cleaned node-reported text.
-func environmentSummary(here string, others []string) Map {
+func EnvironmentSummary(here string, others []string) Map {
 	out := Map{"single_environment": here != "" && len(others) == 0}
 	switch {
 	case here == "":

@@ -132,6 +132,24 @@
   shows no vulnerabilities in the gosec and gitleaks builds. mcp 1.29.0 and wcmatch 8.5.2 (pinned by semgrep) are
   accepted risk ([SECURITY-LOG](SECURITY-LOG.md)).
 
+## 2026-12-12 - `internal/agent` leaf slice: tool-argument checks and helpers (ADR-051 R-3, PRC-F-28d1)
+
+### Changed
+- Moved `workspaceTool` (now `agent.WorkspaceTool`), `agent_args.go`, `agent_repair.go`, `agent_environment.go`, `agent_runs_texttools.go`, the tool-example table and the name allow-list/`safeField`/`capUTF8` helpers to `internal/agent`. `agent_forward.go` in package gateway keeps the old names. No behaviour change. Constants `agentMaxCallsPerStep` and `maxToolArgBytes` now take their value from `agent` (one definition).
+- `import_boundary_test.go`: `agent` imports nothing of the gateway.
+
+## 2026-12-12 - `internal/api` leaf slice: rate limits and lockout (ADR-051 R-3, PRC-F-28c1)
+
+### Changed
+- Moved `TokenBucket`, `RateLimiter`, `AuthFailTracker` and the ADR-053 helpers `evictOldest`/`rateKey` from package gateway to `internal/api/ratelimit.go`; aliases and forwarders stay behind. No behaviour change. New `AuthFailTracker.Sizes()` replaces a test's access to unexported maps.
+
+## 2026-12-12 - `internal/registry` leaf slice: model catalog, UMD, recommender (ADR-051 R-3, PRC-F-28a1)
+
+### Changed
+- Moved the model catalog (load, validation, `Lookup`, `PinnedDigest`, `List`), the UMD block and the recommendation engine from package gateway to `internal/registry` (`catalog.go`, `umd.go`, `recommend.go`). Package gateway keeps type aliases and forwarding funcs; no behaviour change. New exported accessors `Entries()`/`Sources()` replace cross-package reads of unexported fields.
+- `import_boundary_test.go`: `registry` may import only the leaf `licence`.
+- `Node`/`Registry` stay in gateway (see PRC-F-28a residual in [page F](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md)).
+
 ## 2026-12-12 - Gateway package split begins: `sched`, `federation`, `master` leaf packages (ADR-051 R-3, PRC-F-28)
 
 ### Added

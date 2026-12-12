@@ -28,12 +28,12 @@ const gatewayModule = "github.com/p2p-network-gpu/p2p-ai-gateway/internal/"
 // may import nothing of the gateway at all; lower-trust packages may not import master or federation.
 var forbiddenImports = map[string][]string{
 	"sched":      {"*"},
-	"registry":   {"*"},
+	"registry":   {"master", "federation", "api", "attach", "agent", "sched", "accounts", "sharedindex", "syncfabric", "flow", "guardrail", "uploads", "contextpool", "backupcrypt"}, // may import only the leaf internal/licence (catalog licence gate); never a sibling R-3 package or any gateway-state package
 	"federation": {"master", "api", "attach", "agent"},
 	"master":     {"api", "attach", "agent"},
 	"attach":     {"master", "federation", "api", "agent"},
 	"api":        {"master", "federation", "agent"},
-	"agent":      {"master", "federation"},
+	"agent":      {"master", "federation", "api", "attach", "registry", "sched", "accounts", "sharedindex", "syncfabric", "flow", "guardrail", "uploads", "contextpool", "backupcrypt", "licence"}, // leaf slice: parses model-written tool arguments, so it imports nothing of the gateway
 }
 
 // subPackages are the R-3 targets; a directory that does not exist yet is simply skipped.
