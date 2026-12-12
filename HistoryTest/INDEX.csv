@@ -1990,3 +1990,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_135948Z_gateway_17b20d2,2026-12-12T13:59:48Z,gateway,17b20d2,,cloud container,pass,18,0,1,PRC-B-01a failover node sessions: race run of replica-scaling tests
 2026-12-12_140034Z_gateway_17b20d2,2026-12-12T14:00:34Z,gateway,17b20d2,,cloud container,pass,11,0,6,PRC-B-01a: whole gateway module after failover node sessions
 2026-12-12_140326Z_node-go_17b20d2,2026-12-12T14:03:26Z,node-go,17b20d2,,cloud container,pass,23,0,7,PRC-B-01a: Go node module with numbered job events (event_seq_v1)
+2026-12-12_140648Z_gateway_5b612d4,2026-12-12T14:06:48Z,gateway,5b612d4,,cloud container,pass,11,0,6,PRC-B-01a after merging main: whole gateway module
