@@ -67,8 +67,13 @@ type Node struct {
 	nexusSent  atomic.Value
 	// parity is the NEXUS Engine parity pass list from nexus_parity_list (nexus_parity.go, ADR-038 E3), or nil.
 	parity     *ParityList
-	mu         sync.Mutex // guards token/registered
+	mu         sync.Mutex // guards token/registered/eventSeq/seqs
 	registered bool
+	// eventSeq is set when the gateway's auth answer listed the feature "event_seq_v1" (PRC-B-01a): it drops a job
+	// event whose "seq" it already saw, so an event may be sent again after a lost answer. seqs is each running
+	// job's last event number. Guarded by mu.
+	eventSeq bool
+	seqs     map[string]int64
 	// modelMu serializes model loads and unloads; shared by every upstream session of one node (ADR-039 M1b).
 	modelMu *sync.Mutex
 	// up is this session's scheduler name ("" = main); parent is the main session of an extra one; subs are the
@@ -289,6 +294,14 @@ func (n *Node) Register() error {
 	}
 	n.mu.Lock()
 	n.token = str(auth, "session_token")
+	n.eventSeq = false
+	if fs, ok := auth["features"].([]any); ok {
+		for _, f := range fs {
+			if f == "event_seq_v1" {
+				n.eventSeq = true
+			}
+		}
+	}
 	n.mu.Unlock()
 	n.handshakeNexusNow() // so the first capabilities already name the engine in use (nexus_backend.go)
 	if _, err := n.authed("/v1/node/capabilities", n.Capabilities()); err != nil {
@@ -321,15 +334,42 @@ func (n *Node) authedCtx(ctx context.Context, path string, body any) (map[string
 // asked for a slower pace), with the same bounded delays: a lost token event now fails the job at the gateway
 // (token_events, NODE-SPEC 3.3), so it is worth a short wait. Events of one job are sent in order, one at a
 // time, so a retry never reorders them.
+//
+// PRC-B-01a (event_seq_v1): when the gateway said it drops copies by number, every event of a job carries "seq"
+// (1, 2, ...) and a token event is also sent again after a network error or a 5xx answer: a gateway replica that
+// stopped mid-job is replaced by another one that takes the session over, and the copy of an event the stopped one
+// did receive is dropped there. Without the feature nothing changes (an older gateway would count a copy twice).
 func (n *Node) postEvent(jobID string, ev map[string]any) {
 	body := map[string]any{"job_id": jobID, "event": ev}
+	n.mu.Lock()
+	numbered := n.eventSeq
+	if numbered {
+		if n.seqs == nil {
+			n.seqs = map[string]int64{}
+		}
+		n.seqs[jobID]++
+		body["seq"] = n.seqs[jobID]
+	}
+	if isTerminal(ev) {
+		delete(n.seqs, jobID) // the job ends with this event; the map stays bounded by the running jobs
+	}
+	n.mu.Unlock()
+	send := func() error { _, err := n.authed("/v1/node/events", body); return err }
 	if isTerminal(ev) {
 		logJobEnded(jobID, ev) // NODE-SPEC 12: ids and the outcome only (joblog.go)
+		if numbered {
+			_ = sendWithDelays(send, n.stopping, Retryable, SeqRetryDelaysS) // covers a replica takeover too
+			return
+		}
 		_ = n.send("/v1/node/events", body, true)
 		return
 	}
-	_ = sendWithRetryIf(func() error { _, err := n.authed("/v1/node/events", body); return err }, n.stopping,
-		func(status int) bool { return status == 429 })
+	if numbered {
+		// 0 (no answer), 429, 5xx: a copy is harmless now, and the longer schedule covers a replica takeover.
+		_ = sendWithDelays(send, n.stopping, Retryable, SeqRetryDelaysS)
+		return
+	}
+	_ = sendWithRetryIf(send, n.stopping, func(status int) bool { return status == 429 })
 }
 
 // loaded returns the backend's loaded models that this node may serve: allowed_models, or the built-in

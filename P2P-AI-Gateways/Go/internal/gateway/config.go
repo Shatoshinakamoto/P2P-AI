@@ -142,7 +142,10 @@ type Config struct {
 	// NodeSessions (GATEWAY_NODE_SESSIONS, "local" default | "shared"; PRC-A-06 / PRC-B-01,
 	// shared_node_sessions.go): with "shared", pending hellos and session tokens (digests only) are recorded in
 	// Redis, and a node call that lands on another replica than the node's home is forwarded there through
-	// Redis, so node traffic needs no source-IP affinity. Needs GATEWAY_REPLICA_RELAY.
+	// Redis, so node traffic needs no source-IP affinity. "failover" (PRC-B-01a, shared_node_failover.go) is
+	// "shared" plus option C step 2: a sealed session record lets another replica take over a stopped holder's
+	// sessions without a new sign-in, and relayed chat jobs go through a command queue and job event stream in
+	// Redis, so they survive the holder's crash. Needs GATEWAY_REPLICA_RELAY.
 	NodeSessions string
 	// RelaySharedVRAM (GATEWAY_RELAY_SHARED_VRAM, default false; PRC-B-16): attached nodes, local and relayed,
 	// also take GPU memory reservations in Redis keyed by peer id, so replicas cannot together over-commit an
@@ -1864,12 +1867,12 @@ func (c *Config) validateRules() error {
 	switch c.NodeSessions {
 	case "", "local":
 		c.NodeSessions = "local"
-	case "shared":
+	case "shared", "failover":
 		if !c.ReplicaRelay {
-			return errors.New("GATEWAY_NODE_SESSIONS=shared needs GATEWAY_REPLICA_RELAY")
+			return errors.New("GATEWAY_NODE_SESSIONS=" + c.NodeSessions + " needs GATEWAY_REPLICA_RELAY")
 		}
 	default:
-		return errors.New("GATEWAY_NODE_SESSIONS must be local or shared")
+		return errors.New("GATEWAY_NODE_SESSIONS must be local, shared or failover")
 	}
 	if c.RelaySharedVRAM && !c.ReplicaRelay {
 		return errors.New("GATEWAY_RELAY_SHARED_VRAM needs GATEWAY_REPLICA_RELAY")
