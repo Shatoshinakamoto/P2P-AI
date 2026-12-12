@@ -433,6 +433,16 @@ func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			sendErr(w, r, newErr(500, "internal error", "internal"))
 		}
 	}()
+	// PRC-B-31 desktop contributor screen: `p2pnode --contributor` talks to the gateway_url in node.json, which is
+	// this attachment port. The contributor's OWN routes (challenge, nodes, score; never the admin ones) are passed
+	// to the main API pipeline unchanged.
+	// SECURITY: g.handle runs the same lock-out, per-IP limit (charged once: this listener's own limiter is skipped
+	// for these paths) and account-token authentication as the API port (NIST AC-3, SC-5, CWE-307). The admin
+	// contributor routes are refused here because they do not pass isContributorSelfRoute (least exposure, AC-6).
+	if a.g.contrib != nil && isContributorSelfRoute(r.URL.Path) {
+		a.g.handle(w, r)
+		return
+	}
 	ip := a.g.clientIP(r)
 	if l := a.g.fails.LockedFor(ip); l > 0 {
 		e := newErr(429, "too many failed authentication attempts", "locked_out")
