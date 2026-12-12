@@ -43949,8 +43949,13 @@ Playwright with Chromium (test only, not shipped). No new dependency was added, 
   - an unknown path gets the replica's 404;
   - an outside address is unreachable;
   - the random cookie value appears nowhere.
-- HistoryTest runs: listed in [HistoryTest/README.md](HistoryTest/README.md) under the areas `labreplica` and
-  `labreplica-e2e` (2026-12-12).
+- HistoryTest runs (commit 5ca5db5f, cloud):
+
+| Run | What | Result |
+|---|---|---|
+| [2026-12-12_160104Z_labreplica_5ca5db5](HistoryTest/runs/2026-12-12_160104Z_labreplica_5ca5db5/RUN.md) | `go test` for `internal/labreplica`, `cmd/p2plab`, `internal/lab`, `internal/sandbox` | pass: 76 passed, 0 failed, 5 skipped (pre-existing platform skips) |
+| [2026-12-12_160118Z_labreplica-fuzz_5ca5db5](HistoryTest/runs/2026-12-12_160118Z_labreplica-fuzz_5ca5db5/RUN.md) | `FuzzLoad`, 60 s | pass |
+| [2026-12-12_160220Z_labreplica-e2e_5ca5db5](HistoryTest/runs/2026-12-12_160220Z_labreplica-e2e_5ca5db5/RUN.md) | `scripts/lab_replica_e2e.py`, real Chromium, replay in `unshare -rn` | pass: 12/12 checks |
 
 
 <!-- source: docs/features/release-process.md -->

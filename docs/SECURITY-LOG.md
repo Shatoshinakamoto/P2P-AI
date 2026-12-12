@@ -14,7 +14,8 @@
   (CWE-59). The replica never forwards or fetches anything (CWE-918). Summaries carry parameter names only (CWE-200).
 - **Verification:** `go test ./internal/labreplica/ ./cmd/p2plab/` (unit + fuzz) and `scripts/lab_replica_e2e.py`
   (a real browser records a live app, then the replay runs in a no-network namespace and the recorded random cookie
-  value appears nowhere). Runs: see the `labreplica` and `labreplica-e2e` rows in HistoryTest.
+  value appears nowhere). Runs: `HistoryTest/runs/2026-12-12_160104Z_labreplica_5ca5db5`,
+  `2026-12-12_160118Z_labreplica-fuzz_5ca5db5` and `2026-12-12_160220Z_labreplica-e2e_5ca5db5` (all pass).
 
 ## 2026-12-12 — Coding agents page: gateway key and agent config files (B4)
 - **Type:** hardening (a new feature built with its controls)
