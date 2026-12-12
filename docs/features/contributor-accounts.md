@@ -204,5 +204,7 @@ no new CVE surface; `go.mod` is unchanged.
   race detector on the contributor, shared-ledger and credits tests and the `contribute`/`operate` scope tests: 16 pass.
 * [HistoryTest/runs/2026-12-12_131828Z_node-go_d65d36d](../../HistoryTest/runs/2026-12-12_131828Z_node-go_d65d36d/RUN.md):
   Go node `cmd/p2pnode` + `internal/node` incl. `TestContributorProof`: pass.
+* [HistoryTest/runs/2026-12-12_132224Z_gateway_bf3bc4f](../../HistoryTest/runs/2026-12-12_132224Z_gateway_bf3bc4f/RUN.md):
+  the same gateway module suite after merging main (reach mode switch and others): pass.
 * PC / live checks (not done here, listed in the single PC pass): a real passkey and TOTP sign-in on the desktop
   asking for `contribute`; a real two-replica gateway pair on Redis serving one contributor's capped key.
