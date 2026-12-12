@@ -100,7 +100,7 @@ sequenceDiagram
 4. Start the runner with `P2P_SANDBOX_CODEX_CLI=/abs/path/codex` next to the settings in §4. The runner logs a warning
    when the CLI was refused at start-up.
 
-Tested range: **codex-cli 0.177.x** (`TESTED_MIN`/`TESTED_MAX` in `src/cli.rs`). Codex changes every week; a newer
+Tested range: **codex-cli 0.177.x** (`TESTED_MIN`/`TESTED_MAX` in `src/cli.rs`; end-to-end script `P2P-AI-Nodes/codexbox-linux/scripts/e2e-installed-cli.sh`). Codex changes every week; a newer
 release is refused (pinned helper used) until someone re-runs the end-to-end test and widens the range.
 
 ## 5. Dependencies
@@ -159,6 +159,13 @@ Re-check with: `python3 osv_lock.py P2P-AI-Nodes/codexbox-linux/Cargo.lock` (in 
 
 ## 8. Test evidence
 
+* Installed Codex CLI opt-in (2026-12-12, codex-cli 0.177.3): helper unit tests 15/15 + clippy
+  [2026-12-12_125014Z_codexbox-linux_0aac111](../../HistoryTest/runs/2026-12-12_125014Z_codexbox-linux_0aac111/RUN.md); non-root e2e 7/7
+  (probe 9/9 through the installed stage, confined exec, fall-back for bundled bwrap / untested version /
+  group-writable CLI) [2026-12-12_125015Z_codexbox-linux_0aac111](../../HistoryTest/runs/2026-12-12_125015Z_codexbox-linux_0aac111/RUN.md);
+  Go node module + real-helper codex-linux tests [2026-12-12_125028Z_node-go_0aac111](../../HistoryTest/runs/2026-12-12_125028Z_node-go_0aac111/RUN.md).
+  Note: the probe's `read_home_blocked` check fails when `--work` is under `/home` (the workspace's parent folders are
+  visible); use a work folder outside `/home`, as §4 does.
 * Helper unit tests + clippy: `HistoryTest/runs/2026-12-07_080852Z_codexbox-linux_47549fc` (12 pass, no warnings).
 * End to end as a non-root user (probe 9/9, refusal without opt-in, Go tests with the real helper):
   `HistoryTest/runs/2026-12-07_080857Z_codexbox-linux_47549fc` and, after the lock updates,

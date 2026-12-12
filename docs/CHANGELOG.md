@@ -1,3 +1,15 @@
+## 2026-12-12 - codex-linux: installed Codex CLI opt-in (ADR-039 choice O10 B)
+
+### Added
+- `p2p-codexbox-linux --codex-cli PATH` and runner setting `P2P_SANDBOX_CODEX_CLI`: run Codex's sandbox stage from
+  the owner's installed Codex CLI ("your Codex install (not pinned)") instead of the pinned helper. The helper keeps
+  every other control and re-checks the CLI on each call (owner and mode, not in the workspace, `codex --version` in
+  the tested range 0.177.x, no bundled bubblewrap beside it); when a check fails the pinned stage runs. The probe
+  reports `confinement.stage`. See [features/codex-linux-sandbox.md](features/codex-linux-sandbox.md) §4a.
+- Runs: [helper unit + clippy](../HistoryTest/runs/2026-12-12_125014Z_codexbox-linux_0aac111/RUN.md),
+  [non-root e2e 7/7](../HistoryTest/runs/2026-12-12_125015Z_codexbox-linux_0aac111/RUN.md),
+  [Go node + real helper](../HistoryTest/runs/2026-12-12_125028Z_node-go_0aac111/RUN.md), all pass.
+
 ## 2026-12-12 - Windows-only gateway test fixes (PC local-ci red on main)
 
 ### Fixed
