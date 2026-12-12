@@ -65,6 +65,9 @@ type Service struct {
 
 	// hubAud is the audience list the federation hub pushed (hub.go, phase A2b).
 	hubAud hubAudiences
+
+	// email is email verification (email.go); nil = off.
+	email *emailState
 }
 
 // NewService builds a Service.
@@ -587,11 +590,13 @@ type PublicAccount struct {
 	TOTP       bool   `json:"totp"`
 	MustChange bool   `json:"must_change"`
 	Passkeys   int    `json:"passkeys"`
+	// EmailVerified reports a confirmed address (email.go).
+	EmailVerified bool `json:"email_verified"`
 }
 
 // View returns the public view of an account.
 func View(a *Account) PublicAccount {
-	return PublicAccount{ID: a.ID, Email: a.Email, Name: a.Name, Created: a.Created, LastLogin: a.LastLogin, Disabled: a.Disabled, TOTP: a.TOTP != "", MustChange: a.MustChange, Passkeys: len(a.Passkeys)}
+	return PublicAccount{ID: a.ID, Email: a.Email, Name: a.Name, Created: a.Created, LastLogin: a.LastLogin, Disabled: a.Disabled, TOTP: a.TOTP != "", MustChange: a.MustChange, Passkeys: len(a.Passkeys), EmailVerified: a.EmailVerified != 0}
 }
 
 // Account returns a copy of an account's public view.

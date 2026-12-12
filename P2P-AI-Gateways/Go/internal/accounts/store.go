@@ -43,6 +43,8 @@ type Account struct {
 	MustChange bool `json:"must_change,omitempty"`
 	// Passkeys are the account's WebAuthn credentials (passkeys.go), at most maxPasskeys.
 	Passkeys []*Passkey `json:"passkeys,omitempty"`
+	// EmailVerified is when the person confirmed the address by a mailed link (email.go), 0 = not verified.
+	EmailVerified int64 `json:"email_verified,omitempty"`
 }
 
 // Passkey is one registered WebAuthn credential. Only public data is stored: the private key never
