@@ -9,7 +9,7 @@
 - [x] Signed-plan verification (interface + policy; Ed25519 via libsodium, linked in the CMake build). The Go gateway signs plans in this format; shared vector `protocol/examples/plan-v1.txt` is verified in `test_runtime` (2026-11-08)
 - [x] ExecutionSession state machine
 - [x] Sequence/replay rules (CRC is accidental-corruption only)
-- [~] Cancellation (in-process Cancel frame handled; no network path yet)
+- [~] Cancellation (in-process Cancel frame handled; no network path yet) Left partial 2026-12-12: `StageHead::close` sends a sealed Cancel and the tail handles it, but no caller-initiated mid-generation cancel API or network test exists; PRC-E-16 (BUILD).
 - [x] Error taxonomy and Error frames on the wire (2026-11-08): u16 code, signed by the tail after the head's Open verified, unsigned 1-byte form before; see protocol/protocol-v0.2.md section 7
 - [ ] Token streaming event schema, resource-policy schema, more protocol examples
 

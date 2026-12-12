@@ -547,24 +547,24 @@ Format: [state] source:line (kind) text
 [ ] docs/MASTER-TODO.md:402 (checkbox) P4: gateway classification of its own Ollama license layers with a model-license template set; node adverts may only narrow.
 [ ] docs/MASTER-TODO.md:403 (checkbox) P5 (research): training-data provenance and an output snippet check.
 [x] docs/MASTER-TODO.md:404 (checkbox) D63 (audit A10): forward `top_p`, `top_k`, `seed`, `stop` to attached nodes; update NODE-SPEC's option list. *(Already done in PRV-23b, P2P-AI PR 681: `node_at…
-[~] docs/REQUIREMENTS_TRACEABILITY.md:20 (table) R-001 | Software so anyone can supply GPU/CPU power | A
+[x] docs/REQUIREMENTS_TRACEABILITY.md:20 (table) R-001 | Software so anyone can supply GPU/CPU power | A
 [x] docs/REQUIREMENTS_TRACEABILITY.md:21 (table) R-002 | Single gated gateway peer, verified HTTPS | B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:22 (table) R-003 | Dynamic clustering, configurable cluster count | B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:23 (table) R-004 | 3-tier ladder, low to high | A/B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:24 (table) R-005 | Apex cluster with configurable min VRAM (64–96 GB) | B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:25 (table) R-006 | CPU-only peers | A/B
-[~] docs/REQUIREMENTS_TRACEABILITY.md:26 (table) R-007 | 4th cluster: one model distributed across many GPUs/CPUs | A
+[x] docs/REQUIREMENTS_TRACEABILITY.md:26 (table) R-007 | 4th cluster: one model distributed across many GPUs/CPUs | A
 [?] docs/REQUIREMENTS_TRACEABILITY.md:27 (table) R-008 | Ollama fork with virtual-GPU adapter | —
 [x] docs/REQUIREMENTS_TRACEABILITY.md:28 (table) R-009 | Fallback: p2p Ollama models behind gateway | B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:29 (table) R-010 | HTTPS endpoint proving the real gateway (TLS pin) | B/A
-[~] docs/REQUIREMENTS_TRACEABILITY.md:30 (table) R-011 | Prompt + attached files split across models | B/W
+[x] docs/REQUIREMENTS_TRACEABILITY.md:30 (table) R-011 | Prompt + attached files split across models | B/W
 [~] docs/REQUIREMENTS_TRACEABILITY.md:31 (table) R-012 | Lower-cluster output compacted, re-checked vs original prompt | B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:32 (table) R-013 | Admin sees clusters/peers, picks models per peer, max 2 models/peer | W/B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:33 (table) R-014 | Model selection by peer GPU/CPU power | W/A
-[~] docs/REQUIREMENTS_TRACEABILITY.md:34 (table) R-015 | Progress, ETA, stage status, comments | W/B
+[x] docs/REQUIREMENTS_TRACEABILITY.md:34 (table) R-015 | Progress, ETA, stage status, comments | W/B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:35 (table) R-016 | Simple latency improvements now | A/B
-[~] docs/REQUIREMENTS_TRACEABILITY.md:36 (table) R-017 | Open-source ready | D
-[~] docs/REQUIREMENTS_TRACEABILITY.md:37 (table) R-018 | Compress prompts/files/inter-cluster messages | A/B
+[x] docs/REQUIREMENTS_TRACEABILITY.md:36 (table) R-017 | Open-source ready | D
+[x] docs/REQUIREMENTS_TRACEABILITY.md:37 (table) R-018 | Compress prompts/files/inter-cluster messages | A/B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:43 (table) R-020 | Open-source (OpenAI-style) and Ollama API surfaces | B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:44 (table) R-021 | Structured messages, tool definitions, tool calls/results (client-executed first) | B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:45 (table) R-022 | Contributor peers never execute arbitrary tools | A/B
@@ -577,23 +577,23 @@ Format: [state] source:line (kind) text
 [x] docs/REQUIREMENTS_TRACEABILITY.md:57 (table) R-034 | Rate limit / flood protection | B/W
 [x] docs/REQUIREMENTS_TRACEABILITY.md:58 (table) R-035 | API keys | B/W
 [x] docs/REQUIREMENTS_TRACEABILITY.md:59 (table) R-036 | Demo-site-style project listing / how to support network | W/D
-[~] docs/REQUIREMENTS_TRACEABILITY.md:65 (table) R-040 | Compress/decompress prompts, files, results | A/B
+[x] docs/REQUIREMENTS_TRACEABILITY.md:65 (table) R-040 | Compress/decompress prompts, files, results | A/B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:66 (table) R-041 | Decompression-bomb protection | A
 [ ] docs/REQUIREMENTS_TRACEABILITY.md:67 (table) R-042 | Per-peer compression negotiation | A/B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:73 (table) R-050 | Signed execution plans (Ed25519) | A/B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:74 (table) R-051 | mTLS worker-to-worker | A
 [x] docs/REQUIREMENTS_TRACEABILITY.md:75 (table) R-052 | Replay protection | A
-[~] docs/REQUIREMENTS_TRACEABILITY.md:76 (table) R-053 | HELLO/CHALLENGE/REGISTER, version negotiation | A/B
+[x] docs/REQUIREMENTS_TRACEABILITY.md:76 (table) R-053 | HELLO/CHALLENGE/REGISTER, version negotiation | A/B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:77 (table) R-054 | Strong password hashing, server-side sessions | W
 [x] docs/REQUIREMENTS_TRACEABILITY.md:78 (table) R-055 | Docker Compose + CI | D
 [x] docs/REQUIREMENTS_TRACEABILITY.md:79 (table) R-056 | SBOM, pinned deps, vuln scans | D
 [x] docs/REQUIREMENTS_TRACEABILITY.md:85 (table) R-060 | `<Project>/<Language>/` folders | A/B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:86 (table) R-061 | Pick languages by compatibility | D
 [x] docs/REQUIREMENTS_TRACEABILITY.md:87 (table) R-062 | Frontend not ported | W
-[~] docs/REQUIREMENTS_TRACEABILITY.md:88 (table) R-063 | Rename A to P2P-AI-Nodes, B to P2P-AI-Gateways | all
+[x] docs/REQUIREMENTS_TRACEABILITY.md:88 (table) R-063 | Rename A to P2P-AI-Nodes, B to P2P-AI-Gateways | all
 [x] docs/REQUIREMENTS_TRACEABILITY.md:89 (table) R-064 | Python for Nodes and Gateways | A/B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:90 (table) R-065 | TypeScript for Nodes and Gateways | A/B
-[~] docs/REQUIREMENTS_TRACEABILITY.md:91 (table) R-066 | GUIs for Nodes and Gateways | A/B
+[x] docs/REQUIREMENTS_TRACEABILITY.md:91 (table) R-066 | GUIs for Nodes and Gateways | A/B
 [~] docs/REQUIREMENTS_TRACEABILITY.md:92 (table) R-067 | Native GPU backends (CUDA/ROCm/Vulkan/Metal) | A
 [x] docs/REQUIREMENTS_TRACEABILITY.md:98 (table) R-070 | Command and network API docs | D
 [x] docs/REQUIREMENTS_TRACEABILITY.md:99 (table) R-071 | Build instructions | D
@@ -817,8 +817,8 @@ Format: [state] source:line (kind) text
 [x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:36 (table) 8 | Sync in clusters, dev orchestration, gateways, federations
 [x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:37 (table) 9 | Light desktop node: Codex sandbox (Windows + Linux), sandboxed Playwright, one-click Ollama, bundled installers
 [?] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:38 (table) 10 | Move the master gateway and its frontend to P2P-AI-Private; P2P-AI becomes the public release
-[~] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:39 (table) 11 | Private web frontend with advanced routing control
-[~] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:40 (table) 12 | Later: private fork of P2P-AI-IDE for autopilot / auto-improve
+[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:39 (table) 11 | Private web frontend with advanced routing control
+[-] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:40 (table) 12 | Later: private fork of P2P-AI-IDE for autopilot / auto-improve
 [~] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:41 (table) 13 | Multi-OS Docker dev environment with one project store
 [?] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:42 (table) 14 | Limits on how many Dev-Orchestrators one user runs; public gateways carry a signed-in universal identity; gateways per IP; rate limiting as an on/off swit…
 [x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:51 (table) NR-1 | Engine lanes in node capabilities and gateway (`engines`, pools, admin status)
@@ -870,20 +870,20 @@ Format: [state] source:line (kind) text
 [?] docs/roadmap/EMBODIED-NETWORK-PLAN.md:116 (table) ENW-PC-2 | Run the Private master with `MASTER_RECEIPT_LOG=on` on the owner's Linux server behind the Cloudflare tunnel; append receipts from the PC and verify…
 [~] docs/roadmap/OWNER-GOALS-2026-12-05.md:21 (table) G-01 | Runtime methods with no hardware change: parallel prompting without loading a model twice, smaller resident models so several fit, faster tokens; maths,…
 [~] docs/roadmap/OWNER-GOALS-2026-12-05.md:22 (table) G-02 | Built-in benchmarking, automatic configuration, an "Auto" setting, and model recommendation from measured runs with a universal, maths-backed score | P2…
-[~] docs/roadmap/OWNER-GOALS-2026-12-05.md:23 (table) G-03 | A universal model format to streamline the open-source community | nexus-engine `docs/roadmap/universal-nxm/`
+[x] docs/roadmap/OWNER-GOALS-2026-12-05.md:23 (table) G-03 | A universal model format to streamline the open-source community | nexus-engine `docs/roadmap/universal-nxm/`
 [~] docs/roadmap/OWNER-GOALS-2026-12-05.md:24 (table) G-04 | Mid-prompt capability for small models on projects larger than one context; test, debug and repair after the prompt | P2P-AI [brainstorm 03](../brainsto…
-[~] docs/roadmap/OWNER-GOALS-2026-12-05.md:25 (table) G-05 | NEXUS middleware for Ollama models: ternary / Mamba-style long context, fewer MCP tool tokens, fewer vision tokens | nexus-engine master roadmap
-[~] docs/roadmap/OWNER-GOALS-2026-12-05.md:26 (table) G-06 | Convert Ollama, Hugging Face and every other model format to the NEXUS format with the same capability at lower cost | nexus-engine `NATIVE-FORMAT-LOADI…
+[x] docs/roadmap/OWNER-GOALS-2026-12-05.md:25 (table) G-05 | NEXUS middleware for Ollama models: ternary / Mamba-style long context, fewer MCP tool tokens, fewer vision tokens | nexus-engine master roadmap
+[x] docs/roadmap/OWNER-GOALS-2026-12-05.md:26 (table) G-06 | Convert Ollama, Hugging Face and every other model format to the NEXUS format with the same capability at lower cost | nexus-engine `NATIVE-FORMAT-LOADI…
 [x] docs/roadmap/OWNER-GOALS-2026-12-05.md:27 (table) G-07 | Volunteers supply NEXUS models; adverts tell "bruteforce" (Ollama) from ternary/Mamba-hybrid (NEXUS) models | P2P-AI [brainstorm 04](../brainstorm/04-ne…
 [~] docs/roadmap/OWNER-GOALS-2026-12-05.md:28 (table) G-08 | Develop and debug inside the multi-OS (Windows + Linux) Docker environment with one shared project store | P2P-AI [platform-roadmap](../platform-roadmap…
 [x] docs/roadmap/OWNER-GOALS-2026-12-05.md:29 (table) G-09 | Load balancing on one volunteer: hard work to the NEXUS lane, light work to the Ollama lane | P2P-AI brainstorm 04
 [x] docs/roadmap/OWNER-GOALS-2026-12-05.md:30 (table) G-10 | Automatic gateway clustering by configured counts (N Ollama, M NEXUS, or N total) with new clusters as volunteers join | P2P-AI [brainstorm 05](../brain…
-[~] docs/roadmap/OWNER-GOALS-2026-12-05.md:31 (table) G-11 | Move the master gateway and its frontend to P2P-AI-Private; keep P2P-AI as the public release; admin scope over opted-in gateways | P2P-AI [brainstorm 0…
+[x] docs/roadmap/OWNER-GOALS-2026-12-05.md:31 (table) G-11 | Move the master gateway and its frontend to P2P-AI-Private; keep P2P-AI as the public release; admin scope over opted-in gateways | P2P-AI [brainstorm 0…
 [-] docs/roadmap/OWNER-GOALS-2026-12-05.md:32 (table) G-12 | Fork the finished P2P-AI-IDE into P2P-AI-Private for autopilot and auto-improve with the master gateway | P2P-AI brainstorm 06; P2P-AI-Private roadmap
 [x] docs/roadmap/OWNER-GOALS-2026-12-05.md:33 (table) G-13 | Tool-only nodes (sandbox, no model) orchestrated with model-only nodes | P2P-AI [brainstorm 07](../brainstorm/07-tool-only-nodes-and-sync.md)
-[~] docs/roadmap/OWNER-GOALS-2026-12-05.md:34 (table) G-14 | Built-in synchronisation in clusters, dev orchestration, gateways and federations | P2P-AI brainstorm 07
+[x] docs/roadmap/OWNER-GOALS-2026-12-05.md:34 (table) G-14 | Built-in synchronisation in clusters, dev orchestration, gateways and federations | P2P-AI brainstorm 07
 [x] docs/roadmap/OWNER-GOALS-2026-12-05.md:35 (table) G-15 | Private web frontend that combines what Grok, ChatGPT, Claude Desktop, AI Studio, Antigravity, Codex, Hermes and OpenClaw offer, with plan-stage visuali…
-[~] docs/roadmap/OWNER-GOALS-2026-12-05.md:36 (table) G-16 | Routing studio: NEXUS with or without dynamic slicing, NEXUS proxy, Ollama, mixed fleets, till-solved, tier-ladder climb, repeated up/down ladder, custo…
+[x] docs/roadmap/OWNER-GOALS-2026-12-05.md:36 (table) G-16 | Routing studio: NEXUS with or without dynamic slicing, NEXUS proxy, Ollama, mixed fleets, till-solved, tier-ladder climb, repeated up/down ladder, custo…
 [~] docs/roadmap/OWNER-GOALS-2026-12-05.md:37 (table) G-17 | Goal, task and roadmap boards in the style of FocusQueue, credited in CREDITS.md | P2P-AI [brainstorm 10](../brainstorm/10-develop-tab.md); [CREDITS.md]…
 [ ] docs/roadmap/OWNER-GOALS-2026-12-05.md:38 (table) G-18 | NEXUS desktop: routing configuration UI with the same variants when joined to a P2P-AI gateway or in dev-orchestrator mode | nexus-engine (Develop tab /…
 [ ] docs/roadmap/OWNER-GOALS-2026-12-05.md:39 (table) G-19 | NEXUS terminal CLI like Claude Code / Kimi Code, plus media CLIs (image, music, voice, video) | P2P-AI [brainstorm 09](../brainstorm/09-terminal-and-cli…
@@ -891,10 +891,10 @@ Format: [state] source:line (kind) text
 [ ] docs/roadmap/OWNER-GOALS-2026-12-05.md:41 (table) G-21 | Goals updated by prompting alone (tool calls like the Hermes kanban), validation checks on command runs, local GitHub Actions support, hand edits still …
 [ ] docs/roadmap/OWNER-GOALS-2026-12-05.md:42 (table) G-22 | A reserved IDE/ADE tab in the NEXUS desktop for the IDE later | nexus-engine Develop tab
 [ ] docs/roadmap/OWNER-GOALS-2026-12-05.md:43 (table) G-23 | Credits section: scan project source for borrowed code across GitHub, GitKraken and other forges; AI scraping by default with local LLMs, traditional sc…
-[~] docs/roadmap/OWNER-GOALS-2026-12-05.md:44 (table) G-24 | Low-end machines as sandbox nodes: the ported Codex Windows sandbox (`winbox-codex`) in the P2P-AI desktop, sandboxed Playwright, Linux equivalents, and…
-[~] docs/roadmap/OWNER-GOALS-2026-12-05.md:45 (table) G-25 | Licence selection (checkboxes), model licence detection for every format including NEXUS, licence-aware routing and runtime licence pools | P2P-AI [brai…
+[x] docs/roadmap/OWNER-GOALS-2026-12-05.md:44 (table) G-24 | Low-end machines as sandbox nodes: the ported Codex Windows sandbox (`winbox-codex`) in the P2P-AI desktop, sandboxed Playwright, Linux equivalents, and…
+[x] docs/roadmap/OWNER-GOALS-2026-12-05.md:45 (table) G-25 | Licence selection (checkboxes), model licence detection for every format including NEXUS, licence-aware routing and runtime licence pools | P2P-AI [brai…
 [~] docs/roadmap/OWNER-GOALS-2026-12-05.md:46 (table) G-26 | Thermodynamics, physics, the assembly-line method and cheap quantum mimicry applied to scheduling and runtime | P2P-AI [Brainstormed section 8](../brain…
-[~] docs/roadmap/OWNER-GOALS-2026-12-05.md:47 (table) G-27 | Whole-source audit, optimisation and restructure of P2P-AI | P2P-AI [brainstorm 14](../brainstorm/14-runtime-restructure-and-cross-repo-plan.md); [secur…
+[x] docs/roadmap/OWNER-GOALS-2026-12-05.md:47 (table) G-27 | Whole-source audit, optimisation and restructure of P2P-AI | P2P-AI [brainstorm 14](../brainstorm/14-runtime-restructure-and-cross-repo-plan.md); [secur…
 [x] docs/roadmap/OWNER-GOALS-2026-12-05.md:48 (table) G-28 | Universal roadmaps with totals in P2P-AI, P2P-AI-IDE and P2P-AI-Private, like nexus-engine | Each repo `docs/roadmap/UNIVERSAL-ROADMAP.md`
 [x] docs/roadmap/OWNER-GOALS-2026-12-05.md:49 (table) G-29 | Full security and source audit of P2P-AI, nexus-engine, P2P-AI-IDE and P2P-AI-Private | Each repo's audit page of 2026-12-05
 [x] docs/roadmap/OWNER-GOALS-2026-12-05.md:50 (table) G-30 | Unstable new code kept in opt-in files, one require/flag away from removal, so stable releases stay possible | All repos (working rule)
