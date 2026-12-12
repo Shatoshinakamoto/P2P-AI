@@ -1,3 +1,18 @@
+## 2026-12-12 — Account service email verification (opt-in)
+- **Type:** hardening (new opt-in feature, off by default)
+- **CVE / CWE / advisory:** none (addresses CWE-93, CWE-117, CWE-256, CWE-319, CWE-330, CWE-352, CWE-532, CWE-640,
+  CWE-732, CWE-770, CWE-799 by design)
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `P2P-AI-Gateways/Go/internal/accounts/{email,config,server,service,store}.go`, `cmd/p2p-accounts/main.go`
+- **What changed:** confirmation links by mail (256-bit, single use, 24 h, SHA-256 only, bound to account and address),
+  GET-safe confirm page with an Origin-checked POST, 3 mails per account per hour, SMTP over TLS 1.2+ (STARTTLS required
+  off loopback) or an owner-only pickup folder; `require` mode gates the operate and contribute scopes on a confirmed
+  address (public-network design 5).
+- **Why it is secure now:** out-of-band address proof per NIST SP 800-63B 5.1.1.2 style links; transport protected per
+  NIST SC-8; secrets in owner-only files (AC-3); no secret in logs (AU-9). This is not a compliance assessment.
+- **Verification:** `go test -race ./internal/accounts` 39 tests pass (`HistoryTest/runs/2026-12-12_135611Z_accounts_d41c19c`);
+  real binary smoke 35 of 35 (`HistoryTest/runs/2026-12-12_135703Z_accounts_94afe16`).
+
 ## 2026-12-12 — Session-end revocation at gateways; revocation feed for pinned homes (PRC-B-39)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (closes a design gap: CWE-613 insufficient session expiration at gateways; also

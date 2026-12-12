@@ -1985,3 +1985,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_134800Z_gateway_21aeec0,2026-12-12T13:48:00Z,gateway,21aeec0,,cloud container,pass,11,0,6,PRC-B-39 after merging main: gateway module vet and full tests
 2026-12-12_134938Z_p2p-runner_9fc1930,2026-12-12T13:49:38Z,p2p-runner,9fc1930,,cloud container,pass,62,0,0,p2p.py runner incl. --backend gpu (docker faked)
 2026-12-12_134939Z_deploy_9fc1930,2026-12-12T13:49:39Z,deploy,9fc1930,,cloud container,pass,48,0,0,node entrypoint + volunteer hardware (concurrency from Ollama)
+2026-12-12_135611Z_accounts_d41c19c,2026-12-12T13:56:11Z,accounts,d41c19c,,cloud container,pass,39,0,0,"Email verification: accounts package vet, tests and race detector"
+2026-12-12_135703Z_accounts_94afe16,2026-12-12T13:57:03Z,accounts,94afe16,,cloud container,pass,,,,"Account service smoke with real binary, now with email verification"

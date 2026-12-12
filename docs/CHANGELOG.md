@@ -1,3 +1,13 @@
+## 2026-12-12 - Account service email verification (opt-in)
+
+### Added
+- `ACCOUNTS_EMAIL_VERIFY=off|on|require` (off by default) with `ACCOUNTS_MAIL_DIR` or `ACCOUNTS_SMTP_ADDR`
+  (+ `ACCOUNTS_SMTP_USER`, `ACCOUNTS_SMTP_PASSWORD_FILE`) and `ACCOUNTS_MAIL_FROM`; `POST /v1/me/email/verify`,
+  `GET|POST /verify-email`, `POST|DELETE /v1/admin/accounts/{id}/email-verified`; `email_verified` in account views and
+  `email_verify` in `/v1/config`. `require` grants `operate` and `contribute` only to confirmed addresses.
+- `scripts/account_service_smoke.py` checks email verification with the real binary.
+- Docs: [features/account-service.md](features/account-service.md) "Email verification", [commands/p2p-accounts.md](commands/p2p-accounts.md).
+
 ## 2026-12-12 - Session-end revocation and a revocation feed for gateways without a hub (PRC-B-39)
 
 ### Added
