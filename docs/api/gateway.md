@@ -132,6 +132,7 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](..
 | `PATCH` | `/v1/projects/{id}` | owner | Rename, describe, change `members` | |
 | `DELETE` | `/v1/projects/{id}` | owner | Delete the project, its snapshots and files | |
 | `GET` | `/v1/projects/{id}/workspace` | viewer | Workspace summary: version, file count, bytes | |
+| `GET` | `/v1/projects/{id}/workspace/versions[/{n}]` | viewer | Version history (counts, key id, source; paths in the detail), `?limit=` | [projects-and-workspaces.md](../features/projects-and-workspaces.md#workspace-version-history) |
 | `GET` | `/v1/projects/{id}/workspace/files` | viewer | Manifest entries, `?prefix=` | |
 | `GET` · `HEAD` | `/v1/projects/{id}/workspace/files/{path}` | viewer | Entry metadata; `?download=1` returns the content | |
 | `POST` | `/v1/projects/{id}/workspace/commit` | editor | Commit changes `{base_version, changes[]}`; each change adds a file id, copies a path or deletes | |

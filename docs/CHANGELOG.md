@@ -12,6 +12,35 @@
 ### Changed
 - Gateway tokens now include `sid` (before: only account-API tokens). Verifiers that allow-list claims already allow it.
 
+## 2026-12-12 - Gateway replicas: shared upload storage, shared node sessions, shared attached-node VRAM, relayed trace join (PRC-A-02, PRC-A-06, PRC-B-01, PRC-B-09, PRC-B-16, PRC-B-41)
+
+### Added (all off by default)
+- `GATEWAY_UPLOAD_SHARED=on`: upload sessions and files on a volume every replica mounts; the two indexes are kept
+  consistent with a Redis lock and version (`shared_files.go`, new package `internal/sharedindex`, writer and completion
+  leases in `internal/uploads/manager.go`, `uploads.OpenManager` + `EnableShared`, `AttachmentStore.UseShared`).
+  Docs: [features/upload-sessions.md](features/upload-sessions.md) section 8.
+- `GATEWAY_NODE_SESSIONS=shared`: pending hellos and sessions (token digests only) recorded in Redis; a node call that
+  lands on another replica is forwarded to the holder through Redis (`shared_node_sessions.go`), so the node port needs
+  no source-IP affinity. Docs: [features/gateway-replicas.md](features/gateway-replicas.md) section 3.2.
+- `GATEWAY_RELAY_SHARED_VRAM=on`: attached nodes (home and relayed entries) take the shared GPU memory reservations by
+  peer id (`scheduler.go`, `Registry.SetAttachedVRAM`). Section 3.3.
+- `GATEWAY_RELAY_TRACE_JOIN=on`: relayed jobs carry the caller's traceparent inside the relay HMAC; the home replica's
+  `relay.serve` and node spans join the trace (`tracer.startContinued`). Section 3.4 and
+  [features/request-tracing.md](features/request-tracing.md).
+- Admin settings schema lists the four switches.
+
+### Changed
+- Node session and workspace grant lookups go through `sessionDigest` / `grantDigest` (same digests as before).
+- Tests: [race run](../HistoryTest/runs/2026-12-12_132714Z_gateway_3ec0670/RUN.md) 81 passed / 0 failed; [whole Go module](../HistoryTest/runs/2026-12-12_132751Z_gateway_3ec0670/RUN.md) 10 of 10 packages.
+## 2026-12-12 - Project version history and node readings (PRC-B-36b)
+
+### Added
+- Go gateway: `GET /v1/projects/{id}/workspace/versions[?limit=N]` and `GET /v1/projects/{id}/workspace/versions/{n}` (viewer): each workspace version with key id, time, source (`editor`, `restore`, `draft_main`, `node_sync`) and counts of added, changed and deleted files; the detail adds changed paths. Bounded to 500 versions and 200 paths each; older versions are not listed (G5).
+- Go node: `GET /status` carries `readings` (`cpu_util_pct`, `gpu_util_pct`, `ram_util_pct`, `temp_c`, null when unknown, and the limits) (G3).
+
+### Notes
+- PRC-B-36 split into 36a to 36d in the [partial-row closure](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md); 36d (`setup.ps1` volunteer support) was already built 2026-11-15; 36c deferred (ADR-034).
+
 ## 2026-12-12 - Contributor accounts with MFA bound to node keys, combined score, shared credits ledger (PRC-B-31, PRC-B-32, PRC-B-33)
 
 ### Added
@@ -47,6 +76,9 @@
 ## 2026-12-12 - Windows lab test fix and API docs gaps from the PC run
 
 ### Fixed
+- Gateway `TestWorkspaceToolsNodeAnswers` gives its fake node a 3 s heartbeat allowance (was 1 s), so a stalled
+  Windows PC no longer drops the node before the "never answers" case times out (PC run
+  `HistoryTest/runs/2026-12-12_131119Z_gateway_9bfb8b0`: 409 instead of 504 once; 20/20 alone and the next full run passed).
 - Gateway `TestPlacementFiltersByTrust` closes the plan journal like its sibling tests, so Windows can delete the temp
   dir (PC re-run `HistoryTest/runs/2026-12-12_130429Z_gateway_032ccd4`, 20/20 cleanup failures).
 - Node `internal/lab` `TestRunWritesReport` uses `t.Chdir`, so the working directory is restored and Windows can delete
@@ -75,6 +107,33 @@
   commons and chat memory tests now skip on Windows (no Unix mode bits there; Go reports 0666), and the connector
   catalog tests put the temp secret path into JSON with forward slashes (a `C:\Users\...` path made an invalid
   `\U` escape). Product code is unchanged.
+## 2026-12-12 - Sandbox runs register each collected file as an artifact (PRC-B-11)
+
+### Added
+- `internal/gateway/runs.go` calls `registerJobOutputs` for every file of a run's verified archive (`runOutputsFromZip` in `job_artifacts.go`); the `POST /v1/runs` answer carries `outputs` (`artifacts` with id, sha256, bytes, download_url; `artifacts_skipped` with fixed codes). Downloads use `GET /v1/artifacts/{id}/download`. Tests: `TestRunsOutputsAsArtifacts`, `TestRunOutputsFromZipRefusals`. See [job artifacts](features/job-artifacts.md).
+
+## 2026-12-12 - Gateway starts and supervises the head driver; plan-signed jobs routed (PRC-B-21, PRC-C-07)
+
+### Added
+- `internal/gateway/head_driver.go` (+ test): opt-in `GATEWAY_HEAD_DRIVER*` keys, supervised `p2p_stage_head --mode serve` child (fixed argv, allow-listed binary, bounded restarts), plan pool, `POST /v1/admin/head-driver/plans`, and a hook in `Gateway.infer` that serves a chat of a model with an approved signed plan through the head. See [gateway head driver](features/gateway-head-driver.md).
+- Surgical edits: `config.go` (field, env load, validation), `server.go` (field, init, route, infer hook, Close).
+
+## 2026-12-12 - Node protocol negotiation and node's own limits on register/heartbeat (PRC-B-52, PRC-B-54)
+
+### Added
+- Gateway: `protocol_min`/`protocol_max` in `hello` and `/v1/nodes/register`; highest common version answered as `protocol_version`, else 426 `unsupported_protocol_version`; nodes sending nothing are v1 (`internal/gateway/node_enrol.go`).
+- Gateway: `max_concurrent_jobs` and `rate_limit_per_min` on `/v1/nodes/register` and `/v1/nodes/heartbeat`, bounded; scheduled within min(`GATEWAY_NODE_MAX_INFLIGHT`, node's own).
+- Nodes (Go, Rust, Python, TypeScript, C++) send `protocol_min: 1, protocol_max: 1` in hello; the Go node refuses an answer other than 1.
+- Spec: NODE-SPEC 1.1 and 7.1. Tests: `node_enrol_test.go`.
+
+## 2026-12-12 - Job artifacts (slice D) and encrypted backups (PRC-B-11, PRC-B-57)
+
+### Added
+- `registerJobOutputs` (`internal/gateway/job_artifacts.go`): multi-output job helper over the artifact registry.
+- `p2p-backupcrypt` (`internal/backupcrypt`, `cmd/p2p-backupcrypt`): opt-in AES-256-GCM seal/open for backup directories.
+- `docs/runbooks/backup-restore.md` and `scripts/test_backup_runbook.py` (backup -> encrypt -> restore -> compare).
+- No new configuration keys: the helper uses the existing `GATEWAY_UPLOAD_*` and `GATEWAY_ARTIFACT_RETENTION_SEC`; the backup key comes from a 0600 file or `P2P_BACKUP_KEY_HEX`.
+
 ## 2026-12-12 - Opt-in JSON logs in the Rust, Python, TypeScript and C++ nodes and the web app (PRC-B-17, PRC-B-18)
 
 ### Added

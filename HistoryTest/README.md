@@ -154,13 +154,33 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-12-12 13:44:38 | gateway-race | `7497182` | pass | [PRC-B-39 race detector on accounts + feed/session tests](runs/2026-12-12_134438Z_gateway-race_7497182/RUN.md) |
 | 2026-12-12 13:42:01 | gateway | `7497182` | pass | [PRC-B-39 rerun after the sid test fix: gateway module vet and full tests](runs/2026-12-12_134201Z_gateway_7497182/RUN.md) |
+| 2026-12-12 13:41:05 | node-go | `e7ca9e2` | pass | [Go node suite: G3 readings in /status](runs/2026-12-12_134105Z_node-go_e7ca9e2/RUN.md) |
 | 2026-12-12 13:38:47 | gateway | `c6873cf` | fail | [PRC-B-39 session revocation + revocation feed: gateway module vet and full tests](runs/2026-12-12_133847Z_gateway_c6873cf/RUN.md) |
+| 2026-12-12 13:38:29 | gateway | `e7ca9e2` | pass | [Go gateway suite: G5 workspace versions](runs/2026-12-12_133829Z_gateway_e7ca9e2/RUN.md) |
+| 2026-12-12 13:33:49 | gateway | `cb9204d` | pass | [Go gateway module after merging main into replica scaling work](runs/2026-12-12_133349Z_gateway_cb9204d/RUN.md) |
+| 2026-12-12 13:28:12 | gateway | `8f3a91e` | pass | [Go gateway full suite after merging main into batch-3 work](runs/2026-12-12_132812Z_gateway_8f3a91e/RUN.md) |
+| 2026-12-12 13:27:51 | gateway | `3ec0670` | pass | [Go gateway module full test run after the replica-scaling switches](runs/2026-12-12_132751Z_gateway_3ec0670/RUN.md) |
+| 2026-12-12 13:27:14 | gateway | `3ec0670` | pass | [Gateway replicas: shared uploads, shared node sessions, shared attached VRAM, relayed trace join (race)](runs/2026-12-12_132714Z_gateway_3ec0670/RUN.md) |
+| 2026-12-12 13:25:05 | gateway | `d5e4940` | pass | [Gateway Go suite after the heartbeat allowance change](runs/2026-12-12_132505Z_gateway_d5e4940/RUN.md) |
+| 2026-12-12 13:25:00 | gateway | `bd38f02` | pass | [Go gateway full suite after PRC-B-11 run-output artifacts](runs/2026-12-12_132500Z_gateway_bd38f02/RUN.md) |
 | 2026-12-12 13:22:24 | gateway | `bf3bc4f` | pass | [Gateway module suite after merging main into the contributor-accounts work](runs/2026-12-12_132224Z_gateway_bf3bc4f/RUN.md) |
 | 2026-12-12 13:18:28 | node-go | `d65d36d` | pass | [Go node unit tests incl. contributor proof](runs/2026-12-12_131828Z_node-go_d65d36d/RUN.md) |
 | 2026-12-12 13:17:44 | gateway-race | `d65d36d` | pass | [Race detector on contributor accounts, shared ledger and credits tests](runs/2026-12-12_131744Z_gateway-race_d65d36d/RUN.md) |
+| 2026-12-12 13:17:12 | gateway | `9bfb8b0` | pass | [PC: go test, Go gateway, second full run after PR 723](runs/2026-12-12_131712Z_gateway_9bfb8b0/RUN.md) |
+| 2026-12-12 13:15:47 | gateway | `9bfb8b0` | pass | [PC: TestWorkspaceToolsNodeAnswers 20 times, TestPlacementFiltersByTrust 20 times](runs/2026-12-12_131547Z_gateway_9bfb8b0/RUN.md) |
+| 2026-12-12 13:14:49 | toolkits | `4eb6be7` | pass | [Jazzer.js coverage-guided fuzz, 5 toolkit parsers, 60 s each](runs/2026-12-12_131449Z_toolkits_4eb6be7/RUN.md) |
+| 2026-12-12 13:14:48 | backup | `4eb6be7` | pass | [Backup -> seal -> open -> restore -> verify runbook test](runs/2026-12-12_131448Z_backup_4eb6be7/RUN.md) |
+| 2026-12-12 13:14:41 | node-cpp | `4eb6be7` | pass | [C++ node logjson standalone (protocol edit not built: full CMake needs GitHub)](runs/2026-12-12_131441Z_node-cpp_4eb6be7/RUN.md) |
+| 2026-12-12 13:14:25 | node-ts | `4eb6be7` | pass | [TS node npm test](runs/2026-12-12_131425Z_node-ts_4eb6be7/RUN.md) |
+| 2026-12-12 13:14:24 | node-python | `4eb6be7` | pass | [Python node unit tests](runs/2026-12-12_131424Z_node-python_4eb6be7/RUN.md) |
+| 2026-12-12 13:14:04 | node-rust | `4eb6be7` | pass | [Rust node cargo test: protocol range](runs/2026-12-12_131404Z_node-rust_4eb6be7/RUN.md) |
 | 2026-12-12 13:13:48 | gateway | `d65d36d` | pass | [Go gateway + account service full unit suite with contributor accounts and shared ledger](runs/2026-12-12_131348Z_gateway_d65d36d/RUN.md) |
+| 2026-12-12 13:13:06 | node-go | `4eb6be7` | pass | [Go node full suite: protocol range](runs/2026-12-12_131306Z_node-go_4eb6be7/RUN.md) |
+| 2026-12-12 13:11:19 | gateway | `9bfb8b0` | fail | [PC: go test, Go gateway, after PR 723](runs/2026-12-12_131119Z_gateway_9bfb8b0/RUN.md) |
+| 2026-12-12 13:10:34 | gateway | `4eb6be7` | pass | [Go gateway full suite: head driver, node enrol/limits, job artifacts, backupcrypt](runs/2026-12-12_131034Z_gateway_4eb6be7/RUN.md) |
 | 2026-12-12 13:09:42 | desktop | `c7c4fd1` | pass | [Desktop ui-smoke: Connectivity LAN badge and reach mode row (PRC-B-38)](runs/2026-12-12_130942Z_desktop_c7c4fd1/RUN.md) |
 | 2026-12-12 13:09:37 | desktop | `c7c4fd1` | pass | [Desktop core cargo tests: connectivity LAN links and reach_ops reach mode (PRC-B-38)](runs/2026-12-12_130937Z_desktop_c7c4fd1/RUN.md) |
+| 2026-12-12 13:09:16 | gateway | `0ca2516` | invalid | [INVALID (Ran on uncommitted working-tree changes (recorded commit 0ca2516 lacks the tested code); re-recorded at the commit that adds it.): Slice D job outputs, backupcrypt, backup runbook](runs/2026-12-12_130916Z_gateway_0ca2516/RUN.md) |
 | 2026-12-12 13:08:12 | gateway | `993c35e` | pass | [Gateway Go suite after plan journal close fix](runs/2026-12-12_130812Z_gateway_993c35e/RUN.md) |
 | 2026-12-12 13:07:31 | node-go | `c7c4fd1` | pass | [Go node, reach dialer and p2preach suites with reach_mode and net=lan\|wan (PRC-B-38)](runs/2026-12-12_130731Z_node-go_c7c4fd1/RUN.md) |
 | 2026-12-12 13:07:31 | gateway | `c7c4fd1` | pass | [Gateway full unit suite with GATEWAY_REACH_MODE (PRC-B-38)](runs/2026-12-12_130731Z_gateway_c7c4fd1/RUN.md) |
