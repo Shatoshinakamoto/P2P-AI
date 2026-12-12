@@ -1928,3 +1928,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_125015Z_codexbox-linux_0aac111,2026-12-12T12:50:15Z,codexbox-linux,0aac111,,cloud container,pass,,,,"Installed Codex CLI 0.177.3 as the codex-linux stage, non-root e2e"
 2026-12-12_125028Z_node-go_0aac111,2026-12-12T12:50:28Z,node-go,0aac111,,cloud container,pass,4,0,0,Go node module + real codex-linux helper tests after the installed-CLI opt-in
 2026-12-12_125304Z_gateway_7de44d2,2026-12-12T12:53:04Z,gateway,7de44d2,,cloud container,pass,33,0,11,Gateway + node Go after merging main into the Windows-fix branch
+2026-12-12_125337Z_node-cpp_7cad817,2026-12-12T12:53:37Z,node-cpp,7cad817,,cloud container,invalid,,,,"INVALID (Ran on uncommitted working-tree changes, so the recorded commit 7cad817 does not contain the tested code; re-recorded at the commit that adds it.): C++ node logjson tests (standalone g++ buil"
+2026-12-12_125400Z_node-cpp_0a7055b,2026-12-12T12:54:00Z,node-cpp,0a7055b,,cloud container,pass,,,,"C++ node logjson tests (standalone g++ build, hardening flags)"
+2026-12-12_125405Z_node-rust_0a7055b,2026-12-12T12:54:05Z,node-rust,0a7055b,,cloud container,pass,,,,Rust node: full cargo test incl. logjson
+2026-12-12_125424Z_node-python_0a7055b,2026-12-12T12:54:24Z,node-python,0a7055b,,cloud container,pass,13,0,0,Python node unit tests incl. logjson
+2026-12-12_125425Z_node-ts_0a7055b,2026-12-12T12:54:25Z,node-ts,0a7055b,,cloud container,invalid,,,,"INVALID (Wrong command: 'node --test dist/test/' passed a directory, which node reports as one failing test; no node tests ran. Re-recorded with the package's own npm test.): TS node: tsc + node --tes"
+2026-12-12_125428Z_web_0a7055b,2026-12-12T12:54:28Z,web,0a7055b,,cloud container,pass,,,,Web: vitest + tsc incl. structured log
+2026-12-12_125452Z_toolkits_0a7055b,2026-12-12T12:54:52Z,toolkits,0a7055b,,cloud container,pass,,,,"Toolkit property fuzz (fixed seed, not coverage-guided)"
+2026-12-12_125515Z_node-ts_bb5f4e8,2026-12-12T12:55:15Z,node-ts,bb5f4e8,,cloud container,pass,,,,"TS node: npm test (tsc + node --test, all suites incl. logjson)"

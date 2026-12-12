@@ -1059,6 +1059,7 @@
 644 P2P-AI-Web/TypeScript/src/lib/http.ts
 644 P2P-AI-Web/TypeScript/src/lib/licence-detect.ts
 644 P2P-AI-Web/TypeScript/src/lib/licence.ts
+644 P2P-AI-Web/TypeScript/src/lib/log.ts
 644 P2P-AI-Web/TypeScript/src/lib/mfa.ts
 644 P2P-AI-Web/TypeScript/src/lib/network-view.ts
 644 P2P-AI-Web/TypeScript/src/lib/network.ts
@@ -1093,6 +1094,7 @@
 644 P2P-AI-Web/TypeScript/tests/unit/gateway-credentials.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/gateway-licence-body.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/licence-detect.test.ts
+644 P2P-AI-Web/TypeScript/tests/unit/log.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/mfa.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/network-view.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/passkeys.test.ts

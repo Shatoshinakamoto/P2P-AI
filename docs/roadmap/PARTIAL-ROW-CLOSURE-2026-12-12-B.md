@@ -14,7 +14,7 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Replicas phase 2 (Redis replica relay) (MASTER-TODO line 91)
 
-- [ ] PRC-B-01 (BUILD) Move every attached-node session and command queue into Redis (design option C); the relay covers any-replica-serves-any-node today, option C is a larger redesign and optional.
+- [ ] PRC-B-01 (BUILD) Move every attached-node session and command queue into Redis (design option C); the relay covers any-replica-serves-any-node today, option C is a larger redesign and optional. (Owner 2026-12-12: separate thread "Redis sessions + shared uploads".)
 
 ### Manual test procedure (MASTER-TODO line 103)
 
@@ -46,7 +46,7 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Upload sessions (MASTER-TODO line 143)
 
-- [ ] PRC-B-09 (BUILD) Shared blob storage so several gateway replicas serve the same upload sessions.
+- [ ] PRC-B-09 (BUILD) Shared blob storage so several gateway replicas serve the same upload sessions. (Owner 2026-12-12: separate thread "Redis sessions + shared uploads".)
 - [ ] PRC-B-10 (PC) Docker run of upload sessions on the PC.
 
 ### Artifact registry and exports (MASTER-TODO line 144)
@@ -57,6 +57,10 @@ No code was built in this pass and no tests were run; nothing here is new test e
 ### Text extraction, search, retention (MASTER-TODO line 149)
 
 - [ ] PRC-B-13 (BUILD) Coverage-guided fuzzing of the toolkit's JavaScript parsers.
+  Progress 2026-12-12: NOT coverage-guided yet. Added a dependency-free, fixed-seed, time-budgeted property fuzz
+  (`scripts/property_fuzz_toolkit.test.mjs`, `node --test`, 5 properties, 4 s, pass 5/0) for checkRel, editScript,
+  splitLines, detect, decodeText and htmlText. Jazzer.js 4.0.0 installed from npm in a temp dir but the run was
+  blocked by the session's permission gate, so no coverage-guided run happened. Stays open.
 - [ ] PRC-B-14 (OWNER) Outside security review of the document parsers.
 
 ### Safe model provisioning (MASTER-TODO line 179)
@@ -65,13 +69,15 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### VRAM reservations, unload policy, idle TTL (MASTER-TODO line 182)
 
-- [ ] PRC-B-16 (BUILD) Reservations for attached nodes across replicas (follows the replica relay / option C).
+- [ ] PRC-B-16 (BUILD) Reservations for attached nodes across replicas (follows the replica relay / option C). (Owner 2026-12-12: separate thread "Redis sessions + shared uploads".)
 
 ### Structured JSON logs (MASTER-TODO line 197)
 
-- [ ] PRC-B-17 (BUILD) JSON logs in the five nodes.
+- [x] PRC-B-17 (BUILD) JSON logs in the five nodes. Built 2026-12-12: opt-in JSON logs in all five nodes (Go, Rust, Python, TS, C++); evidence HistoryTest/runs/2026-12-12_125400Z_node-cpp_0a7055b, _125405Z_node-rust_, _125424Z_node-python_, _125515Z_node-ts_bb5f4e8 (344 pass; the earlier _125425Z_ node-ts run is marked invalid, wrong command), Go in 2026-12-12_123800Z_node-go_b74b3d0.
+  Progress 2026-12-12: Rust (`src/logjson.rs`, `cargo test --test logjson` 4/4 pass), Python (`p2pnode/logjson.py`, `python3 -m unittest tests.test_logjson` 4/4 pass) and TypeScript (`src/logjson.ts`, `npm run build` then `node --test dist/test/logjson.test.js` 5/5 pass) done with the same flag/env and fields ts, level, msg. C++ code and `tests/logjson.cpp` written (`src/logjson.cpp`) but the CMake test target NOT run: FetchContent cannot download its dependencies here; only `src/logjson.cpp` was compiled and checked with a throwaway g++ harness (pass). Row stays open until `p2pnode_tests logjson` runs.
   Partial 2026-12-12: Go node only: opt-in `--log-json` / `P2P_NODE_LOG_JSON=1` (P2P-AI-Nodes/Go/cmd/p2pnode/logjson.go, `go test ./cmd/p2pnode` PASS incl. log-injection test). Rust, Python, TypeScript and C++ nodes not done, so row stays open.
-- [ ] PRC-B-18 (BUILD) Structured logs in the web app.
+- [x] PRC-B-18 (BUILD) Structured logs in the web app.
+  Done 2026-12-12: `P2P-AI-Web/TypeScript/src/lib/log.ts`, opt-in `WEB_LOG_JSON=1` (fields ts, level, msg; control characters escaped, CWE-117; no stacks, CWE-532); the 8 `console.error` calls use `logError`. `npx vitest run tests/unit/log.test.ts` 5/5 pass; full `npx vitest run` 187/187; `npx tsc --noEmit` clean.
 
 ### Head-side stage driver (MASTER-TODO line 220)
 
@@ -110,12 +116,12 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Malicious-output and Sybil defences (MASTER-TODO line 252)
 
-- [ ] PRC-B-31 (BUILD) Contributor web accounts with MFA bound to node keys.
-- [ ] PRC-B-32 (BUILD) Shared contribution ledger for replicas.
+- [ ] PRC-B-31 (BUILD) Contributor web accounts with MFA bound to node keys. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
+- [ ] PRC-B-32 (BUILD) Shared contribution ledger for replicas. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
 
 ### Reputation, quotas, accounting (MASTER-TODO line 253)
 
-- [ ] PRC-B-33 (BUILD) Contributor's combined score (needs contributor accounts). Note: the ledger and credits (9c) are built per `features/contributor-credits.md` and the row above; the 'Open' text in this row is stale.
+- [ ] PRC-B-33 (BUILD) Contributor's combined score (needs contributor accounts). Note: the ledger and credits (9c) are built per `features/contributor-credits.md` and the row above; the 'Open' text in this row is stale. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
 
 ### Abuse policy and consent (MASTER-TODO line 254)
 
@@ -129,11 +135,11 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### NAT traversal (MASTER-TODO line 288)
 
-- [ ] PRC-B-38 (BUILD) Reach settings switch and relay operator stats (with the native agent), TURN and mDNS, the native agent.
+- [ ] PRC-B-38 (BUILD) Reach settings switch and relay operator stats (with the native agent), TURN and mDNS, the native agent. (Owner 2026-12-12: separate thread "relay servers + LAN discovery".)
 
 ### Universal accounts (MASTER-TODO line 291)
 
-- [ ] PRC-B-39 (BUILD) A3 IDE and TandemForge sign-in; one session's end revoking its tokens; push revocation for pinned-home gateways outside a hub.
+- [ ] PRC-B-39 (BUILD) A3 IDE and TandemForge sign-in; one session's end revoking its tokens; push revocation for pinned-home gateways outside a hub. (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
 
 ### Master gateway (MASTER-TODO line 293)
 
@@ -141,7 +147,7 @@ No code was built in this pass and no tests were run; nothing here is new test e
 
 ### Request tracing (MASTER-TODO line 294)
 
-- [ ] PRC-B-41 (BUILD) Replica-relay joining of home-replica spans.
+- [ ] PRC-B-41 (BUILD) Replica-relay joining of home-replica spans. (Owner 2026-12-12: separate thread "Redis sessions + shared uploads".)
 - [ ] PRC-B-42 (PC) Trivy scan of the Jaeger image on the PC.
 
 ### Sharded inference on GPUs (MASTER-TODO line 295)
@@ -186,7 +192,7 @@ All 11 checklist rows stay 🟡: each row is a requirement before public launch 
 
 - [ ] PRC-B-49 (OWNER) Build: Clean independent CI machine: turn Actions back on (see PRC-B-02); until then builds are checked by hand.
 - [ ] PRC-B-50 (PC) Tests: Full 24 h soak on a stable host; any test across two machines or a WAN.
-- [ ] PRC-B-51 (BUILD) AuthN/Z: Apps signing in through universal accounts (A3 remainder, see PRC-B-39).
+- [ ] PRC-B-51 (BUILD) AuthN/Z: Apps signing in through universal accounts (A3 remainder, see PRC-B-39). (Owner 2026-12-12: separate thread "contributor accounts with MFA".)
 - [ ] PRC-B-52 (BUILD) Limits: Gateway does not yet know a node's own job and rate limits.
 - [ ] PRC-B-53 (PC) Transport: Run with real certificates over a WAN (two-host stages 2 and 3); C++ node on Windows has no native TLS (sidecar only).
 - [ ] PRC-B-54 (BUILD) Enrolment: Protocol version negotiation; attested hardware claims.

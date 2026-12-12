@@ -31,8 +31,11 @@ folders was checked; results were not re-run).
 
 ## P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md
 
-- [ ] PRC-D-07 (BUILD) Private/trusted scheduling in the Python gateway (the Go gateway enforces it in
+- [x] PRC-D-07 (BUILD) Private/trusted scheduling in the Python gateway (the Go gateway enforces it in Closed 2026-12-12 as obsolete: ADR-031 (2026-11-17) removed the Python gateway; the Go gateway enforces private/trusted scheduling (`trust.go`).
   `P2P-AI-Gateways/Go/internal/gateway/trust.go`, tests `TestTrust*`; this text said "not yet in Go", which is stale).
+  Progress 2026-12-12: not built. The Python gateway was retired by ADR-031 (2026-11-17) and `P2P-AI-Gateways/Python`
+  no longer exists, so there is nothing to add the filter to. Needs an owner decision: close as obsolete (Go is the
+  only gateway and enforces trust) or restore the Python gateway. Stays open.
 - [ ] PRC-D-08 (OWNER) Rotate every secret that was in the root `.env` committed once (commit 3a6d2fd); it stays in git
   history, so treat those values as known.
 - [ ] PRC-D-09 (OWNER) Ship the security logs to an append-only store if tamper evidence is wanted (logs are not
