@@ -1927,3 +1927,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_125014Z_codexbox-linux_0aac111,2026-12-12T12:50:14Z,codexbox-linux,0aac111,,cloud container,pass,,,,p2p-codexbox-linux unit tests + clippy with --codex-cli
 2026-12-12_125015Z_codexbox-linux_0aac111,2026-12-12T12:50:15Z,codexbox-linux,0aac111,,cloud container,pass,,,,"Installed Codex CLI 0.177.3 as the codex-linux stage, non-root e2e"
 2026-12-12_125028Z_node-go_0aac111,2026-12-12T12:50:28Z,node-go,0aac111,,cloud container,pass,4,0,0,Go node module + real codex-linux helper tests after the installed-CLI opt-in
+2026-12-12_125304Z_gateway_7de44d2,2026-12-12T12:53:04Z,gateway,7de44d2,,cloud container,pass,33,0,11,Gateway + node Go after merging main into the Windows-fix branch
