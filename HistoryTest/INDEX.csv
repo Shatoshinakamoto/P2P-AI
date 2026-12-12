@@ -1918,3 +1918,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_015704Z_gateway_730613a,2026-12-09T01:57:04Z,gateway,730613a,claude/project-thread-j7pi3z,cloud container,pass,1,0,0,Offline lab: gateway /v1/labs + config schema
 2026-12-12_120405Z_gateway_48189ae,2026-12-12T12:04:05Z,gateway,48189ae,,cloud container,pass,13,0,0,Embodied network: gateway full suite + node embodied packages
 2026-12-12_120717Z_embodied-interop_48189ae,2026-12-12T12:07:17Z,embodied-interop,48189ae,,cloud container,pass,,,,Rust nexus-embodb pack-verify accepts the Go commons' skills-only subset
+2026-12-12_123838Z_gateway_b2e46d6,2026-12-12T12:38:38Z,gateway,b2e46d6,claude/project-thread-3srx2a,user PC (Windows),pass,,,,"PC: go vet, Go gateway"
+2026-12-12_123859Z_gateway_b2e46d6,2026-12-12T12:38:59Z,gateway,b2e46d6,claude/project-thread-3srx2a,user PC (Windows),fail,0,10,0,"PC: go test, Go gateway"
+2026-12-12_124220Z_node_b2e46d6,2026-12-12T12:42:20Z,node,b2e46d6,claude/project-thread-3srx2a,user PC (Windows),pass,,,,"PC: go vet, Go node"
+2026-12-12_124227Z_node_b2e46d6,2026-12-12T12:42:27Z,node,b2e46d6,claude/project-thread-3srx2a,user PC (Windows),fail,0,2,0,"PC: go test, Go node"
+2026-12-12_124344Z_docs_b2e46d6,2026-12-12T12:43:44Z,docs,b2e46d6,claude/project-thread-3srx2a,user PC (Windows),fail,,,,PC: API docs check
+2026-12-12_124356Z_node_b2e46d6,2026-12-12T12:43:56Z,node,b2e46d6,claude/project-thread-3srx2a,user PC (Windows),fail,5,5,0,"PC: rerun of the two failed Go node tests, 5 times each"
