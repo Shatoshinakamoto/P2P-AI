@@ -12,6 +12,15 @@
   could not reach them (404, found by the new e2e script).
 - Docs: [features/contributor-accounts.md](features/contributor-accounts.md) 4.1, [features/desktop-account-sign-in.md](features/desktop-account-sign-in.md).
 
+## 2026-12-12 - Gateway replicas: node sessions and relayed jobs survive a replica crash (PRC-B-01a)
+
+### Added (off by default)
+- `GATEWAY_NODE_SESSIONS=failover` (`shared_node_failover.go`): option C step 2. Another replica takes a stopped replica's node sessions over from HMAC-sealed records in Redis (compare-and-set; capabilities replayed through the normal checks), so nodes keep their tokens; relayed chat jobs are dispatched home-less through a command queue (`P:nsess:cmdq:<peer>`) and an event stream per dispatching replica (`P:nsess:jev:<replica>`), so they survive the crash of the node's replica. A replica silent for three liveness refreshes counts as stopped; one coming back drops the sessions taken from it. Docs: [gateway-replicas.md](features/gateway-replicas.md) section 3.5.
+- Numbered job events (`event_seq_v1`, NODE-SPEC section 3): the gateway lists the feature in the auth answer and drops event copies by number; the Go node numbers its events and, with the feature only, sends a lost event again after a network error or 5xx (0.5/1/2/4 s).
+
+### Changed
+- `nodeAttach.dispatchOrigin` split into `buildRun`, `promptTokensOf`, `awaitJob` and `answer` (shared with the home-less dispatch); `capabilities` split into `applyCaps` (replayed on takeover). No behaviour change with the switch off.
+
 ## 2026-12-12 - Account service email verification (opt-in)
 
 ### Added

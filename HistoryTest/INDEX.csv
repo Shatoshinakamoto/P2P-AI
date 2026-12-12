@@ -1987,6 +1987,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_134939Z_deploy_9fc1930,2026-12-12T13:49:39Z,deploy,9fc1930,,cloud container,pass,48,0,0,node entrypoint + volunteer hardware (concurrency from Ollama)
 2026-12-12_135611Z_accounts_d41c19c,2026-12-12T13:56:11Z,accounts,d41c19c,,cloud container,pass,39,0,0,"Email verification: accounts package vet, tests and race detector"
 2026-12-12_135703Z_accounts_94afe16,2026-12-12T13:57:03Z,accounts,94afe16,,cloud container,pass,,,,"Account service smoke with real binary, now with email verification"
+2026-12-12_135948Z_gateway_17b20d2,2026-12-12T13:59:48Z,gateway,17b20d2,,cloud container,pass,18,0,1,PRC-B-01a failover node sessions: race run of replica-scaling tests
+2026-12-12_140034Z_gateway_17b20d2,2026-12-12T14:00:34Z,gateway,17b20d2,,cloud container,pass,11,0,6,PRC-B-01a: whole gateway module after failover node sessions
+2026-12-12_140326Z_node-go_17b20d2,2026-12-12T14:03:26Z,node-go,17b20d2,,cloud container,pass,23,0,7,PRC-B-01a: Go node module with numbered job events (event_seq_v1)
+2026-12-12_140648Z_gateway_5b612d4,2026-12-12T14:06:48Z,gateway,5b612d4,,cloud container,pass,11,0,6,PRC-B-01a after merging main: whole gateway module
 2026-12-12_141343Z_contributor-e2e_aa93421,2026-12-12T14:13:43Z,contributor-e2e,aa93421,,cloud container,pass,,,,"Desktop contributor path with real account service, gateway and p2pnode"
 2026-12-12_141400Z_gateway_aa93421,2026-12-12T14:14:00Z,gateway,aa93421,,cloud container,pass,24,0,0,Gateway contributor tests incl. node-port routes
 2026-12-12_141454Z_node-go_aa93421,2026-12-12T14:14:54Z,node-go,aa93421,,cloud container,pass,3,0,0,Go node contributor action tests

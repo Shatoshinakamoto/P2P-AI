@@ -15,6 +15,15 @@
   gateway race tests (…_141400Z_gateway_aa93421), node tests (…_141454Z_node-go_aa93421), desktop core 5/5,
   UI smoke 80/80, Tauri cargo check (…_141504Z/_141511Z/_141551Z).
 
+## 2026-12-12 — Gateway node session failover and home-less relayed jobs (PRC-B-01a)
+- **Type:** hardening (availability) with new shared state
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-362, CWE-639, CWE-294, CWE-256, CWE-770, CWE-636
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** P2P-AI-Gateways/Go `shared_node_failover.go`, `shared_node_sessions.go`, `node_attach.go`, `shared_relay.go`, `config.go`, `server.go`, `admin_ui.go`; P2P-AI-Nodes/Go `node.go`, `lifecycle.go`
+- **What changed:** `GATEWAY_NODE_SESSIONS=failover` stores a sealed session record (public key, capabilities; never the token) and lets another replica claim a stopped holder's session by compare-and-set; relayed chat commands and their events travel through sealed Redis records. Nodes number job events when the gateway lists `event_seq_v1`.
+- **Why it is secure now:** every value read back from Redis carries HMAC-SHA256 under the relay key bound to its purpose and key (CWE-345, NIST SC-8); a takeover is atomic, so one replica holds a session (CWE-362), and a replica back from silence drops taken sessions; events and command results are passed on only for jobs dispatched to that very peer (CWE-639); a takeover replays the capabilities through the same acceptance checks as a sign-in and honours the allow-list and session caps (CWE-20, CWE-284, CWE-770); tokens stay digests only (CWE-256); queued commands keep their Ed25519 envelope and expiry, and stale or orphaned entries are dropped (CWE-294); copies of numbered events are dropped, and nodes only resend to gateways that list the feature; Redis down means no takeover (401) and no home-less dispatch (fail over), never an unchecked path (CWE-636). Formal compliance needs an assessment.
+- **Verification:** `go test -race` of the replica-scaling tests: [HistoryTest/runs/2026-12-12_135948Z_gateway_17b20d2](../HistoryTest/runs/2026-12-12_135948Z_gateway_17b20d2/RUN.md) (18 passed, 0 failed, 1 skipped real-Redis); gateway module [2026-12-12_140034Z_gateway_17b20d2](../HistoryTest/runs/2026-12-12_140034Z_gateway_17b20d2/RUN.md); Go node module [2026-12-12_140326Z_node-go_17b20d2](../HistoryTest/runs/2026-12-12_140326Z_node-go_17b20d2/RUN.md). Multi-host check PC-RS-4 pending.
+
 ## 2026-12-12 — Account service email verification (opt-in)
 - **Type:** hardening (new opt-in feature, off by default)
 - **CVE / CWE / advisory:** none (addresses CWE-93, CWE-117, CWE-256, CWE-319, CWE-330, CWE-352, CWE-532, CWE-640,

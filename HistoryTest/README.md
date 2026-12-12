@@ -158,6 +158,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-12-12 14:14:54 | node-go | `aa93421` | pass | [Go node contributor action tests](runs/2026-12-12_141454Z_node-go_aa93421/RUN.md) |
 | 2026-12-12 14:14:00 | gateway | `aa93421` | pass | [Gateway contributor tests incl. node-port routes](runs/2026-12-12_141400Z_gateway_aa93421/RUN.md) |
 | 2026-12-12 14:13:43 | contributor-e2e | `aa93421` | pass | [Desktop contributor path with real account service, gateway and p2pnode](runs/2026-12-12_141343Z_contributor-e2e_aa93421/RUN.md) |
+| 2026-12-12 14:06:48 | gateway | `5b612d4` | pass | [PRC-B-01a after merging main: whole gateway module](runs/2026-12-12_140648Z_gateway_5b612d4/RUN.md) |
+| 2026-12-12 14:03:26 | node-go | `17b20d2` | pass | [PRC-B-01a: Go node module with numbered job events (event_seq_v1)](runs/2026-12-12_140326Z_node-go_17b20d2/RUN.md) |
+| 2026-12-12 14:00:34 | gateway | `17b20d2` | pass | [PRC-B-01a: whole gateway module after failover node sessions](runs/2026-12-12_140034Z_gateway_17b20d2/RUN.md) |
+| 2026-12-12 13:59:48 | gateway | `17b20d2` | pass | [PRC-B-01a failover node sessions: race run of replica-scaling tests](runs/2026-12-12_135948Z_gateway_17b20d2/RUN.md) |
 | 2026-12-12 13:57:03 | accounts | `94afe16` | pass | [Account service smoke with real binary, now with email verification](runs/2026-12-12_135703Z_accounts_94afe16/RUN.md) |
 | 2026-12-12 13:56:11 | accounts | `d41c19c` | pass | [Email verification: accounts package vet, tests and race detector](runs/2026-12-12_135611Z_accounts_d41c19c/RUN.md) |
 | 2026-12-12 13:49:39 | deploy | `9fc1930` | pass | [node entrypoint + volunteer hardware (concurrency from Ollama)](runs/2026-12-12_134939Z_deploy_9fc1930/RUN.md) |

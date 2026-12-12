@@ -2,15 +2,15 @@ P2P-AI UNIVERSAL ROADMAP - NUMERICAL CENSUS
 Index: docs/roadmap/UNIVERSAL-ROADMAP.md; generator: scripts/universal_roadmap_inventory.py
 Source documents: 39; problems: 0
 
-ENTRIES_TOTAL = 1170
-DONE = 726
+ENTRIES_TOTAL = 1171
+DONE = 729
 PARTIAL = 49
-OPEN = 352
+OPEN = 350
 DEFERRED = 6
 UNMARKED = 37
-NOT_DONE = 444
-DONE_PERCENT_OF_ENTRIES = 62.1
-CHECKBOX_ENTRIES = 811
+NOT_DONE = 442
+DONE_PERCENT_OF_ENTRIES = 62.3
+CHECKBOX_ENTRIES = 812
 TABLE_STATUS_ROWS = 359
 
 These numbers count source entries, NOT distinct engineering work.
@@ -28,7 +28,7 @@ Feature designs: total=70; done=59; partial=0; open=2; deferred=0; unmarked=9
 Historical: total=10; done=3; partial=0; open=7; deferred=0; unmarked=0
 Master to-do: total=227; done=176; partial=3; open=47; deferred=1; unmarked=0
 Owner goals 2026-12-05: total=30; done=17; partial=6; open=6; deferred=1; unmarked=0
-Partial-row closure: total=220; done=37; partial=0; open=182; deferred=1; unmarked=0
+Partial-row closure: total=221; done=40; partial=0; open=180; deferred=1; unmarked=0
 Release: total=25; done=16; partial=8; open=0; deferred=0; unmarked=1
 Requirements: total=54; done=49; partial=2; open=1; deferred=0; unmarked=2
 Restructure: total=35; done=27; partial=1; open=1; deferred=1; unmarked=5
@@ -65,7 +65,7 @@ docs/restructure/NEXUS-NODES-RESTRUCTURE.md: total=35; done=27; partial=1; open=
 docs/roadmap/EMBODIED-NETWORK-PLAN.md: total=26; done=5; partial=16; open=3; deferred=0; unmarked=2
 docs/roadmap/OWNER-GOALS-2026-12-05.md: total=30; done=17; partial=6; open=6; deferred=1; unmarked=0
 docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-A.md: total=26; done=4; partial=0; open=22; deferred=0; unmarked=0
-docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md: total=69; done=23; partial=0; open=45; deferred=1; unmarked=0
+docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md: total=70; done=26; partial=0; open=43; deferred=1; unmarked=0
 docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-C.md: total=19; done=4; partial=0; open=15; deferred=0; unmarked=0
 docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-D.md: total=10; done=5; partial=0; open=5; deferred=0; unmarked=0
 docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-E.md: total=26; done=0; partial=0; open=26; deferred=0; unmarked=0
