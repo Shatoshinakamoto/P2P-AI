@@ -1,3 +1,24 @@
+## 2026-12-12 - Offline security lab: ARTEX engine, increment 1 (modes + broker bridge)
+
+### Added
+- ARTEX engine **run modes as a setting** (ADR-063 §8.3.2), default `dynamic`: runner `P2P_SANDBOX_LAB_ARTEX_MODE`
+  (`dynamic`|`static`, rejected unless the image carries the `artex` engine), injected into the lab job as
+  `P2P_LAB_ARTEX_MODE` by the runner and surfaced in the lab `info` advert as `artex_mode` so the gateway and the
+  signed attestation record which mode produced a report. Native-only stays the third capability (don't build in the
+  engine). [P2P-AI-Nodes/Go/internal/sandbox/lab.go, cmd/p2psandbox/main.go]
+- `internal/labartex`: the loopback **broker→OpenAI-compatible bridge** the arm's-length ARTEX talks to for inference.
+  Serves `POST /v1/chat/completions` on `127.0.0.1` only, translates to the chat-only Unix-socket broker and back,
+  clamps to the broker's limits, coerces roles to its allow-list, optional minted bearer token, and opens no network
+  socket (only dials the broker socket). Unit-tested with a fake broker.
+- Design [features/offline-security-lab-design.md](features/offline-security-lab-design.md) §8.3 (feasibility assessed
+  against the fork: ARTEX is server-only, needs PostgreSQL and the degraded `ARTEX_SANDBOX=off` mode in the sealed
+  container), §8.3.2 (run modes) and §8.3.3 (orchestration + precise build status). Fork `Shatoshinakamoto/ARTEX`
+  created and verified (AGPL-3.0 intact). Config/feature docs updated.
+
+### Note
+- Increment 1 only: the ARTEX lab image, server orchestration, `dynamic`-mode target-app runner and full e2e are the
+  next increment; **ARTEX is not yet runnable** as a lab engine. The lab envelope is unchanged.
+
 ## 2026-12-09 - Offline security lab: ARTEX public upstream + AGPL-3.0 compliance plan
 
 ### Changed

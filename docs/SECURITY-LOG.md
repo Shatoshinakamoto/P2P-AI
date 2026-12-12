@@ -1,3 +1,30 @@
+## 2026-12-12 — Offline lab ARTEX engine, increment 1: run modes + broker bridge
+- **Type:** hardening (new opt-in capability, off by default) + one documented accepted risk
+- **CVE / CWE / advisory:** none (CWE-20, CWE-200, CWE-208, CWE-400, CWE-668, CWE-770, CWE-918 addressed by design;
+  AGPL-3.0 licence hygiene per design §8.3.1)
+- **Severity:** n/a (ARTEX not yet runnable; artex engine is opt-in behind `GATEWAY_OFFLINE_LAB_ENGINES` and a runner
+  image that carries it)
+- **Affected:** `P2P-AI-Nodes/Go/internal/sandbox/lab.go`, `cmd/p2psandbox/main.go`,
+  `P2P-AI-Nodes/Go/internal/labartex/{bridge.go,serve.go}` (+ tests)
+- **What changed:** added the ARTEX engine's run mode as an attested runner setting
+  (`P2P_SANDBOX_LAB_ARTEX_MODE` → `P2P_LAB_ARTEX_MODE` in the job, `artex_mode` in the lab advert), and
+  `internal/labartex`, a loopback-only HTTP bridge that lets an arm's-length ARTEX reach the chat-only model broker
+  as an OpenAI-compatible endpoint. The bridge binds `127.0.0.1` only (CWE-668), opens no network socket — it only
+  dials the broker's Unix socket (CWE-918) — bounds the body and clamps to the broker's message/content/token limits
+  (CWE-400, CWE-770), coerces OpenAI roles to the broker's `system|user|assistant` allow-list (CWE-20), and gates on
+  an optional constant-time-compared bearer token (CWE-208, NIST AC-3).
+- **Why it is secure now:** the mode is chosen by the operator and attested, never by a caller; the bridge cannot be
+  redirected to the network (its HTTP transport is pinned to the broker Unix socket) and is loopback-bound. ARTEX
+  itself runs only inside the no-network lab envelope.
+- **Accepted risk (to be exercised in increment 2):** ARTEX cannot run without the Docker socket except in its
+  `ARTEX_SANDBOX=off` degraded mode (it runs agent tools in-process rather than in per-task worker containers). This
+  is accepted **only because** the whole lab container has no egress and the pre/post egress canaries fail the job on
+  any attempt to leave (NIST SC-7, IR-4, SI-4); the lab envelope replaces ARTEX's own worker/egress-proxy isolation.
+  The `dynamic` mode also executes the person's own app inside the seal (the native engine never runs code). Recorded
+  in design §8.3 / §8.3.3.
+- **Verification:** `go test ./internal/labartex/ ./internal/sandbox/`; `go build` for GOOS linux/windows/darwin.
+  HistoryTest run folder linked from the PR. ARTEX end-to-end is **not** verified here and is not claimed working.
+
 ## 2026-12-09 — Offline security lab (ADR-063): no-network pentests of your own code
 - **Type:** hardening (new opt-in feature, off by default)
 - **CVE / CWE / advisory:** none (CWE-20, CWE-78/79/89/94/327/295/798, CWE-200, CWE-250, CWE-345, CWE-400,

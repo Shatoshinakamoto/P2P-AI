@@ -38624,7 +38624,7 @@ opens a socket, and the netns would refuse it anyway), `lab.run` (approved comma
 node); only text crosses. The NEXUS engagement pattern supplies `Passive`/`Active` classes and the guardrail supplies
 budgets and the audit chain.
 
-#### 8.3 ARTEX engine (if L1 allows it)
+#### 8.3 ARTEX engine (L1 allowed; build in progress)
 
 **Which ARTEX (verified 2026-12-09).** "ARTEX" is both the nexus-engine console and a public open-source project.
 The public project is the one Pheonix pointed at: `BaaRai/ARTEX` (`https://github.com/BaaRai/ARTEX`), a community
@@ -38653,9 +38653,27 @@ already built, section 7): a loopback shim ARTEX uses as its OpenAI-compatible `
 `ARTEX_LLM_PRIVATE_ENDPOINTS`), which forwards **only** chat text to the node's local model and nothing else, so it
 cannot be turned into a way out.
 
-Open questions for the L0 spike: does the pinned ARTEX release accept a custom OpenAI-compatible base URL, does it run
-with no network and **no Docker socket** (no worker containers, no egress proxy, no update check, no CDN assets in its
-console), and does it accept a loopback-only scope. Not verified yet; this plan does not claim them.
+**Feasibility, assessed against the fork (2026-12-12).** The fork now exists (`Shatoshinakamoto/ARTEX`, AGPL-3.0
+intact — section 8.3.1 point 5). Reading its source settled the open questions and reshaped the engine:
+
+- ARTEX is **server-only**: `cmd/artex` runs an HTTP backend with dual PostgreSQL graph stores, a traffic-recording
+  proxy and a per-run headless browser, driven through its JSON API. There is **no headless "run one task and export"
+  CLI**. So the lab engine is not "exec a binary"; it must bring ARTEX up on loopback and drive its API.
+- It defaults to `ARTEX_SANDBOX=required`: with no `artex-runner` (which needs the Docker socket to make worker
+  containers), it **refuses to start tasks** — no fallback. Its only no-Docker path is `ARTEX_SANDBOX=off`, which it
+  itself labels a "loud degraded mode" that runs agent tools in the main process instead of a per-task worker.
+- It needs an LLM endpoint (the broker, via the bridge, section 8.3.3) and a datastore (PostgreSQL).
+
+So ARTEX **can** run with no network and no Docker socket, but only in its degraded single-process mode, with a
+datastore bundled into the lab image and a loopback model endpoint. That degraded mode is normally the insecure
+option; here it is safe **because the whole lab container has no egress and the pre/post canaries fail the job if
+anything tries to leave** — the lab envelope replaces ARTEX's own worker/egress-proxy isolation. This is an accepted,
+documented trade (SECURITY-LOG), not a lifting of any guard.
+
+Two honest limits carried into the build: the broker is **chat-only** (no server-side tool/function calling), so an
+agent that leans on native tool-calls may degrade over it; and ARTEX is a **dynamic** tester, so its full value needs
+the person's own app running on loopback in the same sealed container (section 8.3.2, mode `dynamic`), which means
+**executing the person's code** — contained by the no-egress seal, unlike the native engine which only ever reads.
 
 #### 8.3.1 ARTEX license compliance (AGPL-3.0)
 
@@ -38680,17 +38698,67 @@ section 13 network clause.
 4. **Modifications are published.** If we change ARTEX (e.g. to run without the Docker socket or egress), those
    changes are published under AGPL-3.0 in our fork with the original history and notices kept, and the changes are
    documented (what/why/commit). We do not relicense.
-5. **Our own fork, for control (Pheonix's idea, recommended).** Fork `BaaRai/ARTEX` (keeping AGPL-3.0, its history
-   and notices) into our GitHub org so we can pin, review and apply the "no network / no Docker socket / loopback
-   only" hardening and track our modifications cleanly. The fork is public AGPL-3.0 source — which also satisfies (2)
-   and (4). **Creating the fork is an outward action and is only needed once the ARTEX engine is actually built (the
-   L0 spike / L2 "ARTEX second"), so it waits for Pheonix's go** rather than being stood up now.
+5. **Our own fork, for control (Pheonix's idea).** Done 2026-12-12: Pheonix forked `BaaRai/ARTEX` to
+   **`Shatoshinakamoto/ARTEX`** (public, AGPL-3.0 `LICENSE`, history and notices intact — verified) and added it to
+   this project's repositories. We pin, review and apply the "no network / no Docker socket / loopback only / degraded
+   single-process" hardening there and track our modifications cleanly. The fork being public AGPL-3.0 source also
+   satisfies (2) and (4).
 6. **No trademark/impersonation and authorized-use only.** We keep ARTEX's name/attribution as the upstream requires,
    do not imply endorsement, and keep the upstream's "authorized, defensive use only" notice — which matches the
    lab's own own-code-only, no-egress guard.
 
 None of this weakens the lab envelope: the AGPL image is still a digest-pinned, no-network, loopback-only engine under
 every control in sections 4–7.
+
+#### 8.3.2 ARTEX run modes (all three as settings; dynamic is the default)
+
+Pheonix chose (2026-12-12): support all three capabilities as a setting, with the dynamic mode the recommended
+default — the same "every option is a setting, the recommended one is the default" shape as the L-decisions. The mode
+is a property of **how the operator built/configured the lab runner**, not a per-job field (the strict intake, section
+5, still only names the engine), so it is reported in the runner's lab capability record and attested, never chosen by
+a caller.
+
+| Mode | What runs | Use |
+|---|---|---|
+| **`dynamic`** (default) | ARTEX **and the person's own app** run together in the one sealed, no-egress container; ARTEX drives HTTP at the app on `127.0.0.1`. | ARTEX's real value: dynamic testing of a running app. Executes the person's code (contained by the seal). |
+| **`static`** | ARTEX reviews the target **source only**; it starts no app and its network tooling stays off. | Lighter; does not run the code. Narrower than ARTEX's purpose. |
+| **native-only** | The artex engine is simply not built into the runner image; the native engine (8.2) is the only one. | The third capability — no ARTEX at all. |
+
+Settings (ADR-063 numbering, all default to the safe/recommended value):
+
+- Runner (p2psandbox): `P2P_SANDBOX_LAB_ENGINES` lists the engines the image carries (`native`, `artex`);
+  `P2P_SANDBOX_LAB_ARTEX_MODE` is `dynamic` (default) or `static`, and is rejected unless the image carries `artex`.
+  The mode is injected into the lab job environment as `P2P_LAB_ARTEX_MODE` by the runner (overwriting anything a job
+  set) and is surfaced in the lab `info` advert as `artex_mode`, so the gateway and the signed attestation both record
+  which mode produced a report.
+- Gateway: the existing `GATEWAY_OFFLINE_LAB_ENGINES` allow-list already gates whether `artex` jobs route at all;
+  native-only is "do not list `artex`". No new gateway setting is needed for the mode.
+
+#### 8.3.3 ARTEX in the sealed lab: orchestration and build status
+
+Because ARTEX is server-only (section 8.3), the `artex` engine image ships its **own** lab driver (the `p2plab`
+entry the lab job runs — the native Go `p2plab` stays native-only) that, inside the one no-network container:
+
+1. starts a **local PostgreSQL** on a Unix socket (no TCP), for ARTEX's graph stores;
+2. starts the **broker→OpenAI bridge** (`internal/labartex`, built in increment 1): a loopback-only
+   `127.0.0.1:<port>` server exposing `POST /v1/chat/completions`, translating each call to the chat-only Unix-socket
+   broker and back. ARTEX is pointed at it with `ARTEX_LLM_BASE_URL` + `ARTEX_LLM_PRIVATE_ENDPOINTS`, and an optional
+   minted bearer token. The bridge opens **no network socket** (it only dials the broker socket), binds loopback only,
+   clamps to the broker's limits, and coerces roles to the broker's allow-list;
+3. starts `./artex` with `ARTEX_SANDBOX=off`, the Docker-socket runner / egress proxy / MITM proxy / DNS enrichment /
+   update check all off, scope pinned to `127.0.0.1`;
+4. in `dynamic` mode, starts the person's own app on loopback and creates an ARTEX task whose goal/scope is that
+   loopback target; in `static` mode, creates a source-review task over the target with no running app;
+5. drives ARTEX's API under the guardrail budgets to completion, then exports findings into the lab's standard
+   `findings.json` + SARIF 2.1.0 + redacted `report.md` (reusing `internal/lab/report.go`'s shape), and stops.
+
+**Build status (be precise).** Increment 1 (this PR) builds and tests the parts that do not need the heavy image: the
+run-mode settings and capability/attestation plumbing (runner + `info`), and the `internal/labartex` broker→OpenAI
+bridge (unit-tested with a fake broker — loopback bind, clamps, role coercion, auth gate). Increment 2 (its own PR,
+needs the ARTEX image build and likely the Windows PC for a full run) builds the `artex` lab image (fork source +
+PostgreSQL + the driver, AGPL source/notices shipped), the orchestration steps 1/3/4/5 above, the `dynamic`-mode
+target-app runner, and the full gateway→node→lab e2e. Nothing in increment 2 is claimed working until its HistoryTest
+evidence exists.
 
 #### 8.4 Model privacy
 
@@ -38977,9 +39045,18 @@ No new third-party Go modules are added to the gateway or node; the gateway/runn
 - The lab model broker needs the lab node to reach Ollama; with `--node-role tools` (no Ollama) there is no model
   triage step. Labs still run and report.
 - The built-in scanner is a pattern scanner (RE2), not a full SAST engine; `gosec` covers Go; `semgrep`/`bandit`
-  cover more when layered in. ARTEX (autonomous, the public AGPL-3.0 `BaaRai/ARTEX`) is a planned follow-up, opt-in
-  and arm's-length; its AGPL-3.0 compliance and the no-network/no-Docker-socket hardening it needs are in design
-  [§8.3 / §8.3.1](docs/features/offline-security-lab-design.md#83-artex-engine-if-l1-allows-it).
+  cover more when layered in. ARTEX (autonomous, the public AGPL-3.0 `BaaRai/ARTEX`, now forked to
+  `Shatoshinakamoto/ARTEX`) is being built as an opt-in, arm's-length engine with three capabilities as a setting —
+  `dynamic` (default: ARTEX + your app on loopback), `static` (source review), and native-only (no ARTEX) — see design
+  [§8.3.2](docs/features/offline-security-lab-design.md#832-artex-run-modes-all-three-as-settings-dynamic-is-the-default). **What is
+  built so far:** the run-mode settings/attestation plumbing and the loopback broker→OpenAI bridge
+  (`internal/labartex`) that the ARTEX engine talks to. The ARTEX lab image, the server orchestration and the full
+  e2e are the next increment; ARTEX is **not yet runnable** as a lab engine. Its AGPL-3.0 compliance and the
+  no-network/no-Docker-socket (degraded `ARTEX_SANDBOX=off`) hardening are in design
+  [§8.3 / §8.3.1 / §8.3.3](docs/features/offline-security-lab-design.md#83-artex-engine-l1-allowed-build-in-progress).
+- ARTEX `dynamic` mode **runs your app** inside the sealed container (the native engine never runs your code); it is
+  contained by the no-egress seal and the pre/post canaries, an accepted trade recorded in the security log. The lab
+  broker is **chat-only**, so an engine that relies on native tool-calling may degrade over it.
 - Remote-gateway labs are a follow-up; `--offline-lab` requires your own gateway today.
 - Writing code to these standards does not make the system "compliant"; formal compliance requires assessment.
 
@@ -66080,6 +66157,7 @@ Two services:
 | `P2P_LAB_IMAGE` | image | `p2p-ai/sandbox:lab-debian12` | an image name, best with `@sha256:` | no | the lab runner's image | pin by digest in production (CIS Docker 4.2) |
 | `P2P_LAB_IMAGE_DIGEST` | digest | empty | `sha256:` and 64 hex | no | the digest the runner reports | lets the gateway check the tool claims (CWE-345) |
 | `P2P_LAB_ENGINES` | list | `native` | `native`, `artex` (comma list) | no | engines this runner may use; the gateway's own allow-list caps it | ARTEX opt-in, arm's-length |
+| `P2P_LAB_ARTEX_MODE` | enum | `dynamic` | `dynamic`, `static` | no | run mode for the `artex` engine (rejected unless `artex` is in `P2P_LAB_ENGINES`); `dynamic` runs ARTEX + your app on loopback, `static` reviews source only | mode is attested, never chosen by a job; both run only inside the no-egress envelope (ADR-063 §8.3.2) |
 | `P2P_LAB_INFER_MODEL` | model tag | first of `P2P_NODE_MODELS` | one model tag, no comma, no `//` | no | the model the broker answers with | a single local model only (CWE-20) |
 | `P2P_LAB_INFER_SOCKET` | path | `/run/p2p-lab-infer/infer.sock` | absolute path ≤ 100 bytes | no | the broker socket (runner connects, node serves); empty disables model triage | chat only (CWE-918) |
 | `P2P_LAB_CANARY_PORTS` | list | `11434,8080,8000,7400,3000` | comma list of ports 1–65535 | no | host-loopback ports the egress canaries must find closed | fails the job if any is reachable (NIST SI-6) |

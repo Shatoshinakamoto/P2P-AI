@@ -151,9 +151,18 @@ No new third-party Go modules are added to the gateway or node; the gateway/runn
 - The lab model broker needs the lab node to reach Ollama; with `--node-role tools` (no Ollama) there is no model
   triage step. Labs still run and report.
 - The built-in scanner is a pattern scanner (RE2), not a full SAST engine; `gosec` covers Go; `semgrep`/`bandit`
-  cover more when layered in. ARTEX (autonomous, the public AGPL-3.0 `BaaRai/ARTEX`) is a planned follow-up, opt-in
-  and arm's-length; its AGPL-3.0 compliance and the no-network/no-Docker-socket hardening it needs are in design
-  [§8.3 / §8.3.1](offline-security-lab-design.md#83-artex-engine-if-l1-allows-it).
+  cover more when layered in. ARTEX (autonomous, the public AGPL-3.0 `BaaRai/ARTEX`, now forked to
+  `Shatoshinakamoto/ARTEX`) is being built as an opt-in, arm's-length engine with three capabilities as a setting —
+  `dynamic` (default: ARTEX + your app on loopback), `static` (source review), and native-only (no ARTEX) — see design
+  [§8.3.2](offline-security-lab-design.md#832-artex-run-modes-all-three-as-settings-dynamic-is-the-default). **What is
+  built so far:** the run-mode settings/attestation plumbing and the loopback broker→OpenAI bridge
+  (`internal/labartex`) that the ARTEX engine talks to. The ARTEX lab image, the server orchestration and the full
+  e2e are the next increment; ARTEX is **not yet runnable** as a lab engine. Its AGPL-3.0 compliance and the
+  no-network/no-Docker-socket (degraded `ARTEX_SANDBOX=off`) hardening are in design
+  [§8.3 / §8.3.1 / §8.3.3](offline-security-lab-design.md#83-artex-engine-l1-allowed-build-in-progress).
+- ARTEX `dynamic` mode **runs your app** inside the sealed container (the native engine never runs your code); it is
+  contained by the no-egress seal and the pre/post canaries, an accepted trade recorded in the security log. The lab
+  broker is **chat-only**, so an engine that relies on native tool-calling may degrade over it.
 - Remote-gateway labs are a follow-up; `--offline-lab` requires your own gateway today.
 - Writing code to these standards does not make the system "compliant"; formal compliance requires assessment.
 
