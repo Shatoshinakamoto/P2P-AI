@@ -1,3 +1,12 @@
+## 2026-12-12 - Windows lab test fix and API docs gaps from the PC run
+
+### Fixed
+- Node `internal/lab` `TestRunWritesReport` uses `t.Chdir`, so the working directory is restored and Windows can delete
+  the temp tree (PC run `HistoryTest/runs/2026-12-12_124356Z_node_b2e46d6`, 5/5 cleanup failures).
+- `docs/api/gateway.md`: documented `GET /v1/admin/recommend` and the seven embodied commons routes
+  (`check_api_docs` 6 missing -> 0; PC run `2026-12-12_124344Z_docs_b2e46d6`). The 10 Windows-only gateway test
+  failures from the same PC run (`2026-12-12_123859Z_gateway_b2e46d6`) are fixed by PR 721.
+
 ## 2026-12-12 - codex-linux: installed Codex CLI opt-in (ADR-039 choice O10 B)
 
 ### Added
